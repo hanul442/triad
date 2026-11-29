@@ -64,7 +64,7 @@ if (isMainThread) {
     try { await playAI(T, { slots, size: workerData.SIZE, seed, check }); } catch (e) { S.crash = String(e && e.stack || e).slice(0, 400); }
     const g = G(); S.len = g.time; S.errs = (g.errs || []).length; S.err1 = (g.errs || [])[0]?.slice(0, 300); S.win = g.over?.win; S.over = !!g.over;
     const tac = g.tac || {}; for (const k of ['retreat', 'flank', 'smoke', 'supf', 'bound', 'assault', 'hold', 'vkeep', 'truckFlee', 'stage', 'mortarMove', 'logiStuck']) S[k] = (tac[k] || S[k] || 0);
-    S.drl = {}; for (const [k, v] of Object.entries(tac)) if (/^(dr|doc)_/.test(k)) S.drl[k] = v;
+    S.drl = {}; for (const [k, v] of Object.entries(tac)) if (/^(dr|doc|d3)_/.test(k)) S.drl[k] = v;
     return S;
   }
 }
