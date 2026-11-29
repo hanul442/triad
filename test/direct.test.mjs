@@ -148,3 +148,28 @@ test('감독: 화면이 빙빙 돌지 않는다(긴 교전 동안 초당 회전�
   assert.ok(heli <= Math.ceil(shots / 3), `헬기 선회 ${heli}/${shots}`);
   assert.ok(shots <= 11, `90초에 컷 ${shots}번(8초에 한 번 꼴 이하)`);
 });
+
+test('뉴스 중계: 망원으로 멀리서 찍고(전선 샷 빼고), 넓은 샷 대신 헬기 샷을 자주 쓴다', () => {
+  const { T, f, DIR, tick } = setup(5);
+  const UI = T.__eval('UI');
+  UI.specNews = true;
+  tick(16);
+  const sh = { k: 'est', t0: 0, x: 10, z: 10, uid: null, tid: null, yaw: 0, dir: 1, h: 0, yo: 0, po: 0 };
+  const P = f('dirPose')(sh, 0);
+  UI.specNews = false;
+  const P0 = f('dirPose')(sh, 0);
+  assert.ok(Math.abs(P.d - P0.d * 1.8) < 1e-6, `망원 거리 ${P.d} vs ${P0.d}`);
+  UI.specNews = true;
+  const F = f('dirPose')({ ...sh, k: 'front', f: { x: 10, z: 10, d: 18 } }, 0);
+  assert.equal(F.d, 18, '전선 샷은 그대로');
+  let heli = 0;
+  DIR.hist.length = 0;
+  for (let i = 0; i < 200; i++) if (f('dirPlan')({ k: 'fire', x: 10, z: 10 }, null, null, true) === 'heli') heli++;
+  assert.ok(heli > 60, `헬기 샷 ${heli}/200`);
+  assert.ok(f('newsGrid')(9, 13) === 'C-4');
+});
+
+test('감독: 실제 장면 광선 검사는 장면이 없으면 0(시험 환경)이고, 가림 검사를 막지 않는다', () => {
+  const { f } = setup(7);
+  assert.equal(f('dirRay')({ x: 5, z: 5, ly: 0, yaw: 0, pitch: .5, d: 10 }), 0);
+});
