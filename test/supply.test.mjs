@@ -39,13 +39,14 @@ test('구난차: 안전하면 현장에서 고치고, 적이 가까우면 보급
   const T = loadGame(); const G = setup(T); G.nats[1].ctrl = 'human';
   const v = T.mkUnit(0, 'tank', 12, 12); F(T, 'vdOf')(v).mob = 1; v.hp = 5;
   const r = T.mkUnit(0, 'rec', 12, 9);
-  run(T, 30);
+  for (let i = 0; i < 450 && v.vd.mob; i++) T.rtTick(0.1);   // 다가오는 길에 따라 25~35초
   assert.equal(v.vd.mob, 0, '현장 수리로 궤도 복구');
   // 적이 가까우면 견인
   v.vd.mob = 1; v.x = 14.5; v.z = 12.5; T.bump();
   // 적이 4칸쯤(위험 3.2칸 밖, 뜨거운 5칸 안): 고리를 걸어 끌고 간다
   const e = T.mkUnit(1, 'rifle', 12, 18); e.cd = 9999; e.nocas = 1; e.am = 0;
-  run(T, 8);
+  // 구난차가 다가와 고리를 거는 데(3초) 걸리는 시간은 다가오는 길에 따라 6~9초로 달라진다(8초로 끊으면 가끔 실패): 15초까지 기다린다
+  for (let i = 0; i < 150 && r.tow == null; i++) T.rtTick(0.1);
   assert.equal(r.tow, v.id, '견인 시작');
   const d = F(T, 'depotOf')(0);
   run(T, 120);

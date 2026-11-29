@@ -9,7 +9,7 @@
      (계급이 높을수록 드묾, 30초에 한 번까지).
    - 외침: 병사들이 상황마다 소리친다. 화면에서 그 분대 머리 위에 짧은 말풍선으로 뜬다(07zs-shout).
      접적, 위생병, 분대장 쓰러짐, 저격수, 수류탄, 엎드려, 마구 쏘기, 얼어붙음, 공황·후퇴, 탄약, 재집결 등.
-   무작위는 게임 난수(Math.random, 판 시드)만 쓴다. */
+   얼어붙기만 게임 난수(Math.random, 판 시드)를 쓴다. 외침 말 고르기는 난수를 쓰지 않아 전투 결과를 바꾸지 않는다. */
 const STZ={hit:30,supp:14,boom:30,boomR:1.6,man:18,lead:30,decay:10,quiet:3,bldg:.75,rankK:[1,.85,.7,.5],
   aim:.3,wild:{on:75,off:55,cd:.75,hit:.7},frz:{jump:25,min:60,p:[.3,.15,.05,0],t:[1.5,3],cd:30},say:{cd:3.5,life:2.4}};
 const stzNow=()=>G.time||0;
@@ -34,10 +34,12 @@ const STZ_SAY={
   armor:['전차다!','적 장갑차!']};
 let STZ_Q={g:null,a:[]};
 function stzQ(){if(STZ_Q.g!==G)STZ_Q={g:G,a:[]};return STZ_Q.a;}
+/* 말 고르기는 게임 난수를 쓰지 않는다(외침이 전투 결과를 바꾸지 않게) */
+const stzPick=(u,n)=>((u.id*7+Math.floor(stzNow()*10)+(u._sayN=(u._sayN||0)+1)*3)%n+n)%n;
 /* 부대 u가 k 종류로 외친다(같은 부대는 3.5초에 한 번, 급한 것은 끼어든다) */
 function stzSay(u,k,o){if(!u||!STZ_SAY[k]||!G.units.includes(u))return;const t=stzNow();const pri=k==='medic'||k==='lead'||k==='grenIn'||k==='snp'?2:1;
   if(t-(u._sayT??-99)<STZ.say.cd&&pri<=(u._sayP||0))return;
-  const L0=STZ_SAY[k];let s=L0[Math.floor(Math.random()*L0.length)];
+  const L0=STZ_SAY[k];let s=L0[stzPick(u,L0.length)];
   if(s.includes('{d}')){const th=u._thr;s=th&&typeof voxDirKo==='function'?s.replace('{d}',voxDirKo(th[0]-u.x,th[1]-u.z)):L0[0];}
   u._sayT=t;u._sayP=pri;const Q=stzQ();for(let i=Q.length-1;i>=0;i--)if(Q[i].id===u.id||t-Q[i].t>STZ.say.life)Q.splice(i,1);
   Q.push({id:u.id,nat:u.nat,k,s,t});if(Q.length>40)Q.shift();stzN('say_'+k);}
@@ -78,11 +80,11 @@ function stzMenDown(u){if(!u.ws)return [0,false];let n=0;for(const w of u.ws)if(
   if(by&&by.type==='sniper')stzSay(u,'snp');
   return r;};}
 if(typeof shellBoom==='function'){const _sb=shellBoom;shellBoom=function(s,x,z,h,r,c){const near=G.units.filter(u=>stzInf(u)&&Math.hypot(u.x-x,u.z-z)<STZ.boomR);
-  const R=_sb.apply(this,arguments);for(const u of near)if(G.units.includes(u)){stzAdd(u,STZ.boom*(1-Math.hypot(u.x-x,u.z-z)/STZ.boomR*.5));if(Math.random()<.5)stzSay(u,'boom');}return R;};}
+  const R=_sb.apply(this,arguments);for(const u of near)if(G.units.includes(u)){stzAdd(u,STZ.boom*(1-Math.hypot(u.x-x,u.z-z)/STZ.boomR*.5));if(stzPick(u,2)===0)stzSay(u,'boom');}return R;};}
 // 수류탄(06c4): 던지는 쪽과 맞는 쪽이 외친다
 if(typeof d3Gren==='function'){const _g=d3Gren;d3Gren=function(u){const n0=u._d3g||0;_g(u);if((u._d3g||0)>n0){stzSay(u,'gren');
     for(const e of G.units)if(e.nat!==u.nat&&stzInf(e)&&e._hitT===stzNow()&&Math.hypot(e.x-u.x,e.z-u.z)<3){stzAdd(e,15);stzSay(e,'grenIn');break;}}};}
 // 기관총 총열 교체(05zd)
 {const _f=rtFight;rtFight=function(u){const s0=u._swapN||0;_f(u);if((u._swapN||0)>s0)stzSay(u,'swap');};}
 // 보병이 적을 쓰러뜨리면 긴장이 조금 풀린다
-{const _k=kill;kill=function(u,by){const r=_k.apply(this,arguments);try{if(by&&stzInf(by)&&G.units.includes(by)){by.stz=Math.max(0,(by.stz||0)-10);if(UT[u.type].cls!=='inf'||Math.random()<.4)stzSay(by,'kill');}}catch(e){}return r;};}
+{const _k=kill;kill=function(u,by){const r=_k.apply(this,arguments);try{if(by&&stzInf(by)&&G.units.includes(by)){by.stz=Math.max(0,(by.stz||0)-10);if(UT[u.type].cls!=='inf'||stzPick(by,5)<2)stzSay(by,'kill');}}catch(e){}return r;};}
