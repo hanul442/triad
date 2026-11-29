@@ -84,10 +84,13 @@ export function run(scene, seed, secs) {
   const all = groups.flatMap(g => g[0].map(u => ({ u, gx: (u.fol && u.fol.end || u.dest || [g[1]])[0], gz: (u.fol && u.fol.end || u.dest || [0, g[2]])[1], L: pathLen(u), sp: T.UT[u.type].mv, t: null, stall: 0, lastP: [u.x, u.z, 0] })));
   const res = { n: all.length, arrive: 0, late: 0, ov: 0, ovS: 0, stall6: 0, ex: [], lay: lay || 'city' };
   let TK = 0;
+  if (process.env.FOLW) for (const a of all) { const u = a.u; if (u.id !== +process.env.FOLW) continue; let F = u.fol, P = u.path; Object.defineProperty(u, 'fol', { configurable: true, enumerable: true, get() { return F; }, set(v) { if (!v && F) console.log('FOL null t=' + (G.time || 0).toFixed(1), new Error().stack.split('\n').slice(2, 6).map(l => (l.match(/at (\S+)/) || [])[1] + ':' + ((l.match(/:(\d+):\d+\)?$/) || [])[1])).join(' < ')); F = v; } });
+    Object.defineProperty(u, 'path', { configurable: true, enumerable: true, get() { return P; }, set(v) { if (P && P.length && !(v && v.length) && (G.time||0) > 55) console.log('PATH empty t=' + (G.time || 0).toFixed(1), new Error().stack.split('\n').slice(2, 6).map(l => (l.match(/at (\S+)/) || [])[1] + ':' + ((l.match(/:(\d+):\d+\)?$/) || [])[1])).join(' < ')); P = v; } }); }
   if (process.env.WHO) { for (const a of all) { const u = a.u; let P = u.path; Object.defineProperty(u, 'path', { configurable: true, enumerable: true, get() { return P; }, set(v) { P = v;
       if (v && v.length && Math.hypot(v[v.length - 1][0] - a.gx, v[v.length - 1][1] - a.gz) > 1.2 && process.env.DUMP && !u.fol && (a.dumped = (a.dumped || 0) + 1) < 3) { console.log('FAR', u.type, u.id, 'at', u.x.toFixed(2), u.z.toFixed(2), 'goal', a.gx, a.gz, 'end', v[v.length - 1].map(q => +q.toFixed(2)), 'len', v.length, 'reached', v.reached, 'cost@u', T.__eval('navCost')(T.__eval('navCls')(u), u.x, u.z), 'walk', T.__eval('walkable')(u, u.x, u.z), 'tile', G.map[u.z | 0][u.x | 0].t, new Error().stack.split('\n')[2]); }
       if (v && v.length && Math.hypot(v[v.length - 1][0] - a.gx, v[v.length - 1][1] - a.gz) > 1.2) a.lf = new Error().stack.split('\n').slice(2, 5).map(l => (l.match(/at (\S+)/) || [])[1] + ':' + ((l.match(/:(\d+):\d+\)?$/) || [])[1])).join(' < ') + (v.length) + ' g' + Math.hypot(v[v.length - 1][0] - a.gx, v[v.length - 1][1] - a.gz).toFixed(0);
       a.ls = { tk: TK, st: new Error().stack.split('\n').slice(2, 5).map(l => (l.match(/at (\S+)/) || [])[1] + ':' + ((l.match(/:(\d+):\d+\)?$/) || [])[1])).join(' < ') }; } }); } }
+  if (process.env.PACE) G._ps = {};
   let t = 0;
   for (let i = 0; i < secs * 10; i++) {
     if (process.env.WHO) for (const a of all) { const p = a.u.path; a.pe = p && p.length ? p[p.length - 1] : null; }
@@ -101,6 +104,10 @@ export function run(scene, seed, secs) {
       console.log('t=' + (i / 10), 'x0', x0, 'z0', z0); console.log(rows.map(r => r.join('')).join('\n')); }
     if (i % 10) continue;
     res.ov += hullOverlap(T, G); res.ovS++;
+    // 어색한 움직임: 1초 걸음끼리 120도 넘게 꺾임(되돌아가기), 차량 후진 시간, 이동 거리
+    for (const a of all) { if (!G.units.includes(a.u)) continue; const u = a.u, veh = T.UT[u.type].cls === 'veh'; const dx = u.x - (a.ox ?? u.x), dz = u.z - (a.oz ?? u.z), m = Math.hypot(dx, dz); a.ox = u.x; a.oz = u.z;
+      if (m > .12) { if (a.dx != null) { const c = (dx * a.dx + dz * a.dz) / (m * Math.hypot(a.dx, a.dz)); if (c < -.5) { res[veh ? 'vBack' : 'iBack'] = (res[veh ? 'vBack' : 'iBack'] || 0) + 1; if (process.env.ODD) { const F = u.fol; const L = F && G.units.find(o => o.id === F.L); const k = (veh ? 'V ' : 'I ') + (F ? F.k + (L ? (T.__eval('formLead').has(L.id) ? ' Lk' + Math.round(T.__eval('formPace')(L) * 4) / 4 : '') + (L.fol ? ' Lfol' : ' Lroot') : '') : (u.path && u.path.length ? 'solo-path' : 'solo-idle')) + (u._xg ? ' xg' : '') + ' p' + Math.min(3, (u.path || []).length) + (a.t != null ? ' arrived' : ''); res.odd = res.odd || {}; res.odd[k] = (res.odd[k] || 0) + 1; } } } a.dx = dx; a.dz = dz; res[veh ? 'vDist' : 'iDist'] = (res[veh ? 'vDist' : 'iDist'] || 0) + m; }
+      if (veh && (u.vs || 0) < -.02) res.vRev = (res.vRev || 0) + 1; }
     if (process.env.STATE) { res.st = res.st || {}; const FL = T.__eval('formLead'), FP = T.__eval('formPace'); for (const a of all) { if (a.t != null || !G.units.includes(a.u)) continue; const u = a.u; const mv = Math.hypot(u.x - (a.px ?? u.x), u.z - (a.pz ?? u.z)); a.px = u.x; a.pz = u.z;
         const veh = T.UT[u.type].cls === 'veh'; let k = veh ? 'V ' : 'I ';
         if (mv > .25) k += 'moving'; else if (!(u.path && u.path.length)) k += u.fol ? 'fol-idle' : 'nopath'; else if (FL.has(u.id) && FP(u) <= 0) { k += 'lead-wait'; let mf = null; for (const f of G.units) if (f.fol && (f._fLag || 0) > (mf ? mf._fLag : 0)) { let R = f, g = 0; while (R.fol && g++ < 10) { const q = G.units.find(o => o.id === R.fol.L); if (!q) break; R = q; } if (R === u) mf = f; }
@@ -117,6 +124,7 @@ export function run(scene, seed, secs) {
     if (all.every(a => a.t != null)) break;
   }
   for (const a of all) { if (a.t != null) { res.arrive++; res.sumT = (res.sumT || 0) + a.t; } else { res.late++; if (a.why) { res.who = res.who || {}; res.who[a.u.type[0] === 't' || a.u.type === 'ifv' || a.u.type === 'hmv' ? 'V ' + a.why : 'I ' + a.why] = (res.who[a.u.type[0] === 't' || a.u.type === 'ifv' || a.u.type === 'hmv' ? 'V ' + a.why : 'I ' + a.why] || 0) + 1; } if (res.ex.length < 6) res.ex.push(`${seed}/${res.lay} ${a.u.type}#${a.u.id} at(${a.u.x.toFixed(1)},${a.u.z.toFixed(1)}) goal(${a.gx},${a.gz}) dist=${Math.hypot(a.u.x - a.gx, a.u.z - a.gz).toFixed(1)} path=${(a.u.path || []).length}`); } }
+  if (G._ps) res.ps = G._ps;
   res.last = Math.max(...all.map(a => a.t ?? secs));
   return res;
 }
@@ -134,8 +142,11 @@ if (!(process.argv[1] && process.argv[1].endsWith('traffic.mjs'))) { /* 다른 �
     const ok = out.filter(r => r && !r.skip && !r.err); const errs = out.filter(r => r && r.err);
     const S = k => ok.reduce((a, r) => a + (r[k] || 0), 0);
     console.log(`${sc.padEnd(6)} 판 ${ok.length}  부대 ${S('n')}  못 감 ${S('late')}  평균 도착 ${(S('sumT') / Math.max(1, S('arrive'))).toFixed(1)}s  마지막 도착 평균 ${(S('last') / Math.max(1, ok.length)).toFixed(1)}s  6초 멈춤 ${S('stall6')}  차체 겹침 표본 ${S('ov')}/${S('ovS')}`);
+    console.log(`       어색함(10칸당): 차량 되돌기 ${(10 * S('vBack') / S('vDist')).toFixed(2)} · 차량 후진 초 ${(10 * S('vRev') / S('vDist')).toFixed(2)} · 보병 되돌기 ${(10 * S('iBack') / S('iDist')).toFixed(2)}`);
     if (errs.length) console.log('오류', errs[0].err);
     if (process.env.VERB) for (const r of ok) for (const e of r.ex) console.log('  ', e);
+    if (process.env.PACE) { const w = {}; for (const r of ok) for (const [k, v] of Object.entries(r.ps || {})) w[k] = (w[k] || 0) + v; console.log('  선두 걸음', JSON.stringify(w), '속도비 평균', (w.r / w.n).toFixed(2)); }
+    if (process.env.ODD) { const w = {}; for (const r of ok) for (const [k, v] of Object.entries(r.odd || {})) w[k] = (w[k] || 0) + v; for (const [k, v] of Object.entries(w).sort((a, b) => b[1] - a[1]).slice(0, 20)) console.log('  ', v, k); }
     if (process.env.STATE) { const w = {}; for (const r of ok) for (const [k, v] of Object.entries(r.st || {})) w[k] = (w[k] || 0) + v; for (const [k, v] of Object.entries(w).sort((a, b) => b[1] - a[1]).slice(0, 24)) console.log('  ', v, k); }
     if (process.env.WHO) { const w = {}; for (const r of ok) for (const [k, v] of Object.entries(r.who || {})) w[k] = (w[k] || 0) + v; for (const [k, v] of Object.entries(w).sort((a, b) => b[1] - a[1]).slice(0, 20)) console.log('  ', v, k); }
   }
