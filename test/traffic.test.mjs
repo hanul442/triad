@@ -22,3 +22,13 @@ test('두 무리가 같은 길에서 마주 오며 자리를 맞바꿔도 멈춰
   assert.ok(r && r.n >= 12, '장면을 못 만듦');
   assert.ok(r.late <= 2, `못 간 부대 ${r.late}/${r.n}: ${r.ex.join(' / ')}`);
 });
+
+test('무리 이동: 자리를 지나친 차량·동행 보병이 되돌아가거나 후진하기를 되풀이하지 않는다(06i5)', () => {
+  // 교외·공업 지도에서 두 무리가 맞바꾸기. 고치기 전(10칸당): 차량 후진 7.0·3.3초, 보병 되돌기 2.1·2.9번
+  const a = { vRev: 0, vDist: 0, iBack: 0, iDist: 0, late: 0 };
+  for (const s of [202, 203]) { const r = run('swap', s, 150); assert.ok(r, '장면을 못 만듦'); for (const k in a) a[k] += r[k] || 0; }
+  const vRev = 10 * a.vRev / a.vDist, iBack = 10 * a.iBack / a.iDist;
+  assert.ok(vRev < 3, `차량 후진 10칸당 ${vRev.toFixed(2)}초`);
+  assert.ok(iBack < 1.7, `보병 되돌기 10칸당 ${iBack.toFixed(2)}번`);
+  assert.ok(a.late <= 2, `못 간 부대 ${a.late}`);
+});
