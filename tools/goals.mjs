@@ -47,6 +47,11 @@ if (isMainThread) {
         if (prev[k] != null) { const def = g.units.some(u => u.nat === prev[k] && fighter(u) && Math.hypot(u.x - ob.c - .5, u.z - ob.r - .5) < 3); if (!def) S.undef++; }
         if (o != null) { S.capN++; S.capMass += g.units.filter(u => u.nat === o && fighter(u) && Math.hypot(u.x - ob.c - .5, u.z - ob.r - .5) < 4).length; } });
       prev = cur;
+      // 고집: 같은 공격 목표(주공)를 150초 넘게 못 잡은 채 붙잡고 있는 시간, 그동안 잃은 전투 부대
+      if (g.plan) for (const n in g.plan) { const P = g.plan[n]; const m = P.main; const K = S.stk || (S.stk = {}); const k = K[n] || (K[n] = { m: null, t0: 0, n0: 0 });
+        const alive = g.units.filter(u => u.nat === +n && fighter(u)).length;
+        if (m !== k.m) { k.m = m; k.t0 = g.time; k.n0 = alive; k.hi = alive; continue; } if (alive > k.hi) { k.n0 += alive - k.hi; k.hi = alive; } else k.hi = alive;
+        if (m && g.time - k.t0 > 150) { S.stub = (S.stub || 0) + 1; if (k.n0 - alive >= 4) S.stubL = (S.stubL || 0) + 1; } }
       if (i % 50) continue;
       const mem = T.__get('memOf');
       for (const u of g.units) { if (!fighter(u)) continue; S.nearN++;
@@ -62,13 +67,13 @@ if (isMainThread) {
 }
 function summary(R, MAPS) {
   const f = (a, b) => (b ? (a / b) : 0);
-  console.log('전장 | 판 | 0번 승 | 평균 길이 | 거점 변화 | 무방비 상실 | 점령 시 병력 | 목표 근처 % | 끝난 까닭');
+  console.log('전장 | 판 | 0번 승 | 평균 길이 | 거점 변화 | 무방비 상실 | 점령 시 병력 | 목표 근처 % | 고집 초/판(4부대+ 잃으며) | 끝난 까닭');
   let tw = 0, tn = 0;
   for (const m of MAPS) { const A = R.filter(r => r.map === m); if (!A.length) continue;
     const w0 = A.filter(r => r.win === 0).length; const why = {}; for (const r of A) why[r.why] = (why[r.why] || 0) + 1;
     const s = k => A.reduce((a, r) => a + r[k], 0);
     if (m.startsWith('camp') || m.startsWith('scn')) { tw += w0; tn += A.length; }
-    console.log(`${m} | ${A.length} | ${w0} | ${(s('len') / A.length / 60).toFixed(1)}분 | ${(s('flips') / A.length).toFixed(1)} | ${(s('undef') / A.length).toFixed(1)} | ${f(s('capMass'), s('capN')).toFixed(1)} | ${(100 * f(s('near'), s('nearN'))).toFixed(0)} | ${JSON.stringify(why)} | 오류 ${s('errs')}`);
+    console.log(`${m} | ${A.length} | ${w0} | ${(s('len') / A.length / 60).toFixed(1)}분 | ${(s('flips') / A.length).toFixed(1)} | ${(s('undef') / A.length).toFixed(1)} | ${f(s('capMass'), s('capN')).toFixed(1)} | ${(100 * f(s('near'), s('nearN'))).toFixed(0)} | ${(A.reduce((a, r) => a + (r.stub || 0), 0) / A.length).toFixed(0)}(${(A.reduce((a, r) => a + (r.stubL || 0), 0) / A.length).toFixed(0)}) | ${JSON.stringify(why)} | 오류 ${s('errs')}`);
     for (const r of A) if (r.camp) console.log(`   ${r.seed}: ${JSON.stringify(r.camp)} own=${JSON.stringify(r.objOwn)}`);
   }
   if (tn) console.log(`시나리오·캠페인 공격측(0번) 임무 성공: ${tw}/${tn}`);
