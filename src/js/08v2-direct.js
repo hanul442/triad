@@ -6,7 +6,7 @@
      거점 선회(obj), 조용할 때 전선(front). 새 장소는 넓은 샷으로 열고, 같은 샷을 잇달아 쓰지 않는다.
    - 샷마다 최소·최대 길이가 있다(실제 시간). 짧은 컷이 튀지 않게 최소 길이 전에는 큰 사건만 끊는다.
    - 장소가 바뀌면 짧게 암전하며 컷, 같은 장소에서 샷만 바뀌면 바로 컷, 샷 안에서는 부드럽게 따라간다.
-   - 카메라와 피사체 사이를 건물·언덕이 가리면 방향을 돌리거나 높이를 올린다. 카메라는 건물 속·땅 밑에 들어가지 않는다.
+   - 카메라와 피사체 사이를 건물·언덕이 가리면 방향을 돌리거나 높이를 올린다. 브라우저에서는 실제 그려진 장면(지붕 난간·물탱크·나무·크레인)에 광선을 쏴서 확인한다. 카메라는 건물 속·땅 밑에 들어가지 않는다.
    - 새 이야기·점령 때 화면 아래에 중계 자막을 띄운다.
    공습(07x-strike)과 세력 탈락(08v-spec)은 그쪽이 고른 자리를 쓰고, 각도만 감독이 정한다. */
 const DIR_SHOT={   // 최소·최대 길이(ms), 기본 기울기, 거리
@@ -88,11 +88,34 @@ function dirBlock(P){const C=dirCamAt(P);let b=0;
 const DIR_YO=[0,.35,-.35,.7,-.7,1.05,-1.05,1.57,-1.57,2.2,-2.2,Math.PI];
 /* 순서: 같은 높이에서 방향 → 더 가까이 → 그래도 막히면 조금씩 높인다(낮은 샷이 금세 항공 샷이 되지 않게) */
 const DIR_DS=[1,.75,.55];
-function dirClear(P){let best=null,bb=1e9;
+function dirClear(P,near){let best=null,bb=1e9,ray=14;
   for(let up=0;up<6;up++){const pitch=Math.min(1.25,P.pitch+up*.13);
     for(const ds of DIR_DS){const d=Math.max(2.4,P.d*ds);
-      for(const o of DIR_YO){const Q={...P,yaw:P.yaw+o,pitch,d};const b0=dirBlock(Q);if(b0===0)return Q;const b=b0+Math.abs(o)*.3+up*.5+(1-ds);if(b<bb){bb=b;best=Q;}}}}
+      for(const o of DIR_YO){const Q={...P,yaw:P.yaw+o,pitch,d};let b0=dirBlock(Q);
+        // 격자로는 깨끗한 구도: 실제 3D 장면에도 광선을 쏴서 확인한다(지붕 난간·옥상 물탱크·나무·크레인은 격자가 모른다)
+        if(b0===0){if(ray<=0)return Q;ray--;const r=dirRay(Q,near);if(r===0)return Q;b0=r*1.5;}
+        const b=b0+Math.abs(o)*.3+up*.5+(1-ds);if(b<bb){bb=b;best=Q;}}}}
   return best||P;}
+
+/* ---------- 실제 3D 장면으로 가림 보기 ----------
+   격자 높이(dirTop)는 건물 층수와 언덕만 안다. 화면에 실제로 그려진 건물(지붕 난간·물탱크·굴뚝), 나무, 항구 크레인·배,
+   광장 기념물도 피사체를 가린다. 브라우저에서는 그려진 장면에 광선을 쏴서 확인한다(시험 환경에는 장면이 없어 0).
+   피사체 곁(near칸) 안에 맞은 것은 피사체가 기대 선 벽·엄폐물이라 셈하지 않는다. 막힌 광선 수(0~2)를 돌려준다. */
+const DIR_RC={rc:null,v:null,w:null,gs:null,t:0};
+function dirRayGroups(){if(typeof V3==='undefined'||!V3.T||!V3.G||!V3.G.city||typeof V3.T.Raycaster!=='function')return null;
+  return [V3.G.city,V3.G.world,V3.G.sites].filter(Boolean);}
+function dirSolid(h){const o=h.object;if(!o.isMesh)return false;const m=Array.isArray(o.material)?o.material[0]:o.material;if(!m||m.visible===false||m.depthWrite===false||m.transparent&&m.opacity<.5)return false;
+  for(let q=o;q;q=q.parent)if(q.visible===false)return false;return true;}
+function dirRay(P,near,cam){const gs=dirRayGroups();if(!gs)return 0;const T=V3.T;
+  const R=DIR_RC.rc||(DIR_RC.rc=new T.Raycaster());const A=DIR_RC.v||(DIR_RC.v=new T.Vector3()),B=DIR_RC.w||(DIR_RC.w=new T.Vector3());
+  const C=cam||dirCamAt(P);near=near==null?.6:near;let n=0;
+  for(const hy of [.07,.24]){B.set(P.x,P.ly+hy,P.z);A.set(C.x,C.y,C.z);const L=A.distanceTo(B);if(L<.05)continue;B.sub(A).divideScalar(L);R.set(A,B);R.near=0;R.far=L;
+    let hit=false;for(const g of gs){const hs=R.intersectObject(g,true);for(const h of hs){if(!dirSolid(h))continue;if(Math.hypot(h.point.x-P.x,h.point.z-P.z)<near)continue;hit=true;break;}if(hit)break;}
+    if(hit)n++;else if(hy===.07)break;}   // 아래 광선이 트였으면 충분하다
+  return n;}
+/* 지금 화면 카메라(실제 자리)에서 본 가림 */
+function dirRayCam(P,near){if(typeof V3==='undefined'||!V3.cam||!V3.cam.position)return dirRay(P,near);const p=V3.cam.position;return dirRay(P,near,{x:p.x,y:p.y,z:p.z});}
+const dirNear=sh=>sh&&(sh.k==='obj'||sh.k==='est'||sh.k==='front'||sh.k==='ext')?1.2:.6;   // 거점·넓은 샷은 거점 건물 자체를 본다
 
 /* ---------- 샷 정하기 ---------- */
 function dirPos(u){const o=typeof V3!=='undefined'&&V3.uo&&V3.uo.get(u.id);const x=o?o.position.x:u.x,z=o?o.position.z:u.z;
@@ -139,7 +162,7 @@ function dirShot(st,now,cut){if(st.k==='front'&&DIR.shot&&DIR.shot.k==='front'){
   if(k==='front')sh.yaw=cy;
   // 처음 구도부터 가리지 않는 방향을 잡는다
   const P=dirPose(sh,now);if(!P){return dirShot({...st,k:'front',front:specFront()},now,cut);}
-  const Q=dirClear(P);sh.yo=Q.yaw-P.yaw;sh.po=Q.pitch-P.pitch;sh.dk=Q.d/P.d;
+  const Q=dirClear(P,dirNear(sh));sh.yo=Q.yaw-P.yaw;sh.po=Q.pitch-P.pitch;sh.dk=Q.d/P.d;
   DIR.hist.push(k);if(DIR.hist.length>6)DIR.hist.shift();DIR.here=fresh?0:DIR.here+1;DIR.story=st;DIR.shot=sh;
   UI.follow=u?u.id:null;DIR.fol=UI.follow;UI.specFront=null;
   // 컷: 장소가 바뀌면 짧은 암전, 같은 장소면 바로 컷
@@ -182,9 +205,9 @@ function dirFrame(now){const s=V3.cs;if(!DIR.on){DIR.on=true;DIR.bak={pitch:s.pi
   if(subj&&(!DIR.prev.has(subj.id)||now-(DIR.prev.get(subj.id).t||0)>400))DIR.prev.set(subj.id,{x:subj.x,z:subj.z,t:now});
   // 0.4초마다 가림을 다시 보고, 막히면 방향·높이를 고친다
   let P={...P0,yaw:P0.yaw+sh.yo,pitch:Math.min(1.3,P0.pitch+sh.po),d:P0.d*(sh.dk||1)};
-  if(now-(sh.ck||0)>400){sh.ck=now;const blk=dirBlock(P)>0;if(blk)sh.bt=sh.bt||now;else sh.bt=0;
-    if(blk&&now-sh.bt>=1200&&now-(sh.oc||0)>4000){sh.oc=now;const Q=dirClear(P0);let dq=Q.yaw-(DIR.cam?DIR.cam.yaw:P.yaw);dq=Math.atan2(Math.sin(dq),Math.cos(dq));sh.yo=Q.yaw-P0.yaw;sh.po=Q.pitch-P0.pitch;sh.dk=Q.d/P0.d;P=Q;if(Math.abs(dq)>.4&&DIR.cam)DIR.cam={...Q};}   // 크게 돌아야 하면 빙 돌지 않고 컷
-    else if(sh.po>0||(sh.dk||1)<1){const Q={...P,pitch:P0.pitch+Math.max(0,sh.po-.13),d:P0.d*Math.min(1,(sh.dk||1)+.15)};if(dirBlock(Q)===0){sh.po=Q.pitch-P0.pitch;sh.dk=Q.d/P0.d;}}}
+  if(now-(sh.ck||0)>400){sh.ck=now;const nr=dirNear(sh);const blk=dirBlock(P)>0||dirRayCam(P,nr)>0;if(blk)sh.bt=sh.bt||now;else sh.bt=0;
+    if(blk&&now-sh.bt>=800&&now-(sh.oc||0)>3000){sh.oc=now;const Q=dirClear(P0,nr);let dq=Q.yaw-(DIR.cam?DIR.cam.yaw:P.yaw);dq=Math.atan2(Math.sin(dq),Math.cos(dq));sh.yo=Q.yaw-P0.yaw;sh.po=Q.pitch-P0.pitch;sh.dk=Q.d/P0.d;P=Q;if(Math.abs(dq)>.4&&DIR.cam)DIR.cam={...Q};}   // 크게 돌아야 하면 빙 돌지 않고 컷
+    else if(sh.po>0||(sh.dk||1)<1){const Q={...P,pitch:P0.pitch+Math.max(0,sh.po-.13),d:P0.d*Math.min(1,(sh.dk||1)+.15)};if(dirBlock(Q)===0&&dirRay(Q,nr)===0){sh.po=Q.pitch-P0.pitch;sh.dk=Q.d/P0.d;}}}   // 낮춰도 실제로 트일 때만
   // 부드럽게 따라간다(샷 안의 움직임). 컷은 dirShot에서 cam을 바로 바꿨다
   const c=DIR.cam||(DIR.cam={...P});const kp=1-Math.exp(-rdt*(sh.k==='follow'?2.6:1.8)),ka=1-Math.exp(-rdt*1.6),ky=1-Math.exp(-rdt*.9);
   c.x+=(P.x-c.x)*kp;c.z+=(P.z-c.z)*kp;c.ly+=(P.ly-c.ly)*kp;c.d+=(P.d-c.d)*ka;c.pitch+=(P.pitch-c.pitch)*ka;
@@ -211,7 +234,7 @@ function dirExt(now){const s=V3.cs,S=UI.specStrike;if(!S&&!(UI.specOut&&now<UI.s
     if(S)dirCaption({k:'air',x:s.gx,z:s.gz},null,null);else if(UI.specOut)dirCaption({k:'out',x:s.gx,z:s.gz},null,null);}
   const sh=DIR.shot;const rdt=Math.min(.25,Math.max(0,(now-(DIR.lt||now))/1000));DIR.lt=now;
   let P={x:s.gx,z:s.gz,ly:(typeof v3TY==='function'?v3TY(s.gx,s.gz):0),yaw:sh.yaw+(S?0:(now-sh.t0)/1000*.03),pitch:S?.42:.7,d:s.gd};
-  if(now-(sh.ck||0)>400){sh.ck=now;const Q=dirBlock(P)?dirClear(P):P;sh.yo=Q.yaw-P.yaw;sh.po=Q.pitch-P.pitch;}P.yaw+=sh.yo;P.pitch+=sh.po;
+  if(now-(sh.ck||0)>400){sh.ck=now;const Q=dirBlock(P)||dirRay(P,1.2)?dirClear(P,1.2):P;sh.yo=Q.yaw-P.yaw;sh.po=Q.pitch-P.pitch;}P.yaw+=sh.yo;P.pitch+=sh.po;
   const c=DIR.cam,kk=1-Math.exp(-rdt*2.2);c.x+=(P.x-c.x)*kk;c.z+=(P.z-c.z)*kk;c.ly+=(P.ly-c.ly)*kk;c.d+=(P.d-c.d)*kk;c.pitch+=(P.pitch-c.pitch)*kk;let dy=P.yaw-c.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));c.yaw+=dy*kk;
   dirApply(c);}
 /* 자동 연출이 꺼지면 원래 기울기로 돌려준다 */
