@@ -1,6 +1,6 @@
 /* ===================== 도시 소품 =====================
    지금 시대 도시 느낌을 내는 소품들. 모두 칸 좌표와 v3Hash로 정해서, 같은 지도면 언제나 같은 자리에 놓인다.
-   - v3BuildProps(g): 지면 그룹에 주차된 차(SUV·세단·픽업, 일부는 불탐), 신호등, 가로등, 공원(나무·벤치·산책로 등), 연못
+   - v3BuildProps(g): 지면 그룹에 주차된 차(SUV·세단·픽업, 일부는 불탐; 바퀴·휠 캡·범퍼·앞등·뒷등·그릴·사이드미러, 불탄 차는 녹슨 휠만), 신호등, 가로등, 공원(나무·벤치·산책로 등), 연못
    - v3BuildShops(g): 건물 그룹에 1층 상가(유리 진열창, 차양, 간판). 건물이 부서지면 다시 그려진다. */
 
 function v3PropMats(){if(V3.pm)return V3.pm;const T=V3.T;
@@ -24,6 +24,11 @@ function v3PropMats(){if(V3.pm)return V3.pm;const T=V3.T;
     shop:new T.MeshStandardMaterial({color:'#ffffff',roughness:.25,metalness:.5}),
     awn:new T.MeshStandardMaterial({color:'#ffffff',roughness:.9,side:T.DoubleSide}),
     sign:new T.MeshStandardMaterial({color:'#ffffff',roughness:.6,emissive:'#ffffff',emissiveIntensity:0}),
+    bump:new T.MeshStandardMaterial({color:'#2a2b2c',roughness:.75,metalness:.1}),
+    head:new T.MeshStandardMaterial({color:'#e9e6d6',roughness:.15,metalness:.4,emissive:'#fff6dc',emissiveIntensity:.25}),
+    tail:new T.MeshStandardMaterial({color:'#8a1410',roughness:.25,metalness:.2,emissive:'#ff2a1a',emissiveIntensity:.18}),
+    hub:new T.MeshStandardMaterial({color:'#b9bcbd',roughness:.35,metalness:.8}),
+    rim:new T.MeshStandardMaterial({color:'#3b3531',roughness:.9,metalness:.4}),
   };
   for(const k in pm)if(k!=='lamp')v3FowMat(pm[k]);
   V3.pm=pm;return pm;}
@@ -47,21 +52,34 @@ function v3CarGeos(){if(V3.carG)return V3.carG;const m=MU;const out={};
     const top=d.cab[3][1],x0=d.cab[3][0]+.05,x1=d.cab[2][0]-.05;
     out[k]={body:v3Prism(sc(d.body),d.w*m),cab:v3Prism(sc(d.cab),(d.w-.12)*m),
       roof:new V3.T.BoxGeometry((x1-x0)*m,.06*m,(d.w-.32)*m).translate((x0+x1)/2*m,(top+.03)*m,0)};}
-  out.wheel=new V3.T.CylinderGeometry(.34*MU,.34*MU,.24*MU,6).rotateX(Math.PI/2);
+  const T=V3.T;out.wheel=new T.CylinderGeometry(.34*MU,.34*MU,.24*MU,12).rotateX(Math.PI/2);
+  // 차 세부: 범퍼(앞뒤), 앞등, 뒷등, 그릴, 사이드미러, 휠 캡, 불탄 차의 휠
+  out.bump=new T.BoxGeometry(.16*MU,.26*MU,1,1,1,1);out.head=new T.BoxGeometry(.06*MU,.13*MU,.34*MU);out.tail=new T.BoxGeometry(.06*MU,.16*MU,.26*MU);
+  out.grille=new T.BoxGeometry(.05*MU,.2*MU,1);out.mirror=new T.BoxGeometry(.14*MU,.11*MU,.09*MU);out.hub=new T.CylinderGeometry(.19*MU,.19*MU,.26*MU,10).rotateX(Math.PI/2);
+  out.rim=new T.CylinderGeometry(.27*MU,.27*MU,.16*MU,10).rotateX(Math.PI/2);
   V3.carG=out;return out;}
 
 function v3BuildProps(g){const T=V3.T,pm=v3PropMats(),m=MU;
   if(!G.props)propCovers();const PR=G.props||[];
   /* 주차된 차: 인도 쪽 갓길에 나란히(자리는 genProps가 정함). 일부는 불타 검게 그을리고, 몇 대는 뒤집혀 있다 */
-  const cars={suv:{b:[],c:[],r:[]},sedan:{b:[],c:[],r:[]},pickup:{b:[],c:[],r:[]}},wheels=[];
+  const cars={suv:{b:[],c:[],r:[]},sedan:{b:[],c:[],r:[]},pickup:{b:[],c:[],r:[]}},wheels=[];const det={bump:[],head:[],tail:[],grille:[],mirror:[],hub:[],rim:[]};
   for(const p of PR){if(p.k!=='car')continue;const {kind,x,z,ry,burnt,flip,col}=p;
     const fy=flip?(CAR_KINDS[kind].cab[2][1]+.05)*m:0,rx=flip?Math.PI:0;
     cars[kind].b.push({x,y:fy,z,ry,rx,col});if(!burnt)cars[kind].r.push({x,z,ry,col});cars[kind].c.push({x,y:fy,z,ry,rx,col:burnt?'#1a1816':'#ffffff'});
-    if(!burnt&&!p.lot){const L=CAR_KINDS[kind].body[1][0]*.62*m,W=CAR_KINDS[kind].w*.5*m,cs=Math.cos(ry),sn=Math.sin(ry);
-      for(const [fx,fz] of [[1,1],[1,-1],[-1,1],[-1,-1]]){const lx=fx*L,lz=fz*W;wheels.push({x:x+lx*cs+lz*sn,y:.34*m,z:z-lx*sn+lz*cs,ry});}}}
+    if(flip)continue;const D=CAR_KINDS[kind],cs=Math.cos(ry),sn=Math.sin(ry);const at=(lx,ly,lz)=>({x:x+lx*cs+lz*sn,y:ly,z:z-lx*sn+lz*cs,ry});
+    {const L=D.body[1][0]*.62*m,W=D.w*.5*m;
+      for(const [fx,fz] of [[1,1],[1,-1],[-1,1],[-1,-1]]){const w0=at(fx*L,(burnt?.27:.34)*m,fz*W);if(burnt)det.rim.push(w0);else{wheels.push(w0);det.hub.push(at(fx*L,.34*m,fz*(W+.01*m)));}}}
+    const L=D.body[1][0]*m,y0=D.body[0][1]*m,yf=D.body[2][1]*m,yr=D.body[4][1]*m,hw=D.w*.5*m;
+    det.bump.push({...at(L+.04*m,y0+.1*m,0),sz:D.w*.96*m,col:burnt?'#151312':null},{...at(-L-.04*m,y0+.1*m,0),sz:D.w*.96*m,col:burnt?'#151312':null});
+    if(burnt)continue;
+    for(const f of [-1,1]){det.head.push(at(L+.005*m,yf-.13*m,f*hw*.68));det.tail.push(at(-L-.005*m,yr-.16*m,f*hw*.72));
+      det.mirror.push({...at(D.cab[1][0]*m-.25*m,D.cab[1][1]*m+.08*m,f*(hw+.06*m)),col});}
+    det.grille.push({...at(L+.01*m,yf-.16*m,0),sz:D.w*.34*m});}
   const cg=v3CarGeos();
   for(const kind in cars){v3Inst(g,cg[kind].body,pm.car,cars[kind].b);v3Inst(g,cg[kind].cab,pm.glass,cars[kind].c);v3Inst(g,cg[kind].roof,pm.car,cars[kind].r);}
   v3Inst(g,cg.wheel,pm.tire,wheels,{noShadow:1});
+  v3Inst(g,cg.bump,pm.bump,det.bump,{noShadow:1});v3Inst(g,cg.grille,pm.bump,det.grille,{noShadow:1});v3Inst(g,cg.rim,pm.rim,det.rim,{noShadow:1});
+  if(!(typeof LITE==='object'&&LITE.on)){v3Inst(g,cg.head,pm.head,det.head,{noShadow:1});v3Inst(g,cg.tail,pm.tail,det.tail,{noShadow:1});v3Inst(g,cg.mirror,pm.car,det.mirror,{noShadow:1});v3Inst(g,cg.hub,pm.hub,det.hub,{noShadow:1});}   // 저사양 모드는 등·미러·휠 캡을 뺀다
   /* 신호등: 기둥 + 도로 위로 뻗은 팔 + 신호기 두 개 */
   {const pole=[],arm=[],head=[],lit=[];
     for(const s of PR){if(s.k!=='light')continue;const ry=Math.atan2(-s.dz,s.dx);
