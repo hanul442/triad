@@ -50,9 +50,8 @@ for(const [nm,tb] of FLEET_TABLES()){if(!tb||typeof tb!=='object')continue;
  if(typeof GFXW==='object'){GFXW.spaa={n:8,gap:.04,tr:2,v:85,fl:.11,sm:.1,im:2,he:.6,brass:1};GFXW.cev={...GFXW.hmv};}
  if(typeof WPN==='object'){WPN.spaa={...WPN.zu,vol:1.35};WPN.cev={...WPN.hmv};WPN.tb={...WPN.at};}
  if(typeof READ==='object'&&READ.ty)Object.assign(READ.ty,{bmp:'보전차',ifv:'장갑차',cev:'공병전차',spaa:'대공포',mortv:'박격포차',tb:'열압력'});
- if(typeof VOX_CS==='object')Object.assign(VOX_CS,{bmp:'보전차 #호',cev:'공병전차 #호',spaa:'대공 #호',mortv:'박격포 #호',tb:'화염 #조'});
- if(typeof VOX_CS_EN==='object')Object.assign(VOX_CS_EN,{bmp:'Bradley #',cev:'Dozer #',spaa:'Shilka #',mortv:'Mortar Track #',tb:'Thermo #'});
- if(typeof VOX_TN_EN==='object')Object.assign(VOX_TN_EN,{bmp:'B-M-P',cev:'engineer vehicle',spaa:'flak track',mortv:'mortar carrier',tb:'thermobaric team'});
+ if(typeof VOX_CS==='object')Object.assign(VOX_CS,{bmp:['보전차','호차'],cev:['공병전차','호차'],spaa:['대공포','호차'],mortv:['박격포','호차'],tb:['화염','조']});
+ if(typeof VOX_TN==='object')Object.assign(VOX_TN,{bmp:'보병전투차',cev:'공병 전차',spaa:'자주대공포',mortv:'자주박격포',tb:'열압력팀'});
  if(typeof ESC_PREF==='object'){ESC_PREF.bmp=2;delete ESC_PREF.cev;delete ESC_PREF.spaa;delete ESC_PREF.mortv;}
  if(typeof FORM_VEH==='object'){FORM_VEH.bmp=1;delete FORM_VEH.cev;delete FORM_VEH.spaa;delete FORM_VEH.mortv;}
  }
