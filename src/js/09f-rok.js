@@ -13,7 +13,7 @@
  set(typeof AMMO==='object'&&AMMO,{kmsam:8});set(typeof LOAD==='object'&&LOAD,{kmsam:24});              // 발사대 1대 유도탄 8발
  set(typeof ARM==='object'&&ARM,{kmsam:[10,8,6,5]});set(typeof VCREW==='object'&&VCREW,{kmsam:3});      // 트럭 차체, 얇은 장갑
  if(typeof SEC==='object')SEC.kmsam=[];if(typeof READ==='object'&&READ.ty)READ.ty.kmsam='천궁';
- if(typeof VOX_CS==='object')VOX_CS.kmsam='천궁 #호';if(typeof VOX_CS_EN==='object')VOX_CS_EN.kmsam='Cheongung #';if(typeof VOX_TN_EN==='object')VOX_TN_EN.kmsam='SAM launcher';}
+ if(typeof VOX_CS==='object')VOX_CS.kmsam=['천궁','호차'];}
 
 /* ---------- 1) 시작 화면 ---------- */
 const ARMY_KEY='triad-armies';
