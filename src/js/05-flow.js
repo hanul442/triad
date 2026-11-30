@@ -35,5 +35,5 @@ function checkOver(){if(G.over)return G.over;const act=G.order.filter(i=>G.nats[
   if(G.turn>G.maxR){const score=n=>G.nats[n].vp*1000+objCount(n)*100+G.units.filter(u=>u.nat===n).length;top.sort((a,b)=>score(b)-score(a));G.over={win:top[0],why:`${G.maxR}라운드 종료, 승점 우세`};return G.over;}
   return null;}
 const SAVE_K='triad-urban-save';
-function save(){try{if(typeof localStorage==='undefined'||G.scn==='tut')return;const s=JSON.stringify({G,N,UID},(k,v)=>k[0]==='_'?undefined:v);localStorage.setItem(SAVE_K,s);}catch(e){}}
+function save(){try{if(typeof localStorage==='undefined'||G.scn==='tut'||G.boot)return;const s=JSON.stringify({G,N,UID},(k,v)=>k[0]==='_'?undefined:v);localStorage.setItem(SAVE_K,s);}catch(e){}}
 function loadSave(){try{if(typeof localStorage==='undefined')return null;const s=localStorage.getItem(SAVE_K);if(!s)return null;const o=JSON.parse(s);if(!o.G||!o.G.map||o.G.over)return null;return o;}catch(e){return null;}}
