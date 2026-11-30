@@ -57,7 +57,7 @@ function chronStats(){const C=G.chron;const B=C.base.t,F=chronMap();let b0=0,fl0
   for(let i=0;i<B.length;i++){const a=B.charCodeAt(i);if(a<65||a>90)continue;const f=a-65;b0++;fl0+=f;
     if(F.t[i]==='x'){fallen++;flLost+=f;}else{if(+F.d[i]<9)dmg++;}if(F.b[i]==='1')burnt++;}
   const nats=G.order.map((n,j)=>{const x=G.nats[n];const cs=x.cas||{};
-    return {n,ctrl:x.ctrl,alive:!!x.alive,vp:x.vp,objs:objCount(n),peak:C.peak[n]||0,kills:x.kills||0,losses:x.losses||0,kia:cs.kia||0,wia:(cs.wia||0)+(cs.lw||0),evac:cs.evac||0,bought:x.bought||0,shots:C.shots[j]||0,strikes:C.strikes[j]||0,units:G.units.filter(u=>u.nat===n).length};});
+    return {n,ctrl:x.ctrl,alive:!!x.alive,gave:x.gaveUp?1:0,vp:x.vp,objs:objCount(n),peak:C.peak[n]||0,kills:x.kills||0,losses:x.losses||0,kia:cs.kia||0,wia:(cs.wia||0)+(cs.lw||0),evac:cs.evac||0,bought:x.bought||0,shots:C.shots[j]||0,strikes:C.strikes[j]||0,units:G.units.filter(u=>u.nat===n).length};});
   const top=Object.values(C.top).sort((a,b)=>b.k-a.k).slice(0,3);
   return {b0,fl0,fallen,flLost,dmg,burnt,ruin:fl0?Math.round(flLost/fl0*100):0,shells:C.hits.length,fires:C.fires,nats,top,fin:F};}
 /* 주요 장면: 첫 교전, 첫 붕괴, 가장 큰 붕괴, 거점 쟁탈, 마지막 격파 */
