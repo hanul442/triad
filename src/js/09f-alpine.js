@@ -6,7 +6,7 @@
 {const fill=tb=>{if(tb&&typeof tb==='object'&&('rifle' in tb)&&!('alp' in tb)){const v=tb.rifle;tb.alp=Array.isArray(v)?v.slice():v&&typeof v==='object'?JSON.parse(JSON.stringify(v)):v;}};
   const L=[typeof VOLLEY==='object'&&VOLLEY,typeof COOL==='object'&&COOL,typeof AIR_ACC==='object'&&AIR_ACC,typeof MEN_N==='object'&&MEN_N,typeof AMMO==='object'&&AMMO,typeof LOAD==='object'&&LOAD,
     typeof SUPF==='object'&&SUPF,typeof CAPW==='object'&&CAPW,typeof ESC_PREF==='object'&&ESC_PREF,typeof SQUAD==='object'&&SQUAD,typeof WPN==='object'&&WPN,typeof GFXW==='object'&&GFXW,
-    typeof PEN==='object'&&PEN,typeof KIT==='object'&&KIT,typeof READ==='object'&&READ.ty,typeof VOX_CS==='object'&&VOX_CS,typeof VOX_CS_EN==='object'&&VOX_CS_EN,typeof VOX_TN_EN==='object'&&VOX_TN_EN];
+    typeof PEN==='object'&&PEN,typeof KIT==='object'&&KIT,typeof READ==='object'&&READ.ty,typeof VOX_CS==='object'&&VOX_CS];
   if(typeof MEN==='object')L.push(MEN.mag,MEN.rl);if(typeof REAL==='object')L.push(...Object.values(REAL).filter(v=>v&&typeof v==='object'&&!Array.isArray(v)));
   if(typeof OPT==='object')L.push(...Object.values(OPT).filter(v=>v&&typeof v==='object'&&!Array.isArray(v)));
   if(typeof RANGE==='object')L.push(...Object.values(RANGE).filter(v=>v&&typeof v==='object'&&!Array.isArray(v)));
@@ -15,8 +15,7 @@
   if(typeof UG==='object')L.push(UG.mhT);
   L.forEach(fill);
   if(typeof READ==='object'&&READ.ty)READ.ty.alp='산악';
-  if(typeof VOX_CS==='object')VOX_CS.alp='산악 #분대';if(typeof VOX_CS_EN==='object')VOX_CS_EN.alp='Alpine #';if(typeof VOX_TN_EN==='object')VOX_TN_EN.alp='mountain infantry';
-  if(typeof VOX_OBJ_EN==='object')Object.assign(VOX_OBJ_EN,ALP_OBJ_EN);
+  if(typeof VOX_CS==='object')VOX_CS.alp=['산악','분대'];if(typeof VOX_TN==='object')VOX_TN.alp='산악보병';
   UT.alp.desc=`[${FLEET_REAL.alp.join(' / ')}] `+UT.alp.desc.replace(/^\[[^\]]*\] /,'');}
 /* ---------- 산 위 구름 ---------- */
 const ALP_CLOUD={wx:{fog:1,rain:1,storm:1,snow:1,blizzard:1},see:3};

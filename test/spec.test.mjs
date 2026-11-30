@@ -103,13 +103,13 @@ test('관전한 캠페인 판은 별을 기록하지 않는다', () => {
   assert.equal(store.get('triad-campaign'), undefined);
 });
 
-test('무전 음성: 영어 호출부호와 교신 문장(한국어 번역 포함)을 만든다', () => {
+test('무전 음성: 국군식 호출부호와 한국어 교신 문장을 만든다', () => {
   const T = loadGame();
   fn(T, 'specStart')({ n: 2, size: 's', seed: 9 });
-  const G = T.G, line = fn(T, 'voxLine'), cs = fn(T, 'voxCs');
+  const G = T.G, line = T.__eval('voxLine'), cs = fn(T, 'voxCsKo');
   const r = G.units.filter(u => u.nat === 0 && u.type === 'rifle');
-  assert.equal(cs(r[0]), 'Rifle One-One');
-  if (r[1]) assert.equal(cs(r[1]), 'Rifle One-Two');
+  assert.equal(cs(r[0]), '백호 1-1');
+  if (r[1]) assert.equal(cs(r[1]), '백호 1-2');
   const e = G.units.find(u => u.nat === 1);
   const tank = T.mkUnit(1, 'tank', 3, 3);
   const u = r[0], obj = G.objs[0].name;
@@ -122,13 +122,12 @@ test('무전 음성: 영어 호출부호와 교신 문장(한국어 번역 포�
   };
   for (const [k, v] of Object.entries(L)) {
     assert.ok(v && v.txt.length > 5, k);
-    assert.ok(!/[가-힣]/.test(v.txt), k + ' 영어: ' + v.txt);
-    assert.ok(/[가-힣]/.test(v.ko), k + ' 한국어 번역: ' + v.ko);
+    assert.ok(/[가-힣]/.test(v.txt) && !/[A-Za-z]{3,}/.test(v.txt), k + ' 한국어: ' + v.txt);
     assert.ok(!/undefined|NaN|null/.test(v.txt + v.ko + v.who + v.whoKo), k + ': ' + v.txt + ' / ' + v.ko);
   }
-  assert.match(L.order.txt, /^Rifle One-One, .*Eagle Six\. .+(Over\.|over\.|over\?)$/);
-  assert.match(L.contact.txt, /meters/);
-  assert.match(L.cas.txt, /two wounded, one K-I-A/i);
+  assert.match(L.order.txt, /^백호 1-1(, | 나와라, )(여기는 )?백호 6\. .+이상\.$/);
+  assert.match(L.contact.txt, /미터/);
+  assert.match(L.cas.txt, /부상 2명, 전사 1명/);
   // 화면 없이 도는 판에서는 줄에 넣지 않는다(오류도 없다)
   T.rtRun(40);
   assert.equal((G.errs || []).length, 0);
