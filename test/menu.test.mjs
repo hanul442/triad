@@ -25,12 +25,11 @@ test('다시 시작: 자유 전투는 같은 지도(같은 씨앗)·같은 설�
   assert.equal(PM.cfg.size, 's'); assert.equal(T.__eval('pmCanRestart')(), false, '다른 판이면 다시 시작 없음');
 });
 
-test('포기하기 자리: pmAdd로 붙인 항목이 다시 시작과 시작 화면 사이에 들어간다', () => {
-  const T = start(); let ran = 0;
-  T.__eval('pmAdd')({ k: 'give', n: '포기하기', danger: 1, ask: { t: '포기할까요?', m: '', ok: '포기' }, run: () => { ran++; } });
+test('포기하기 자리: 09j-giveup이 붙인 [포기하기]가 다시 시작과 시작 화면 사이에 들어간다', () => {
+  const T = start();
   const k = keys(T);
   assert.ok(k.indexOf('re') < k.indexOf('give') && k.indexOf('give') < k.indexOf('quit'));
-  assert.equal(T.__eval('pmAskOf')('give').ok, '포기');
+  assert.equal(T.__eval('pmAskOf')('give').ok, '포기하기');
   T.__eval('pmAdd')({ k: 'give', n: '중복' }); assert.equal(keys(T).filter(x => x === 'give').length, 1, '같은 키는 한 번만');
 });
 

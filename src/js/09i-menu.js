@@ -71,7 +71,7 @@ function pmAskOf(k){const x=PM.extra.find(e=>e.k===k);if(x)return x.ask||null;co
 function pmVoxBack(){const pop=$('#sndpop'),box=$('#pmenu .pm-vox');if(!pop||!box)return;while(box.firstChild)pop.appendChild(box.firstChild);}
 function pmVoxIn(){const pop=$('#sndpop'),box=$('#pmenu .pm-vox');if(!pop||!box)return;for(const c of [...pop.children])if(!c.matches('.sp-h,.sp-r'))box.appendChild(c);if(typeof voxSync==='function')try{voxSync();}catch(e){}}
 function pmRender(){const el=$('#pmenu');if(!el||!G)return;const nav=el.querySelector('.pm-nav'),body=el.querySelector('.pm-body');
-  pmVoxBack();el.dataset.page=PM.page||'';el.classList.toggle('pm-sub',!!PM.page);
+  pmVoxBack();el.dataset.page=PM.page||'';el.classList.toggle('pm-sub',!!(PM.page||PM.ask));   // 휴대폰: 확인 창도 한 단계 들어간 화면으로 보여야 한다
   const t=typeof fmtT==='function'?fmtT(G.time||0):'';
   nav.innerHTML=`<div class="pm-hd"><small>${G.over?'작전 종료':'작전 일시정지'}</small><b>${pmMode()}</b><span>${t}${G.over?` · ${G.over.win==null?'무승부':NATS[G.over.win].name+' 승리'}`:''}</span></div><div class="pm-list">`+
     pmItems().map(x=>x.gap?'<i class="pm-gap"></i>':`<button class="pm-it${x.danger?' dg':''}${PM.page===x.k?' on':''}" data-pm="${x.k}"${x.page?` aria-current="${PM.page===x.k?'page':'false'}"`:''}>${pmI(x.ic)}<span><b>${x.n}</b>${x.sub?`<small>${x.sub}</small>`:''}</span>${x.badge?'<em class="pm-new">새 소식</em>':''}${x.page?'<i class="pm-chev" aria-hidden="true"></i>':''}</button>`).join('')+`</div>`;
