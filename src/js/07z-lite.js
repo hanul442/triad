@@ -39,7 +39,7 @@ function liteApply(){
 function liteSet(mode,on,why){LITE.mode=mode;LITE.on=mode==='on'?true:mode==='off'?false:on!=null?!!on:LITE.on;
   try{localStorage.setItem(LITE.key,mode);if(mode==='off')localStorage.removeItem(LITE.autoKey);if(mode==='auto'&&LITE.on&&why==='auto')localStorage.setItem(LITE.autoKey,'1');}catch(e){}
   LITE.m.bad=0;LITE.m.t0=0;liteApply();
-  if(typeof toast==='function'&&why)toast(why==='auto'?'화면이 느려서 저사양 모드를 켰습니다 · 끄려면 [저사양] 버튼이나 L 키':`저사양 모드 ${LITE.on?'켜짐':'꺼짐'}`);}
+  if(typeof toast==='function'&&why)toast(why==='auto'?'화면이 느려서 저사양 모드를 켰습니다 · 끄려면 메뉴(☰) → 설정 → 그래픽, 또는 L 키':`저사양 모드 ${LITE.on?'켜짐':'꺼짐'}`);}
 
 /* 느린지 재기: 게임 화면이 그려질 때마다 부른다. 처음 4초(셰이더 준비)는 빼고 5초씩 평균을 낸다 */
 function liteMeasure(now){const m=LITE.m;if(LITE.on||LITE.mode!=='auto')return;
