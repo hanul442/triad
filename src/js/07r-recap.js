@@ -135,7 +135,7 @@ function rcHTML(rec){const S=rec.stats||{};const V=rec.viewer;const human=S.nats
   const d=new Date(rec.at);const ds=`${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
   const kia=(S.nats||[]).reduce((a,x)=>a+x.kia,0);
   const tiles=[[fmtT(rec.time),'전투 시간'],[`${S.fallen||0}<small>/${S.b0||0}</small>`,'무너진 건물 칸'],[`${S.ruin||0}%`,'사라진 층 면적'],[S.burnt||0,'불탄 건물 칸'],[S.shells||0,'떨어진 포탄'],[kia,'전사자']];
-  const rows=(S.nats||[]).map(x=>`<tr><td style="color:${rcCol(x.n)}">${NATS[x.n].name}${x.ctrl==='human'?' <small>(나)</small>':''}</td><td>${x.n===rec.win?'승리':x.alive?'—':'전멸'}</td><td>${x.objs}<small>/${x.peak}</small></td><td>${x.kills}</td><td>${x.losses}</td><td>${x.kia}</td><td>${x.wia}</td><td>${x.evac}</td><td>${x.bought}</td></tr>`).join('');
+  const rows=(S.nats||[]).map(x=>`<tr><td style="color:${rcCol(x.n)}">${NATS[x.n].name}${x.ctrl==='human'?' <small>(나)</small>':''}</td><td>${x.n===rec.win?'승리':x.alive?'—':x.gave?'항복':'전멸'}</td><td>${x.objs}<small>/${x.peak}</small></td><td>${x.kills}</td><td>${x.losses}</td><td>${x.kia}</td><td>${x.wia}</td><td>${x.evac}</td><td>${x.bought}</td></tr>`).join('');
   const top=(S.top||[]).filter(x=>x.k>0).map((x,i)=>`<li><b>${i+1}</b><span style="color:${rcCol(x.n)}">${rcEsc(x.nm)}</span><small>${NATS[x.n].name} · 격파 ${x.k}</small></li>`).join('');
   const mom=(rec.moments||[]).map((m,i)=>`<li><button class="rc-mom" data-rcmom="${i}"><time>${fmtT(m.t)}</time><span>${rcEsc(m.s)}</span></button></li>`).join('');
   return `<div class="rc-wrap">
