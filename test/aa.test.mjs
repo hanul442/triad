@@ -59,7 +59,9 @@ test('대공팀이 지키는 착륙장에 내리는 수송헬기는 격추될 �
   const sp = T.mkUnit(1, 'rifle', 22, 20); sp.hold = true; sp.cd = 1e9;   // 착륙장을 보는 아군
   G.nats[1].cp = 50;
   const before = G.nats[1].losses;
-  assert.ok(T.support(1, 'heli', 20, 20));
+  // 사람이 아는 대공 그물에는 헬기가 못 뜬다(제공권): 모르는 대공(안 보이는 곳)에 내리는 경우를 직접 투입으로 흉내 낸다
+  assert.equal(T.support(1, 'heli', 20, 20), false, '아는 적 대공 그물 안에는 뜨지 못한다');
+  T.__get('heliInsert')(1, 20, 20);
   withRandom(T, .5, () => T.rtRun(7));   // 플레어(.35)에 안 속고, 명중, 격추(.7) 판정
   assert.ok(G.log.some(s => /수송헬기 격추/.test(s)), G.log.slice(-6).join(' / '));
   assert.ok(!G.log.some(s => /헬기 투입$/.test(s) && /소총분대/.test(s)), '분대가 내리지 못함');
@@ -91,7 +93,7 @@ test('AI: 적 헬기가 보이면 대공팀을 먼저 사고, 적 대공 근처�
   assert.ok(w.aa >= 4, `대공팀 가중치 ${w.aa}`);
   G.nats[0].ctrl = 'ai'; G.nats[0].cp = 50;
   const e = T.mkUnit(1, 'aa', 20, 26); e.hold = true;
-  for (const [r, c] of [[22, 20], [22, 8]]) { const s = T.mkUnit(0, 'rifle', r, c); s.hold = true; } T.bump();
+  for (const [r, c] of [[22, 20], [22, 8], [18, 8]]) { const s = T.mkUnit(0, 'rifle', r, c); s.hold = true; } T.bump();   // 아군이 곁에 둘 이상 있는 착륙장만 쓴다
   assert.equal(T.support(0, 'heli', 20, 20), false, '적 대공팀 6칸 옆 착륙장은 피한다');
   assert.ok(T.support(0, 'heli', 20, 8), '멀리 떨어진 곳은 괜찮다');
 });
