@@ -5,8 +5,9 @@
    - 헬기 중계: 넓은 샷·거점 샷 대신 하늘에서 천천히 도는 헬기 샷을 더 자주 쓴다.
    - 화면: 왼쪽 위 방송사 표시·LIVE, 오른쪽 위 장소·격자·현지 시각, 아래 자막 띠(이야기 제목·속보), 맨 아래 흐르는 속보 띠.
    감독이 꺼져 있으면(자유 카메라·기자 카메라) 아무것도 하지 않는다. 켜면 자동 연출도 같이 켠다. */
-const NEWS={on:false,fov0:38,K:1.8,tick:[],t0:0,kick:0,last:null,el:null};
-const newsOn=()=>!!(UI.specNews&&typeof dirOn==='function'&&dirOn());
+const NEWS={on:false,fov0:38,K:1.8,tick:[],t0:0,kick:0,last:null,el:null,corr:false};
+/* 켜져 있다: 감독이 찍는 중이거나, 종군기자 현장 연결(08v4-live)로 기자 카메라가 잡는 중 */
+const newsOn=()=>!!(UI.specNews&&typeof specOn==='function'&&specOn()&&(typeof dirOn==='function'&&dirOn()||NEWS.corr&&typeof PR!=='undefined'&&PR.on));
 const NEWS_CH='TRIAD 24';
 /* 격자 이름: 가로는 알파벳, 세로는 숫자(4칸 한 묶음) */
 function newsGrid(x,z){const c=Math.max(0,Math.floor(x/4)),r=Math.max(0,Math.floor(z/4));return String.fromCharCode(65+Math.min(25,c))+'-'+(r+1);}

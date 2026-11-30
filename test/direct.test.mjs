@@ -164,7 +164,7 @@ test('뉴스 중계: 망원으로 멀리서 찍고(전선 샷 빼고), 넓은 �
   assert.equal(F.d, 18, '전선 샷은 그대로');
   let heli = 0;
   DIR.hist.length = 0;
-  for (let i = 0; i < 200; i++) if (f('dirPlan')({ k: 'fire', x: 10, z: 10 }, null, null, true) === 'heli') heli++;
+  for (let i = 0; i < 200; i++) { const k = f('dirPlan')({ k: 'fire', x: 10, z: 10 }, null, null, true); if (k === 'heli' || k === 'nheli') heli++; }
   assert.ok(heli > 60, `헬기 샷 ${heli}/200`);
   assert.ok(f('newsGrid')(9, 13) === 'C-4');
 });
@@ -172,4 +172,70 @@ test('뉴스 중계: 망원으로 멀리서 찍고(전선 샷 빼고), 넓은 �
 test('감독: 실제 장면 광선 검사는 장면이 없으면 0(시험 환경)이고, 가림 검사를 막지 않는다', () => {
   const { f } = setup(7);
   assert.equal(f('dirRay')({ x: 5, z: 5, ly: 0, yaw: 0, pitch: .5, d: 10 }), 0);
+});
+
+// ---- 뉴스 헬기 · 종군기자 · 쏘는 쪽/맞는 쪽 구도 (08v4-live) ----
+function pair(seed) {
+  const o = setup(seed);
+  const { T, f } = o, G = T.G;
+  const a = G.units.find(u => u.nat === 0 && !T.UT[u.type].fly && T.UT[u.type].cls === 'inf');
+  const b = G.units.find(u => u.nat === 1 && !T.UT[u.type].fly && T.UT[u.type].cls === 'inf');
+  const c = Math.floor(T.N / 2);
+  for (const [u, dx] of [[a, 0], [b, 7]]) { u.x = c + dx; u.z = c; u.r = c; u.c = c + dx; }
+  T.__eval('UI').specNews = true;
+  return { ...o, a, b, G, c };
+}
+const camOf = (T, P) => T.__get('dirCamAt')(P);
+function inFrame(T, P, pt, fovDeg, asp) {   // 카메라 앞 화면 사각뿔 안인지
+  const C = camOf(T, P);
+  let fx = P.x - C.x, fy = P.ly - C.y, fz = P.z - C.z; const fl = Math.hypot(fx, fy, fz); fx /= fl; fy /= fl; fz /= fl;
+  let rx = fz, rz = -fx; const rl = Math.hypot(rx, rz); rx /= rl; rz /= rl;   // right = f × up
+  const ux = -rz * fy, uy = rz * fx - rx * fz, uz = rx * fy;
+  const vx = pt.x - C.x, vy = pt.y - C.y, vz = pt.z - C.z;
+  const w = vx * fx + vy * fy + vz * fz; if (w <= 0) return false;
+  const sx = (vx * rx + vz * rz) / w, sy = (vx * ux + vy * uy + vz * uz) / w, t = Math.tan(fovDeg * Math.PI / 360);
+  return Math.abs(sx) < t * asp && Math.abs(sy) < t;
+}
+
+test('뉴스 헬기: 대공팀이 있으면 그 사거리 밖에서 찍는다', () => {
+  const { T, f, a, b, G, c, tick } = pair(21);
+  tick(16);
+  const aa = G.units.find(u => u.type === 'aa') || a;
+  aa.type = 'zu'; aa.nat = 1; aa.x = c + 12; aa.z = c; aa.hp = Math.max(1, aa.hp);
+  const sh = { k: 'nheli', t0: 0, x: c, z: c, uid: a.id, tid: b.id, yaw: 1.6, dir: 1, h: 0, yo: 0, po: 0 };
+  const P = f('dirPose')(sh, 0);
+  assert.ok(P.aa && P.d > 25, '장망원 거리');
+  assert.ok(f('lvAaMargin')(camOf(T, P)) >= 0, `위협권 밖 ${f('lvAaMargin')(camOf(T, P))}`);
+});
+
+test('뉴스 샷: 쏘는 부대와 맞는 부대가 둘 다 화각 안에 들어온다', () => {
+  const { T, f, a, b, tick } = pair(22);
+  tick(16);
+  for (const k of ['est', 'heli', 'nheli']) for (const dist of [3, 7, 12]) {
+    b.x = a.x + dist; b.c = Math.floor(b.x);
+    const sh = { k, t0: 0, x: a.x, z: a.z, uid: a.id, tid: b.id, yaw: 0.4, dir: 1, h: 0, yo: 0, po: 0 };
+    const P = f('dirPose')(sh, 0);
+    const z = k === 'nheli' ? 2.6 : 1.8, fov = 2 * Math.atan(Math.tan(38 * Math.PI / 360) / z) * 180 / Math.PI;
+    for (const u of [a, b]) assert.ok(inFrame(T, P, { x: u.x, y: .1, z: u.z }, fov, 1.6), `${k} 거리 ${dist}: ${u.id}`);
+  }
+});
+
+test('뉴스: 종군기자는 교전 중인 보병을 고르고, 조용하면 고르지 않는다', () => {
+  const { T, f, a, b, G, tick } = pair(23);
+  tick(16);
+  assert.equal(f('lvPick')(), null, '교전이 없으면 없음');
+  a.tgt = b.id; a.firedT = G.time;
+  const u = f('lvPick')();
+  assert.ok(u && u.id === a.id, '교전 중 보병');
+  f('dirEv')(a.x, a.z, 1, 'fire');
+});
+
+test('뉴스: 차량 추격 샷도 표적이 있으면 어깨 너머로 둘 다 담는다', () => {
+  const { T, f, a, b } = pair(24);
+  const veh = T.G.units.find(u => T.UT[u.type].cls === 'veh' && !T.UT[u.type].fly);
+  if (!veh) return;
+  const DIR = T.__eval('DIR'); DIR.hist.length = 0;
+  let follow = 0;
+  for (let i = 0; i < 80; i++) if (f('dirPlan')({ k: 'fire', x: veh.x, z: veh.z }, veh, b, false) === 'follow') follow++;
+  assert.equal(follow, 0);
 });
