@@ -12,7 +12,7 @@ test('승점 기준을 채워도 끝나지 않고, 16분이 끝나면 승점으�
   assert.equal(fn(T, 'checkOver')(), null);
   G.turn = G.maxR + 1;
   const o = fn(T, 'checkOver')();
-  assert.equal(o.win, 0); assert.match(o.why, /16:00 종료, 승점 우세/);
+  assert.equal(o.win, 0); assert.match(o.why, /16:00 종료, 승점\+영역 우세/);
 });
 
 test('거점 2/3를 쥐고 90초를 지키면 이기고, 하나라도 잃으면 시계가 다시 간다', () => {
