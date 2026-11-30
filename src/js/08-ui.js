@@ -46,15 +46,18 @@ function renderPanel(){const p=$('#panel');if(!p||!UI.sheet)return;document.quer
     h+=`<h3>증원 요청 <span class="stats">지휘 ${N2.cp} · 30초마다 +${income(n)}</span></h3><p>집결지나 우리 거점 바로 옆(적이 2칸 안에 없을 때)에 배치합니다. 배치한 턴에는 움직이지 못합니다.</p><div class="ulist">`+
       TYPES.map(t=>`<button class="ucard" data-act="buy:${t}" id="buy-${t}" ${myTurn&&N2.cp>=UT[t].cost&&!(typeof airGrounded==='function'&&airGrounded(t))?'':'disabled'} title="${UT[t].desc}"><b>${UT[t].n}</b><small>${UT[t].cost}</small></button>`).join('')+`</div>`;
     h+=`<h3>화력 지원 <span class="stats">${SUP_CD}초마다 1회</span></h3><div class="grid">`+Object.keys(SUP).map(k=>`<button class="btn" data-act="sup:${k}" id="sup-${k}" ${myTurn&&N2.cp>=SUP[k].cost&&N2.used!==G.turn&&!(SUP[k].air&&WX[G.wx].noAir)&&!(SUP[k].off&&SUP[k].off())?'':'disabled'}>${SUP[k].n} · ${SUP[k].cost}<small>${SUP[k].air&&WX[G.wx].noAir?'폭우로 출격 불가':SUP[k].desc}</small></button>`).join('')+`</div>`;
-    h+=`<h3>병종</h3><div class="tbl"><table><tr><th>병종</th><th>이동</th><th>사거리</th><th>대보병</th><th>대기갑</th><th>특징</th></tr>`+TYPES.map(t=>{const u=UT[t];return `<tr><td>${u.n}</td><td>${u.mv}</td><td>${u.rng[1]?u.rng[0]+'–'+u.rng[1]:'-'}</td><td>${u.atk.inf||'-'}</td><td>${u.atk.veh||'-'}</td><td style="text-align:left;white-space:normal;min-width:160px">${u.desc}</td></tr>`;}).join('')+`</table></div>`;
+    // 병종 표는 설명서 '병종 도감'으로 옮겼다 (작전 메뉴 → 설명서)
     h+=`<div class="log">${G.log.map(l=>`<div>${l}</div>`).join('')}</div>`;}
-  else if(UI.tab==='world'){if(G.over)h+=`<h3>${G.over.win==null?'무승부':NATS[G.over.win].full+' 승리'}</h3><p>${G.over.why}</p>`;
+  else if(UI.tab==='world')h+=panelWorldHtml();
+  else h+=RULES_HTML;
+  p.innerHTML=h;}
+/* 전황: 작전 메뉴의 [작전 현황]도 이걸 쓴다 */
+function panelWorldHtml(){const n=G.viewer;let h='';if(G.over)h+=`<h3>${G.over.win==null?'무승부':NATS[G.over.win].full+' 승리'}</h3><p>${G.over.why}</p>`;
     h+=`<h3>전황 <span class="stats">${typeof ltsOn==='function'&&ltsOn()?`최후 생존 · ${fmtT(G.maxR*ROUND_S)} 뒤 남은 전력 우세`:typeof winOn==='function'&&winOn()?`거점 ${winNeed()}/${G.objs.length} 장악 ${VICT.hold.t}초 · 적 전선 붕괴 · 또는 ${fmtT(G.maxR*ROUND_S)} 뒤 승점+영역 우세`:`승점 ${G.vpWin} 먼저 달성(2위보다 ${typeof SG_LEAD==='function'?SG_LEAD():0} 앞서야) 또는 ${fmtT(G.maxR*ROUND_S)} 뒤 승점+영역 우세`}</span></h3><div class="tbl"><table><tr><th>세력</th><th>승점</th><th>거점</th><th>부대</th><th>지휘</th><th>격파</th><th>손실</th><th>전사</th><th>부상</th><th>후송</th><th>복귀</th></tr>`+
       G.order.map(i=>{const x=G.nats[i];return `<tr><td style="color:${mapCol(i)}">${NATS[i].name}${x.alive?'':' (전멸)'}</td><td>${x.vp}</td><td>${objCount(i)}</td><td>${G.units.filter(u=>u.nat===i).length}</td><td>${i===n||!G.fog?x.cp:'?'}</td><td>${x.kills}</td><td>${x.losses}</td><td>${(x.cas||{}).kia||0}</td><td>${((x.cas||{}).wia||0)+((x.cas||{}).lw||0)}</td><td>${(x.cas||{}).evac||0}</td><td>${(x.cas||{}).rtd||0}</td></tr>`;}).join('')+`</table></div>`;
     h+=`<h3>거점</h3><div class="kv">`+G.objs.map(o=>`<dt>${typeof objLabel==='function'?objLabel(o):o.name}</dt><dd style="color:${mapCol(G.map[o.r][o.c].owner)}">${natName(G.map[o.r][o.c].owner)}${G.map[o.r][o.c].t==='rubble'?' · 잔해':''}${typeof objFnText==='function'&&objFnText(o)?`<small style="display:block;color:var(--mut,#9aa);font-size:11px">${objFnText(o)}</small>`:''}</dd>`).join('')+`</div>`;
-    if(G.hist.length>1&&!(typeof ltsOn==='function'&&ltsOn()))h+=vpChart();}
-  else h+=RULES_HTML;
-  p.innerHTML=h;}
+    if(G.hist.length>1&&!(typeof ltsOn==='function'&&ltsOn()))h+=vpChart();
+  return h;}
 function vpChart(){const W2=320,H2=120;const vw=typeof winOn==='function'&&winOn()?0:G.vpWin;const mx=Math.max(vw,1,...G.hist.flat());const n=G.hist.length;
   const lines=G.order.map((nat,j)=>`<polyline fill="none" stroke="${mapCol(nat)}" stroke-width="2" points="${G.hist.map((v,i)=>`${(i/(n-1)*W2).toFixed(1)},${(H2-v[j]/mx*H2).toFixed(1)}`).join(' ')}"/>`).join('');
   return `<h3>승점 추이</h3><svg viewBox="-4 -4 ${W2+8} ${H2+8}" style="width:100%;max-width:360px" role="img" aria-label="라운드별 승점">${vw?`<line x1="0" x2="${W2}" y1="${H2-vw/mx*H2}" y2="${H2-vw/mx*H2}" stroke="#555" stroke-dasharray="4 3"/>`:''}${lines}</svg>`;}
