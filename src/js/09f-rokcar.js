@@ -24,9 +24,8 @@
  if(typeof OBS==='object'&&OBS.types)OBS.types.korando=1;                                    // 연락차가 본 적은 포병이 바로 쏜다
  if(typeof TRP==='object'&&TRP.cap)set(TRP.cap,{korando:4,rexton:5,tasman:5});              // 덤불은 넘지만 나무는 못 쓰러뜨린다
  if(typeof READ==='object'&&READ.ty)Object.assign(READ.ty,{korando:'연락차',rexton:'지휘차',tasman:'지휘소'});
- if(typeof VOX_CS==='object')Object.assign(VOX_CS,{korando:'연락 #호',rexton:'지휘 #호',tasman:'통신 #호'});
- if(typeof VOX_CS_EN==='object')Object.assign(VOX_CS_EN,{korando:'Courier #',rexton:'Command #',tasman:'Signal #'});
- if(typeof VOX_TN_EN==='object')Object.assign(VOX_TN_EN,{korando:'liaison car',rexton:'command car',tasman:'command post'});
+ if(typeof VOX_CS==='object')Object.assign(VOX_CS,{korando:['연락','호차'],rexton:['지휘','호차'],tasman:['통신','호차']});
+ if(typeof VOX_TN==='object')Object.assign(VOX_TN,{korando:'연락 차량',rexton:'지휘 차량',tasman:'지휘소 차량'});
  if(typeof ESC_PREF==='object')for(const t of CARS)delete ESC_PREF[t];
  if(typeof FORM_VEH==='object')for(const t of CARS)delete FORM_VEH[t];
  if(typeof MAN_AUTO==='object')Object.assign(MAN_AUTO,{
