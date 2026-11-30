@@ -36,7 +36,7 @@ function pmCan(){return typeof document!=='undefined'&&!!G&&!!$('#setup')&&$('#s
 function pmOpen(page){if(!pmCan())return;const el=pmEl();if(!PM.on){PM.was=!!G.paused;G.paused=true;}PM.on=true;
   PM.page=page||(pmPh()?'':'sit');PM.ask=null;UI.sheet=false;const sp=$('#sndpop');if(sp)sp.hidden=true;
   el.hidden=false;document.body.classList.add('pm-on');pmRender();render();const f=el.querySelector('.pm-it');if(f&&pmFine())f.focus();}
-function pmClose(keep){const el=typeof document!=='undefined'&&$('#pmenu');if(!PM.on)return;PM.on=false;PM.ask=null;if(el)el.hidden=true;
+function pmClose(keep){const el=typeof document!=='undefined'&&$('#pmenu');if(!PM.on)return;if(el)pmVoxBack();PM.on=false;PM.ask=null;if(el)el.hidden=true;
   if(typeof document!=='undefined')document.body.classList.remove('pm-on');
   if(!keep&&G)G.paused=PM.was;if(G)render();const b=$('#b-menu');if(b&&!keep)b.focus();}
 function pmEl(){let el=$('#pmenu');if(el)return el;el=document.createElement('div');el.id='pmenu';el.className='pm';el.hidden=true;
@@ -67,8 +67,11 @@ const PM_ASK={re:{t:'처음부터 다시 할까요?',m:'지금 판의 진행은 
   quit:{t:'시작 화면으로 나갈까요?',m:'',ok:'나가기'}};
 function pmAskOf(k){const x=PM.extra.find(e=>e.k===k);if(x)return x.ask||null;const a=PM_ASK[k];if(!a)return null;
   if(k==='quit')return Object.assign({},a,{m:G&&!G.over&&!G.boot&&G.scn!=='tut'&&!pmSpec()?'지금 판은 저장되고, 시작 화면의 [이어하기]로 돌아올 수 있습니다.':'이 판은 저장되지 않습니다.'});return a;}
+/* 무전 말·자막 같은 소리 창의 다른 칸(07z-vox 등이 #sndpop에 붙임)은 소리 탭에 잠시 옮겨 보여 주고, 다시 그리기 전에 돌려놓는다 */
+function pmVoxBack(){const pop=$('#sndpop'),box=$('#pmenu .pm-vox');if(!pop||!box)return;while(box.firstChild)pop.appendChild(box.firstChild);}
+function pmVoxIn(){const pop=$('#sndpop'),box=$('#pmenu .pm-vox');if(!pop||!box)return;for(const c of [...pop.children])if(!c.matches('.sp-h,.sp-r'))box.appendChild(c);if(typeof voxSync==='function')try{voxSync();}catch(e){}}
 function pmRender(){const el=$('#pmenu');if(!el||!G)return;const nav=el.querySelector('.pm-nav'),body=el.querySelector('.pm-body');
-  el.dataset.page=PM.page||'';el.classList.toggle('pm-sub',!!PM.page);
+  pmVoxBack();el.dataset.page=PM.page||'';el.classList.toggle('pm-sub',!!PM.page);
   const t=typeof fmtT==='function'?fmtT(G.time||0):'';
   nav.innerHTML=`<div class="pm-hd"><small>${G.over?'작전 종료':'작전 일시정지'}</small><b>${pmMode()}</b><span>${t}${G.over?` · ${G.over.win==null?'무승부':NATS[G.over.win].name+' 승리'}`:''}</span></div><div class="pm-list">`+
     pmItems().map(x=>x.gap?'<i class="pm-gap"></i>':`<button class="pm-it${x.danger?' dg':''}${PM.page===x.k?' on':''}" data-pm="${x.k}"${x.page?` aria-current="${PM.page===x.k?'page':'false'}"`:''}>${pmI(x.ic)}<span><b>${x.n}</b>${x.sub?`<small>${x.sub}</small>`:''}</span>${x.badge?'<em class="pm-new">새 소식</em>':''}${x.page?'<i class="pm-chev" aria-hidden="true"></i>':''}</button>`).join('')+`</div>`;
@@ -76,6 +79,7 @@ function pmRender(){const el=$('#pmenu');if(!el||!G)return;const nav=el.querySel
   if(PM.ask){const a=PM.ask;h=`<div class="pm-ask" role="alertdialog" aria-label="${a.t}"><h3>${a.t}</h3>${a.m?`<p>${a.m}</p>`:''}<div class="pm-row"><button class="btn primary dg" data-pm="ok:${a.k}">${a.ok}</button><button class="btn" data-pm="no">취소</button></div></div>`;}
   else if(PM.page==='sit')h=pmSit();else if(PM.page==='set')h=pmSet();
   body.innerHTML=(PM.page||PM.ask?`<button class="pm-back" data-pm="back">‹ 메뉴</button>`:'')+h;
+  if(PM.page==='set'&&PM.set==='snd'&&!PM.ask)pmVoxIn();
   if(PM.ask){const b=body.querySelector('[data-pm^="ok:"]');if(b)b.focus();}}
 /* 작전 현황 */
 function pmSit(){let h='<h2 class="pm-h">작전 현황</h2>';
@@ -94,7 +98,7 @@ function pmSet(){let h=`<h2 class="pm-h">설정</h2><div class="pm-tabs" role="t
     if(typeof document!=='undefined'&&document.fullscreenEnabled)h+=pmSeg('전체화면','fs',[[1,'켬'],[0,'끔']],document.fullscreenElement?1:0);}
   else if(PM.set==='snd'){const V=SFX.vol;
     h+=pmSeg('소리','snd',[[1,'켬'],[0,'끔']],SFX.on?1:0,'M 키로도 끄고 켭니다');
-    h+=[['master','전체'],['fx','전투'],['radio','무전'],['amb','환경음'],['mus','음악']].map(([k,n])=>`<label class="pm-f pm-sl"><span class="pm-l">${n}</span><input type="range" min="0" max="100" step="1" data-snd="${k}" value="${Math.round((V[k]??0)*100)}"><output>${Math.round((V[k]??0)*100)}</output></label>`).join('');}
+    h+=[['master','전체'],['fx','전투'],['radio','무전'],['amb','환경음'],['mus','음악']].map(([k,n])=>`<label class="pm-f pm-sl"><span class="pm-l">${n}</span><input type="range" min="0" max="100" step="1" data-snd="${k}" value="${Math.round((V[k]??0)*100)}"><output>${Math.round((V[k]??0)*100)}</output></label>`).join('')+'<div class="pm-vox"></div>';}
   else if(PM.set==='game'){
     if(!G.over&&!pmSpec())h+=pmSeg('전투 속도','spd',[[.5,'0.5×'],[1,'1×'],[2,'2×']],G.spd,'하단 바 [1×] 버튼과 같음');
     if(typeof qbHoldNeed==='function'&&qbHoldNeed())h+=pmSeg('증원 메뉴 볼 때 멈춤','hold',[[1,'켬'],[0,'끔']],qbHoldOn()?1:0,'[증원·지원] 패널이 떠 있는 동안 전투를 멈춥니다');
@@ -208,6 +212,8 @@ body.pm-on .app>.top,body.pm-on .app>.dock,body.pm-on .app>.mapctl,body.pm-on #m
 .pm-seg button[aria-pressed="true"]{background:#b9c36a;color:#0d1008}
 .pm-sl input{flex:0 1 240px;accent-color:#b9c36a;min-height:32px}
 .pm-sl output{font-family:var(--font-m,monospace);font-size:12px;color:#9aa39c;width:3ch;text-align:right}
+.pm-vox .sp-v{display:flex;align-items:center;gap:16px;padding:12px 0;border-bottom:1px solid rgba(255,255,255,.06);margin:0;font-weight:700;font-size:14.5px}.pm-vox .sp-v span{flex:1}
+.pm-vox .sp-v select{min-height:40px;min-width:120px}.pm-vox .sp-n{margin:8px 0 0;color:#8d978f;font-size:12px}
 .pm-keys h4{margin:12px 0 4px;font-size:14px}
 .pm-keys table{width:100%;border-collapse:collapse;font-size:13px}
 .pm-keys th,.pm-keys td{text-align:left;white-space:normal;padding:6px 8px;border-bottom:1px solid rgba(255,255,255,.06);vertical-align:top}
