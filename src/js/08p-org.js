@@ -106,14 +106,14 @@ if(typeof rosterPick==='function'){const _rp=rosterPick;rosterPick=function(id){
 if(typeof renderRoster==='function'){const _rr=renderRoster;let sig0='';renderRoster=function(){const el=$('#roster');if(!el||!G)return _rr();const n=G.viewer;if(!orgOn(n))return _rr();
   const show=canCmd()&&!UI.phase?.match?.(/^(buy|sup)$/);const all=show?G.units.filter(u=>u.nat===n):[];
   const sel=new Set([UI.sel,...(UI.group||[])].filter(Boolean).map(u=>u.id));
-  const hp=u=>{const c=typeof casSummary==='function'?casSummary(u):null;return c?(c.ok+c.lw)/Math.max(1,u.ws.length):u.hp/hpMax(u);};
+  const hp=u=>{const c=typeof casSummary==='function'?casSummary(u):null;return c?(c.ok+c.lw)/Math.max(1,c.n||u.ws.length):u.hp/hpMax(u);};
   const O=orgOf(n);const R=UI.org?`${UI.org.k}${UI.org.id||''}`:'';const groups=[];const used=new Set();
   for(const c of O.co){const P=orgCoPqs(n,c);let first=true;for(const p of P){const us=all.filter(u=>u.pq===p.id);if(!us.length)continue;us.forEach(u=>used.add(u.id));groups.push({c:first?c:null,p,us});first=false;}}
   const hq=all.filter(u=>!used.has(u.id));if(hq.length)groups.push({hq:1,us:hq});
-  const sig=R+'|'+groups.map(g=>(g.c?'C'+g.c.id:'')+(g.p?'P'+g.p.id:'H')+':'+g.us.map(u=>`${u.id}${sel.has(u.id)?'*':''}${Math.round(hp(u)*8)}${u.path&&u.path.length?'m':''}${u.tgt!=null?'t':''}${u.brk?'b':''}`).join(',')).join(';');
+  const sig=R+'|'+groups.map(g=>(g.c?'C'+g.c.id:'')+(g.p?'P'+g.p.id:'H')+':'+g.us.map(u=>`${u.id}${sel.has(u.id)?'*':''}${Math.round(hp(u)*8)}${u.path&&u.path.length?'m':''}${u.tgt!=null?'t':''}${u.brk?'b':''}${u.strag?'s'+(u.jn||''):''}${u.nm||''}`).join(',')).join(';');
   if(sig===sig0)return;sig0=sig;el.hidden=!all.length;
-  const chip=u=>{const f=Math.max(0,Math.min(1,hp(u)));const st=u.brk?'공황':u.path&&u.path.length?'이동':u.tgt!=null?'교전':'';
-    return `<button class="rc" data-act="pick:${u.id}" id="rc-${u.id}" aria-pressed="${sel.has(u.id)}"><b>${UT[u.type].n}</b>${st?`<small>${st}</small>`:''}<i style="--f:${f};--c:${f>.6?'#5cd18a':f>.3?'#f0c45a':'#ff6a3d'}"></i></button>`;};
+  const chip=u=>{const f=Math.max(0,Math.min(1,hp(u)));const st=u.strag?(u.jn!=null?'합류 중':'낙오'):u.brk?'공황':u.path&&u.path.length?'이동':u.tgt!=null?'교전':'';
+    return `<button class="rc" data-act="pick:${u.id}" id="rc-${u.id}" aria-pressed="${sel.has(u.id)}"><b>${uNm(u)}</b>${st?`<small>${st}</small>`:''}<i style="--f:${f};--c:${f>.6?'#5cd18a':f>.3?'#f0c45a':'#ff6a3d'}"></i></button>`;};
   el.innerHTML=groups.map(g=>{let h='';
     if(g.c)h+=`<button class="rh co" data-act="org:co:${g.c.id}" aria-pressed="${!!(UI.org&&UI.org.k==='co'&&UI.org.id===g.c.id)}" title="${g.c.name} · ${orgSum(n,g.c)} 소대">${g.c.name}<small class="pk">${orgSum(n,g.c)}</small></button>`;
     if(g.p)h+=`<button class="rh" data-act="org:pq:${g.p.id}" aria-pressed="${!!(UI.org&&UI.org.k==='pq'&&UI.org.id===g.p.id)}" title="${g.p.name} (${ORG_KN[orgPqKind(n,g.p)]})">${g.p.no}소대<small class="pk">${ORG_KN[orgPqKind(n,g.p)]}</small></button>`;

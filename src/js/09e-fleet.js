@@ -68,7 +68,7 @@ for(const [k,r] of Object.entries(NAV_RULE))r.dz=k==='bunker'||k==='cont'||k==='
 /* ---------- 2) 승하차 ---------- */
 const FLEET={ride:8,near:3,danger:8,hide:{fleet:1}};
 const paxOf=v=>v&&v.pax||[];
-const paxMen=u=>(typeof menN==='function'?menN(u.type):4);
+const paxMen=u=>u.nm||(typeof menN==='function'?menN(u.type):4);
 const canRide=u=>{const t=UT[u.type];return !!t&&t.cls==='inf'&&!t.ind&&!t.fly&&u.type!=='mortar';};
 const carryRoom=(v,u)=>{const C=CARRY[v.type];if(!C)return false;return paxOf(v).reduce((a,p)=>a+paxMen(p),0)+paxMen(u)<=C.cap;};
 function fleetPathLeft(u){const P=u.path;if(!P||!P.length)return 0;let x=u.x,z=u.z,s=0;for(const p of P){s+=Math.hypot(p[0]-x,p[1]-z);x=p[0];z=p[1];}return s;}
