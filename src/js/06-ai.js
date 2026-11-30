@@ -16,7 +16,7 @@ function aiPosScore(u,r,c,goal,vis,n){const t=UT[u.type],x=G.map[r][c];let s=0;
   if(t.cap&&x.obj!=null&&x.owner!==n)s+=70*Math.min(1,t.cap)*(t.cls==='veh'?.6:1);   // 차량은 거점보다 보병 곁이 먼저
   if(x.obj!=null&&x.owner===n&&t.cls==='inf')s+=vis.some(e=>dist(e.r,e.c,r,c)<=5)?14:3;
   const gd=dist(r,c,goal[0],goal[1]);
-  if(t.ind||u.type==='sniper'){const near=vis.length?Math.min(...vis.map(e=>dist(e.r,e.c,r,c))):gd;s-=Math.abs(near-(u.type==='spg'?20:u.type==='mortar'?12:u.type==='mlrs'?26:5))*2.2+(vis.length?0:gd*(t.ind?.6:2));}
+  if(t.ind||u.type==='sniper'){const near=vis.length?Math.min(...vis.map(e=>dist(e.r,e.c,r,c))):gd;s-=Math.abs(near-(u.type==='spg'?24:u.type==='mlrs'?26:t.ind?18:16))*2.2+(vis.length?0:gd*(t.ind?.6:.8));/* 곡사는 적에서 200m 넘게, 저격수는 약 190m(06z2-rear) */}
   else if(t.fly){const near=vis.length?Math.min(...vis.map(e=>dist(e.r,e.c,r,c))):gd;s-=Math.abs(near-4)*2+gd*.6;}
   else s-=gd*2.6;
   // 높은 곳(감제고지): 언덕·높은 건물은 멀리 보고 내려다 쏜다. 적이 가까울수록(12칸 안) 더 노린다. 기관총·저격수는 더

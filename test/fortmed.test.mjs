@@ -95,11 +95,11 @@ test('의료: 부상자는 가까운 구호소로 후송되고, 병원에선 여
   assert.equal(u.ws[2].s, 'ok', '경상 치료');
 });
 
-test('구급차: 부상자 분대 뒤에 서서 받고, 부서지면 실린 환자도 죽는다', () => {
+test('구급차: 부상자 분대 뒤(4~6칸)에 서서 받고, 부서지면 실린 환자도 죽는다', () => {
   const T = loadGame(); const G = setup(T);
   const s = T.mkUnit(0, 'rifle', 20, 20); run(T, .2); s.ws[4] = { s: 'hw', w: 'leg', b: 999, a: 1 }; F(T, 'casSync')(s, null);
   const a = T.mkUnit(0, 'amb', 20, 14); run(T, 8);
-  assert.ok(a.mj, '부상자 쪽으로 감'); assert.ok(Math.hypot(a.x - s.x, a.z - s.z) < 3.5, `가까이 섬 ${Math.hypot(a.x - s.x, a.z - s.z)}`);
+  assert.ok(a.mj, '부상자 쪽으로 감'); { const d = Math.hypot(a.x - s.x, a.z - s.z); assert.ok(d > 3 && d < 7, `분대 뒤 50~70m에 섬 ${d}`); }   // 06z2-rear: 교전 한가운데가 아니라 뒤쪽
   a.load = [{ u: s.id, i: 5, w: {} }]; s.ws[5] = { s: 'evac' }; const S = G.nats[0].cas || {}; const k0 = S.kia || 0;
   T.__get('kill')(a, null); assert.equal(s.ws[5].s, 'kia'); assert.equal((G.nats[0].cas.kia || 0), k0 + 1);
 });
