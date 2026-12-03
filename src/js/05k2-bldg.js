@@ -14,7 +14,7 @@ const BLD={settle:2,dwell:15,win:.2,door:.25,pad:.03};
   try{bldMenFix();}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}};}
 /* 같은 칸에서 이 층을 이미 차지한 다른 아군 분대가 있는가 */
 function bldFlTaken(u,f){for(const v of G.units){if(v===u||v.nat!==u.nat||v.r!==u.r||v.c!==u.c||UT[v.type].cls!=='inf'||v.climb)continue;if(v.path&&v.path.length)continue;if(flOf(v)===f)return true;}return false;}
-{const _fw0=flWant;flWant=function(u,x){const f=_fw0(u,x);if(u.cqb||u.demo||u.flT!=null)return f;
+{const _fw0=flWant;flWant=function(u,x){const f=_fw0(u,x);if(u.cqb||u.demo||u.flT!=null||u.fol)return f;   // 차량을 따라 걷는 동행 보병은 예전대로(06i5 무리 이동)
   const k=key(u.r,u.c);if(u.fl==null||u.flK!==k||u.climb)return f;const cur=Math.round(u.fl);if(Math.abs(u.fl-cur)>1e-6)return f;
   const t=G.time||0;
   if(f===cur){if(t-(u.firedT??-99)>=4)u._flH={k,fl:cur};return f;}                   // 교전 중이라 층을 지킨 것은 '자리 잡음'으로 치지 않는다
