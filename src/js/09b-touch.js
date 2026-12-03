@@ -28,11 +28,11 @@ let rosterSig='',rosterSel=null;
 function renderRoster(){const el=$('#roster');if(!el)return;const n=G.viewer;
   const show=canCmd()&&!UI.phase?.match?.(/^(buy|sup)$/);const us=show?G.units.filter(u=>u.nat===n):[];
   const sel=new Set([UI.sel,...(UI.group||[])].filter(Boolean).map(u=>u.id));
-  const hp=u=>{const c=typeof casSummary==='function'?casSummary(u):null;return c?(c.ok+c.lw)/Math.max(1,u.ws.length):u.hp/hpMax(u);};
-  const sig=us.map(u=>`${u.id}${sel.has(u.id)?'*':''}${Math.round(hp(u)*8)}${u.path&&u.path.length?'m':''}${u.tgt!=null?'t':''}${u.brk?'b':''}`).join(',');
+  const hp=u=>{const c=typeof casSummary==='function'?casSummary(u):null;return c?(c.ok+c.lw)/Math.max(1,c.n||u.ws.length):u.hp/hpMax(u);};
+  const sig=us.map(u=>`${u.id}${sel.has(u.id)?'*':''}${Math.round(hp(u)*8)}${u.path&&u.path.length?'m':''}${u.tgt!=null?'t':''}${u.brk?'b':''}${u.strag?'s'+(u.jn||''):''}${u.nm||''}`).join(',');
   if(sig===rosterSig)return;rosterSig=sig;el.hidden=!us.length;
-  el.innerHTML=us.map(u=>{const f=Math.max(0,Math.min(1,hp(u)));const st=u.brk?'공황':u.path&&u.path.length?'이동':u.tgt!=null?'교전':'';
-    return `<button class="rc" data-act="pick:${u.id}" id="rc-${u.id}" aria-pressed="${sel.has(u.id)}"><b>${UT[u.type].n}</b>${st?`<small>${st}</small>`:''}<i style="--f:${f};--c:${f>.6?'#5cd18a':f>.3?'#f0c45a':'#ff6a3d'}"></i></button>`;}).join('');
+  el.innerHTML=us.map(u=>{const f=Math.max(0,Math.min(1,hp(u)));const st=u.strag?(u.jn!=null?'합류 중':'낙오'):u.brk?'공황':u.path&&u.path.length?'이동':u.tgt!=null?'교전':'';
+    return `<button class="rc" data-act="pick:${u.id}" id="rc-${u.id}" aria-pressed="${sel.has(u.id)}"><b>${uNm(u)}</b>${st?`<small>${st}</small>`:''}<i style="--f:${f};--c:${f>.6?'#5cd18a':f>.3?'#f0c45a':'#ff6a3d'}"></i></button>`;}).join('');
   const sid=UI.sel?UI.sel.id:null;if(sid!==rosterSel){rosterSel=sid;const on=$('#rc-'+sid);if(on&&on.scrollIntoView)on.scrollIntoView({block:'nearest',inline:'center'});}}
 function rosterPick(id){if(!canCmd())return;const u=G.units.find(x=>x.id===id&&x.nat===G.viewer);if(!u)return;
   if(UI.sel===u&&!(UI.group||[]).length){clearSel();render();return;}

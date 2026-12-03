@@ -15,7 +15,7 @@ const CAS_K=1.15;               // 체력 1만큼의 피해가 병사 몇 명을
 const PINNED=1.6;               // 이 이상 제압되면 꼼짝 못 함
 const VCREW={tank:4,ifv:3,hmv:4,spg:4};
 const WLOC={head:'머리',torso:'몸통',arm:'팔',leg:'다리'};
-const WST={ok:'정상',lw:'경상',hw:'중상',kia:'전사',evac:'후송됨',rear:'후방'};
+const WST={ok:'정상',lw:'경상',hw:'중상',kia:'전사',evac:'후송됨',rear:'후방',mv:'다른 부대로'};
 Object.assign(FXH,{cas(){},cook(){},vhit(){}});
 const casStats=n=>{const N2=G.nats[n];return N2.cas||(N2.cas={kia:0,wia:0,lw:0,evac:0,dow:0,veh:0});};
 const wiaDn=S=>{S.wia=Math.max(0,S.wia-1);};
@@ -24,15 +24,17 @@ const roleOf=(u,i)=>i===0?'분대장':i===1&&(u._men||[]).length>=5?'위생병':
 /* 저장해 둔 부상 기록(u.ws)을 병사 목록에 입힌다. menInit(05f) 끝에서 부른다. */
 function casLoad(u,M){if(!u.ws||u.ws.length!==M.length)u.ws=M.map(()=>({s:'ok'}));if(u.mor==null)u.mor=80+(u.rank||0)*5;
   for(const m of M)manFlags(u,m);}
-function manFlags(u,m){const w=u.ws[m.i];m.dead=w.s==='kia'?(m.dead||G.time||.001):0;m.down=w.s==='hw'&&!w.y?1:0;m.gone=(w.s==='evac'||w.s==='rear'||w.s==='orph'||w.y)?1:0;
+function manFlags(u,m){const w=u.ws[m.i];m.dead=w.s==='kia'?(m.dead||G.time||.001):0;m.down=w.s==='hw'&&!w.y?1:0;m.gone=(w.s==='evac'||w.s==='rear'||w.s==='orph'||w.s==='mv'||w.y)?1:0;
   if(m.down)m.pr=1e9;else if(m.pr>1e8)m.pr=0;if(m.dead||m.down||m.gone)m.task=null;}
+/* 분대 화력의 기준 인원: 편성 인원(낙오자 2명은 그만큼 약하고, 합친 분대도 편성 인원 화력을 넘지 않는다) */
+const menBase=u=>typeof menN==='function'?menN(u.type):(u._men||[]).length||1;
 const menOf=u=>u._men||(typeof menInit==='function'?menInit(u):[]);
 /* 싸울 수 있는 병사(정상·경상, 분대에 있음). 부상자를 돌보는 사람도 센다. */
 const casAble=u=>menOf(u).filter(m=>{const w=u.ws[m.i];return (w.s==='ok'||w.s==='lw')&&!w.y;});
 /* 분대 화력 = 싸울 수 있는 병사 몫(경상은 0.7, 부상자를 돌보는 중이면 0.4) */
 function casSync(u,by){const M=menOf(u);let v=0,able=0;for(const m of M){manFlags(u,m);const w=u.ws[m.i];if((w.s!=='ok'&&w.s!=='lw')||w.y)continue;able++;v+=(w.s==='lw'?.7:1)*(m.task?.4:1);}
   if(!able){if(G.units.includes(u)){casOrphan(u);L(`${natName(u.nat)} ${UT[u.type].n} 전투 불능`);kill(u,by);}return 0;}
-  u.hp=Math.max(.1,Math.round(hpMax(u)*v/M.length*10)/10);return able;}
+  u.hp=Math.max(.1,Math.round(Math.min(hpMax(u),hpMax(u)*v/menBase(u))*10)/10);return able;}
 /* 분대가 끝나면 남은 중상자는 그 자리에 남는다 */
 function casOrphan(u){G.cas=G.cas||[];for(const m of menOf(u)){const w=u.ws[m.i];if(w.s==='hw'&&!w.y){G.cas.push({id:'c'+u.id+'_'+m.i,nat:u.nat,x:m.x,z:m.z,b:w.b,a:w.a||0,w:w.w,s:'hw'});w.s='orph';manFlags(u,m);}}}
 /* ---------- 맞은 부위와 결과 ---------- */
@@ -73,7 +75,7 @@ function casPick(u,kind,by,o,M){const ex=kind==='blast'||kind==='frag'||kind==='
 function hurtMen(u,amt,by,o){const M=menOf(u);const kind=o.kind||'bullet';
   u.supp=Math.min(3,(u.supp||0)+(kind==='bullet'?.2:.5));u._hitT=G.time||0;if(by)u._thr=[by.x,by.z,G.time||0];
   if(u.nocas){casSync(u,by);return;}                         // 테스트용: 다치지 않는 표적
-  const ex=amt/hpMax(u)*M.length*CAS_K;let c=Math.floor(ex)+(Math.random()<ex%1?1:0);
+  const ex=amt/hpMax(u)*menBase(u)*CAS_K;let c=Math.floor(ex)+(Math.random()<ex%1?1:0);
   if(kind==='bullet'&&by&&!UT[by.type].ex)c=Math.min(c,o.hits||c);
   for(let i=0;i<c;i++){const p=casPick(u,kind,by,o,M);if(!p)break;woundMan(u,p.m,kind,p.cov,by);}
   casSync(u,by);}
@@ -203,4 +205,4 @@ const shaken=u=>(u.mor??80)<50;
  const deaf=f=>function(u){if(u&&u.brk){if(u.nat===G.viewer&&!isAI(u.nat))toast('공황 상태라 명령을 듣지 않습니다');return;}return f.apply(null,arguments);};
  orderMoveTo=deaf(orderMoveTo);orderAttack=deaf(orderAttack);orderBldg=deaf(orderBldg);}
 /* 화면용: 병사 상태 요약 */
-function casSummary(u){if(UT[u.type].cls!=='inf'||!u.ws)return null;const c={ok:0,lw:0,hw:0,kia:0,evac:0,away:0};for(const w of u.ws){if(w.y&&w.s!=='hw')c.away++;else if(w.s==='rear'||w.s==='orph')c.away++;else c[w.s]=(c[w.s]||0)+1;}return c;}
+function casSummary(u){if(UT[u.type].cls!=='inf'||!u.ws)return null;const c={ok:0,lw:0,hw:0,kia:0,evac:0,away:0,n:0};for(const w of u.ws){if(w.s==='mv')continue;c.n++;if(w.y&&w.s!=='hw')c.away++;else if(w.s==='rear'||w.s==='orph')c.away++;else c[w.s]=(c[w.s]||0)+1;}return c;}

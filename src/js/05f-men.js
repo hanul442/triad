@@ -24,7 +24,8 @@ function menClear(u,x1,z1,x2,z2){if(!walkable(u,x2,z2))return false;
   if(typeof vObsAt==='function'){const L=vObsAt('inf',x2,z2);if(L)for(const o of L){const rl=NAV_RULE[o.k];if(rl&&rl.inf===2&&inBox(o,x2,z2,.012)&&!inBox(o,x1,z1,.012))return false;}}const a=tileAt(x1,z1),b=tileAt(x2,z2);
   if(a&&b&&(a.t==='bldg')!==(b.t==='bldg')&&typeof wallCross!=='function')return false;return !menWX(u,x1,z1,x2,z2);}
 function menHash(id,i){const s=Math.sin(id*127.1+i*311.7)*43758.5453;return s-Math.floor(s);}
-function menInit(u){const n=menN(u.type);const M=[];
+function menInit(u){const n=u.nm||menN(u.type);   // u.nm: 낙오·합류로 바뀐 병사 수(09i-strag)
+const M=[];
   for(let i=0;i<n;i++){const a=menHash(u.id,i)*6.283,r=i?.06+menHash(u.id,i+40)*.12:0;let x=u.x+Math.cos(a)*r,z=u.z+Math.sin(a)*r;if(!menClear(u,u.x,u.z,x,z)){x=u.x;z=u.z;}
     M.push({i,x,z,f:(u.face||0)*Math.PI/180,dead:0,mag:MEN.mag[u.type]||4,rl:0,lag:0,pr:0,ft:-99,aim:null,sp:null,spd:0,stk:0,sec:0});}
   Object.defineProperty(u,'_men',{value:M,writable:true,configurable:true,enumerable:false});u._tr=[[u.x,u.z]];if(typeof casLoad==='function')casLoad(u,M);return M;}
@@ -158,7 +159,7 @@ function menTick(u,dt){let M=u._men;if(!M)M=menInit(u);const t=G.time||0;
       m.spd=Math.hypot(nx-m.x,nz-m.z)/dt;m.x=nx;m.z=nz;if(m.spd>.02)m.f=Math.atan2(dz,dx);}
     else m.spd=0;
     // 너무 멀리 떨어지면(밀려나거나 막힘) 분대장 곁으로 붙인다
-    if(Math.hypot(m.x-u.x,m.z-u.z)>far){const P=menTrailAt(u,.1);m.x=P.x;m.z=P.z;}
+    if(Math.hypot(m.x-u.x,m.z-u.z)>far&&!(typeof menLost==='function'&&menLost(u,m,thr,moving))){const P=menTrailAt(u,.1);m.x=P.x;m.z=P.z;}   // 교전 중 이동에서 뒤처진 병사는 붙이지 않고 낙오자가 된다(09i-strag)
     if(m.spd<=.02){const aim=t-m.ft<1.2&&m.aim;m.f=aim?Math.atan2(m.aim[1]-m.z,m.aim[0]-m.x):(m.sec??m.f)+Math.sin(t*.5+m.i*1.7)*.18;}});
   // 서로 겹치지 않게
   for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const a=L[i],b=L[j];const dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz),R=moving?.05:.07;if(d>=R)continue;
