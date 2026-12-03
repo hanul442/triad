@@ -30,6 +30,7 @@ function mmDraw(){if(!MM.ctx||!G||!G.map)return;const el=MM.el;const hide=!MM.on
   // 전장의 안개: 지금 안 보이는 칸은 어둡게
   const vn=G.viewer;const fog=G.fog&&!(typeof specOn==='function'&&specOn()&&UI.specVis==='all');
   if(fog&&typeof visSet==='function'){const vs=visSet(vn);g.fillStyle='rgba(6,9,12,.62)';for(let r=0;r<N;r++)for(let q=0;q<N;q++)if(!vs.has(key(r,q)))g.fillRect(q*3-N*3/2,r*3-N*3/2,3,3);}
+  if(typeof mmUnder==='function')try{mmUnder(g);}catch(e){}   // 지도 좌표(돌린 판) 위 덧그림: 영역·전선(08n2)
   g.restore();
   // 거점
   for(const o of G.objs){const x=G.map[o.r][o.c];const [px,py]=mmTo(o.c+.5,o.r+.5);g.fillStyle=x.owner!=null?mapCol(x.owner):'#c9c4b6';g.strokeStyle='#0b0f14';g.lineWidth=1.5;
