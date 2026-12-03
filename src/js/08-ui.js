@@ -13,7 +13,7 @@ function renderHUD(){const h=hourOf(),vn=G.viewer,N2=G.nats[vn];const night=isNi
   const g=$('#b-grid');if(g)g.setAttribute('aria-pressed',UI.grid?'true':'false');const sn=$('#b-snd');if(sn)sn.setAttribute('aria-pressed',SFX.on?'true':'false');}
 /* 부대 상태: 보병은 병사 수(가용·경상·중상·후송·전사)와 사기, 차량은 체력과 고장 */
 function uHealth(u){const c=typeof casSummary==='function'?casSummary(u):null;
-  if(c){const n=u.ws.length,able=c.ok+c.lw;const P=[`가용 ${able}/${n}`];if(c.lw)P.push(`경상 ${c.lw}`);if(c.hw)P.push(`중상 ${c.hw}`);if(c.away)P.push(`후송 중 ${c.away}`);if(c.evac)P.push(`후송됨 ${c.evac}`);if(c.kia)P.push(`전사 ${c.kia}`);
+  if(c){const n=c.n||u.ws.length,able=c.ok+c.lw;const P=[`가용 ${able}/${n}`];if(c.lw)P.push(`경상 ${c.lw}`);if(c.hw)P.push(`중상 ${c.hw}`);if(c.away)P.push(`후송 중 ${c.away}`);if(c.evac)P.push(`후송됨 ${c.evac}`);if(c.kia)P.push(`전사 ${c.kia}`);
     const m=u.mor??80;P.push(`사기 ${m>=50?'양호':m>=20?'흔들림':'공황'}`);return P.join(' · ');}
   let h=`체력 ${Math.ceil(u.hp)}/${hpMax(u)}`;if(u.vd){if(u.vd.mob)h+=' · 기동 불능';if(u.vd.gun)h+=' · 무장 파손';const cd=u.vd.crew.filter(x=>x!=='ok').length;if(cd)h+=` · 승무원 ${cd}명 부상`;}return h;}
 function uInfo(u){const t=UT[u.type];const x=cell(u.r,u.c);const where=x.t==='bldg'?(t.cls==='inf'?(onRoof(u)?'옥상':`건물 안 ${Math.floor(curFl(u)+1e-6)+1}/${x.f}층`)+(u.climb?' · 계단 이동 중':''):`건물 ${x.f}층`):TT[x.t].n;

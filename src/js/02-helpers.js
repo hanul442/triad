@@ -31,6 +31,8 @@ const SELF_RUN={sup:1,rec:1,amb:1,mortar:1,spg:1,mlrs:1,sniper:1,drone:1,dteam:1
 const selfRun=u=>aiRun(u.nat)||(!!SELF_RUN[u.type]&&!u.hold&&!(u.man!=null&&typeof autoManual==='function'&&autoManual(u)));
 const hostile=(a,b)=>a!==b;
 const hpMax=u=>UT[u.type].hpMax||10;
+/* 목록에 보이는 부대 이름: 낙오자·승무원·재편성 분대는 따로 부른다(09i-strag) */
+const uNm=u=>typeof strNm==="function"?strNm(u):UT[u.type].n;
 const hourOf=()=>Math.floor(typeof dayH==='function'?dayH():(7+(G.turn-1))%24);
 const isNight=()=>typeof nightK==='function'?nightK()>=.5:(h=>h>=20||h<5)(hourOf());
 function L(m){G.log.unshift(m);G.log=G.log.slice(0,8);try{if(typeof document!=='undefined'&&(!isAI(G.cur)||m.includes(natName(G.viewer))))toast(m);}catch(e){}}
