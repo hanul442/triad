@@ -55,7 +55,8 @@ function cuReport(u,d){const n=u.nat,t=cuNow();const R=(G._uasN=G._uasN||{})[n]|
 const cuAlert=(u,t)=>u._uasT!=null&&t-u._uasT>=CUAS.react;
 
 /* ---------- 2) 상시 관측: 드론이 내려다보면 자리를 옮긴다 ---------- */
-function cuWatchedBy(u){for(const d of G.units){if(d.nat===u.nat||d.type!=='drone')continue;if(Math.abs(d.x-u.x)>15||Math.abs(d.z-u.z)>15)continue;if(spots(d,u))return d;}return null;}
+function cuWatchedBy(u){for(const d of G.units){if(d.nat===u.nat||d.type!=='drone'||d.sqd)continue;   // 분대 드론(손바닥만 한 것)은 잘 안 보여 들킨 줄 모른다
+    if(Math.abs(d.x-u.x)>15||Math.abs(d.z-u.z)>15)continue;if(spots(d,u))return d;}return null;}
 function cuHidden(u){const x=cell(u.r,u.c);if(UT[u.type].cls==='inf')return x.t==='bldg'||(x.t==='park'&&!x.yard)||(typeof trenchAt==='function'&&trenchAt(u.x,u.z));
   return (x.t==='park'&&!x.yard)||x.t==='rubble';}
 function cuFighting(u,t){const ls=u.lastShot,tg=ls&&G.units.find(z=>z.id===ls.tgt);const air=(u._cuShot&&t-u._cuShot.t<8)||(tg&&UT[tg.type].fly);
