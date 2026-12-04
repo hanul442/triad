@@ -75,7 +75,7 @@ function c2Tick(dt){const now=G.time||0;
     if(Math.hypot(p[0]-u.x,p[1]-u.z)<(u.type==='korando'?1.2:2))continue;
     if(u.dest&&c2Moving(u)&&Math.hypot(u.dest[0]-p[0],u.dest[1]-p[1])<2)continue;
     const P=pathPts(u,p[0],p[1]);if(P&&P.length){u.path=P;u.dest=p;}}}
-{const _rt=rtTick;rtTick=function(dt){const r=_rt.apply(this,arguments);if(G&&!G.over)try{c2Tick(dt);}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}return r;};}
+regHook('rtTick',9070,'c2',function(dt){if(G&&!G.over)try{c2Tick(dt);}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}});
 /* 타스만 통신 모듈: 범위 안 아군이 본 적은 관측반처럼 바로 사격 요청 */
 if(typeof obsNat==='function'){const _o=obsNat;obsNat=function(n,e){const r=_o(n,e);if(r!==2)return r;
   const P=c2Posts().filter(v=>v.nat===n&&C2[v.type].link);if(!P.length)return r;
@@ -95,7 +95,7 @@ function aiC2Buy(n){const N2=G.nats[n];if(!N2||G.over||N2.autoBuy===false)return
   if(fight>=10&&!cnt('rexton')&&!cnt('tasman')&&N2.cp>=UT.tasman.cost+4)got=buyNear(Math.random()<.6?'tasman':'rexton');
   else if(fight>=7&&!cnt('korando')&&N2.cp>=UT.korando.cost+3&&Math.random()<.5)got=buyNear('korando');
   if(got)N2._c2B=now+120;}
-{const _ai=aiThink;aiThink=function(n){const r=_ai.apply(this,arguments);try{if(G&&G.nats[n]&&aiRun(n))aiC2Buy(n);}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}return r;};}
+regHook('aiThink',9070,'c2-buy',function(n){try{if(G&&G.nats[n]&&aiRun(n))aiC2Buy(n);}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}});
 
 /* ---------- 화면: 정보 줄 ---------- */
 if(typeof uInfo==='function'){const _ui=uInfo;uInfo=function(u){let s=_ui(u);const S=c2Of(u);if(!S)return s;

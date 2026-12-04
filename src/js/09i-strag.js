@@ -156,13 +156,13 @@ function strTick(dt){const t=strNow();
       used.add(a.id);used.add(best.id);src.jn=dst.id;src._jnT=t;src._jrp=t;src.fol=null;strGo(src,dst.x,dst.z);strSay(src,'regroup');strN('merge_go');}}}
 
 /* ---------- 엔진에 끼우기 ---------- */
-{const _tick=rtTick;rtTick=function(dt){_tick(dt);if(!G||!G.units||G.over)return;
-  try{for(const u of G.units)if(u._men&&UT[u.type].cls==='inf')strMenTick(u,dt);strTick(dt);}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}};}
+regHook('rtTick',9095,'straggler',function(dt){if(!G||!G.units||G.over)return;
+  try{for(const u of G.units)if(u._men&&UT[u.type].cls==='inf')strMenTick(u,dt);strTick(dt);}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}});
 /* 낙오자·합치러 가는 분대는 AI가 다른 임무를 주지 않는다(가장 바깥에서 숨김) */
 const STR_HIDE={strag:1};
-{const _ai=aiThink;aiThink=function(n){const t=strNow();const hid=[];
+regWrap('aiThink',9095,'straggler-hide',function(next,n){const t=strNow();const hid=[];
   for(const u of G.units)if(u.nat===n&&!u.job&&(u.jn!=null||u.strag&&t-u.strag.own>=STR.own)){u.job=STR_HIDE;hid.push(u);}
-  try{return _ai.apply(this,arguments);}finally{for(const u of hid)if(u.job===STR_HIDE)u.job=null;}};}
+  try{return next(n);}finally{for(const u of hid)if(u.job===STR_HIDE)u.job=null;}});
 /* 소대 자동 편성에 넣지 않는다 */
 if(typeof orgTick==='function'){const _ot=orgTick;orgTick=function(n){if(!G||!G.units.some(u=>u.strag))return _ot.apply(this,arguments);const all=G.units;
   G.units=all.filter(u=>!u.strag);try{return _ot.apply(this,arguments);}finally{const add=G.units.filter(u=>!all.includes(u));G.units=all.filter(u=>u.strag||G.units.includes(u)).concat(add);}};}

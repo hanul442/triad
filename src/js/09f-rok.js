@@ -18,10 +18,13 @@
 /* ---------- 1) 시작 화면 ---------- */
 const ARMY_KEY='triad-armies';
 function armyLoad(){let a=null;try{a=JSON.parse(localStorage.getItem(ARMY_KEY)||'null');}catch(e){}
-  return Array.isArray(a)&&a.length===NATS.length?a.map(x=>x==='rok'?'rok':'std'):NATS.map((_,i)=>i===0?'rok':'std');}
-function armySel(i){return `<select id="army-${i}" class="army" aria-label="${NATS[i].name} 장비">${Object.entries(ARMIES).map(([k,v])=>`<option value="${k}">${k==='rok'?'국군 장비':'기본 장비'}</option>`).join('')}</select>`;}
+  // 처음엔 블루 국군, 레드 러시아군, 앰버 미군, 그린 중국군(장비의 서방식·동구권식이 예전 짝수·홀수와 같다)
+  return Array.isArray(a)&&a.length===NATS.length?a.map(x=>ARMIES[x]?x:'std'):NATS.map((_,i)=>ARMY_DEF[i]||'std');}
+const ARMY_DEF=['rok','ru','us','cn'];
+const ARMY_LBL={std:'기본 장비',rok:'국군'};
+function armySel(i){return `<select id="army-${i}" class="army" aria-label="${NATS[i].name} 국적·장비">${Object.entries(ARMIES).map(([k,v])=>`<option value="${k}" title="${v.d}">${ARMY_LBL[k]||v.n}</option>`).join('')}</select>`;}
 function armySync(){const a=UI.armies||armyLoad();NATS.forEach((_,i)=>{const s=typeof document!=='undefined'&&document.getElementById('army-'+i);if(s)s.value=a[i]||'std';});}
-function armyRead(){const a=NATS.map((_,i)=>{const s=typeof document!=='undefined'&&document.getElementById('army-'+i);return s&&s.value==='rok'?'rok':'std';});
+function armyRead(){const a=NATS.map((_,i)=>{const s=typeof document!=='undefined'&&document.getElementById('army-'+i);return s&&ARMIES[s.value]?s.value:'std';});
   UI.armies=a;try{localStorage.setItem(ARMY_KEY,JSON.stringify(a));}catch(e){}return a;}
 if(typeof document!=='undefined'&&!document.getElementById('rok-css')){const st=document.createElement('style');st.id='rok-css';
   st.textContent=`#slots .slot{grid-template-columns:14px minmax(0,1fr) minmax(70px,110px) minmax(84px,120px)}
@@ -98,10 +101,10 @@ function samPosTick(){const now=G.time||0;if((G._samP||0)>now)return;G._samP=now
     u.path=P;u.tgt=null;u.tgtTile=null;u.dest=[sp[0],sp[1]];}}
 // AI 전술(06-ai·06b)이 천궁을 앞으로 내보내지 않게, AI 생각하는 동안 천궁은 '일하는 중'으로 숨긴다(자리는 samPosTick이 잡는다)
 const SAM_HIDE={sam:1};
-if(typeof aiThink==='function'){const _ai=aiThink;aiThink=function(n){const hid=[];
+regWrap('aiThink',9060,'sam-hide',function(next,n){const hid=[];
   if(G)for(const u of G.units)if(u.nat===n&&u.type==='kmsam'&&!u.job){u.job=SAM_HIDE;hid.push(u);}
-  try{return _ai.apply(this,arguments);}finally{for(const u of hid)if(u.job===SAM_HIDE)u.job=null;}};}
-{const _t=rtTick;rtTick=function(dt){const r=_t.apply(this,arguments);if(G&&!G.over&&G.units.some(u=>u.type==='kmsam')){try{samTrhTick();samPosTick();}catch(e){}}return r;};}
+  try{return next(n);}finally{for(const u of hid)if(u.job===SAM_HIDE)u.job=null;}});
+regHook('rtTick',9060,'sam',function(dt){if(G&&!G.over&&G.units.some(u=>u.type==='kmsam')){try{samTrhTick();samPosTick();}catch(e){}}});
 
 /* ---------- 4) 천무: 유도 로켓 ---------- */
 if(typeof mlrsShoot==='function'){const _m=mlrsShoot;mlrsShoot=function(a,d){if(!isRok(a.nat))return _m.apply(this,arguments);

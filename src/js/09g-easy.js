@@ -45,7 +45,7 @@ function qbBuy(n,b){const N2=G.nats[n];const ts=qbTypes(n,b,N2.cp);if(!ts.length
 function qbTick(){if(!G||G.over)return;for(const n of G.order){const N2=G.nats[n];if(!N2||!N2.qb)continue;
   if(isAI(n)){N2.qb=null;continue;}const b=QB.find(x=>x.k===N2.qb);if(!b){N2.qb=null;continue;}
   if(N2.cp>=qbCost(n,b)&&qbRoom(n)>0&&qbBuy(n,b))N2.qb=null;}}
-{const _rt=rtTick;rtTick=function(dt){const r=_rt.apply(this,arguments);if(G&&!G.over){G._qbT=(G._qbT||0)-dt;if(G._qbT<=0){G._qbT=1;qbTick();}}return r;};}
+regHook('rtTick',9080,'queue-buy',function(dt){if(G&&!G.over){G._qbT=(G._qbT||0)-dt;if(G._qbT<=0){G._qbT=1;qbTick();}}});
 // 예약이 있으면 부관 자동 증원은 기다린다(예약이 먼저)
 {const _b=buy;buy=function(n){if(G&&G._adj===n&&G.nats[n]&&G.nats[n].qb)return null;return _b.apply(this,arguments);};}
 function qbTap(n,k){const N2=G.nats[n];const b=QB.find(x=>x.k===k);if(!b)return;
