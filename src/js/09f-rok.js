@@ -18,10 +18,13 @@
 /* ---------- 1) 시작 화면 ---------- */
 const ARMY_KEY='triad-armies';
 function armyLoad(){let a=null;try{a=JSON.parse(localStorage.getItem(ARMY_KEY)||'null');}catch(e){}
-  return Array.isArray(a)&&a.length===NATS.length?a.map(x=>x==='rok'?'rok':'std'):NATS.map((_,i)=>i===0?'rok':'std');}
-function armySel(i){return `<select id="army-${i}" class="army" aria-label="${NATS[i].name} 장비">${Object.entries(ARMIES).map(([k,v])=>`<option value="${k}">${k==='rok'?'국군 장비':'기본 장비'}</option>`).join('')}</select>`;}
+  // 처음엔 블루 국군, 레드 러시아군, 앰버 미군, 그린 중국군(장비의 서방식·동구권식이 예전 짝수·홀수와 같다)
+  return Array.isArray(a)&&a.length===NATS.length?a.map(x=>ARMIES[x]?x:'std'):NATS.map((_,i)=>ARMY_DEF[i]||'std');}
+const ARMY_DEF=['rok','ru','us','cn'];
+const ARMY_LBL={std:'기본 장비',rok:'국군'};
+function armySel(i){return `<select id="army-${i}" class="army" aria-label="${NATS[i].name} 국적·장비">${Object.entries(ARMIES).map(([k,v])=>`<option value="${k}" title="${v.d}">${ARMY_LBL[k]||v.n}</option>`).join('')}</select>`;}
 function armySync(){const a=UI.armies||armyLoad();NATS.forEach((_,i)=>{const s=typeof document!=='undefined'&&document.getElementById('army-'+i);if(s)s.value=a[i]||'std';});}
-function armyRead(){const a=NATS.map((_,i)=>{const s=typeof document!=='undefined'&&document.getElementById('army-'+i);return s&&s.value==='rok'?'rok':'std';});
+function armyRead(){const a=NATS.map((_,i)=>{const s=typeof document!=='undefined'&&document.getElementById('army-'+i);return s&&ARMIES[s.value]?s.value:'std';});
   UI.armies=a;try{localStorage.setItem(ARMY_KEY,JSON.stringify(a));}catch(e){}return a;}
 if(typeof document!=='undefined'&&!document.getElementById('rok-css')){const st=document.createElement('style');st.id='rok-css';
   st.textContent=`#slots .slot{grid-template-columns:14px minmax(0,1fr) minmax(70px,110px) minmax(84px,120px)}

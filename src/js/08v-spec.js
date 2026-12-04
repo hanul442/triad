@@ -17,7 +17,7 @@ function specStart(cfg){cfg=cfg||{};const map=specMaps().some(m=>m[0]===cfg.map)
   UI.specCfg={win:cfg.win==='lts'?'lts':'vp',n:cfg.n||2,size:cfg.size||'m',map,seed,layout:cfg.layout||opt('opt-layout')||'sym',relief:cfg.relief||opt('opt-relief')||'flat',clime:cfg.clime||opt('opt-clime')||'temp'};   // 자유 전투 지형은 새 게임 설정을 따른다
   // 시나리오·캠페인은 원래 사람 자리를 AI로 바꿔 차린다(newGame 감싸기가 UI.specForce를 본다)
   UI.specForce=true;UI.specSeed=seed;
-  try{if(map==='free')newGame({slots:specSlots(UI.specCfg.n),size:UI.specCfg.size,layout:UI.specCfg.layout,relief:UI.specCfg.relief,clime:UI.specCfg.clime,diff:'normal',fog:true,speed:0,seed:seed??undefined,win:UI.specCfg.win});
+  try{if(map==='free')newGame({slots:specSlots(UI.specCfg.n),size:UI.specCfg.size,layout:UI.specCfg.layout,relief:UI.specCfg.relief,clime:UI.specCfg.clime,diff:'normal',fog:true,speed:0,seed:seed??undefined,win:UI.specCfg.win,armies:cfg.armies||(typeof document!=='undefined'&&typeof armyLoad==='function'?(UI.armies||armyLoad()):undefined)});
     else if(map.startsWith('scn:'))scnSetup(map.slice(4),0);
     else campStart(map.slice(5));}
   finally{UI.specForce=false;UI.specSeed=null;}

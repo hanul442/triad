@@ -14,8 +14,14 @@
 
    공개 자료 기준 제원(방위사업청·육군·제조사 공개 자료, 각 장비 공개 제원). 게임 거리는 1칸 ≈ 12m로 줄인 값(06y-range). */
 function isRok(n){return typeof G!=='undefined'&&!!G&&!!G.nats&&!!G.nats[n]&&G.nats[n].army==='rok';}
-function natEast(n){return n%2===1&&!isRok(n);}
-const ARMIES={std:{n:'기본 장비',d:'짝수 세력 서방식, 홀수 세력 동구권식'},rok:{n:'대한민국 국군',d:'K2 전차·K21·K9·천무·수리온 등 국군 장비'}};
+/* 국적(2026-12-04 "러시아어 중국어 일본어 유럽 다 필요함"): 세력마다 나라를 고르면 그 나라 말로 무전한다(07z-vox5).
+   장비는 기본 장비를 쓰되 서방식·동구권식은 나라를 따른다(east). lang = 무전 언어. */
+const NATION={us:{n:'미군',lang:'en',east:0},ru:{n:'러시아군',lang:'ru',east:1},cn:{n:'중국군',lang:'zh',east:1},jp:{n:'일본 자위대',lang:'ja',east:0},
+  de:{n:'독일군',lang:'de',east:0},fr:{n:'프랑스군',lang:'fr',east:0},es:{n:'스페인군',lang:'es',east:0},it:{n:'이탈리아군',lang:'it',east:0}};
+const natArmy=n=>typeof G!=='undefined'&&G&&G.nats&&G.nats[n]?G.nats[n].army||'std':'std';
+function natEast(n){const N=NATION[natArmy(n)];if(N)return !!N.east;return n%2===1&&!isRok(n);}
+const ARMIES={std:{n:'기본 장비',d:'짝수 세력 서방식, 홀수 세력 동구권식. 무전은 한국어'},rok:{n:'대한민국 국군',d:'K2 전차·K21·K9·천무·수리온 등 국군 장비'}};
+for(const [k,v] of Object.entries(NATION))ARMIES[k]={n:v.n,d:`기본 장비(${v.east?'동구권식':'서방식'}), 무전은 원어`};
 
 /* ---------- 국군만 쓰는 병종: 천궁 ----------
    KM-SAM 천궁-II(중거리 지대공 유도무기): 다기능 레이더로 항공기와 탄도미사일을 잡는다. 발사대 1대에 유도탄 8발, 수직 발사.
