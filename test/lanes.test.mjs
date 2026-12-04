@@ -70,10 +70,15 @@ test('M1-4: 전방 분대 보급 — 트럭은 보급점에 서고, 탄약이 �
   assert.equal((G.errs || []).length, 0);
 });
 
-test('M1-4: 구난차는 전방에 선 고장 차량에 가지 않는다', () => {
+test('M1-4: 구난차는 회수하러 갈 때만 전방에 들어가고, 일이 없으면 전방 밖으로 빠진다', () => {
   const T = loadGame(); const G = flat(T); seedRandom(T, 5);
-  const r = unit(T, 0, 'rec', 8.5, 10.5), v = unit(T, 0, 'tank', 33.5, 10.5); v.hp = 2;
+  const r = unit(T, 0, 'rec', 8.5, 10.5), v = unit(T, 0, 'tank', 33.5, 10.5); g(T, 'vdOf')(v).mob = 1;
   g(T, 'recSend')(r, v);
-  assert.ok(!(r.lj && r.lj.k === 'fix'), '고치러 가지 않는다');
-  assert.ok(r.nog && r.nog[v.id] > 0);
+  assert.equal(r.lj && r.lj.k, 'fix');
+  let maxX = 0; for (let i = 0; i < 400 && v.vd.mob; i++) { T.rtTick(.1); maxX = Math.max(maxX, r.x); }
+  assert.ok(maxX > 29, `회수하러 전방에 들어간다 (최대 x=${maxX.toFixed(1)})`);
+  const T2 = loadGame(); flat(T2); seedRandom(T2, 6);
+  const idle = unit(T2, 0, 'rec', 33.5, 14.5);   // 고칠 차가 없는 판
+  tick(T2, 25);
+  assert.ok(g(T2, 'zoneAt')(0, idle.x, idle.z) !== 'front', `일 없는 구난차 x=${idle.x.toFixed(1)}`);
 });

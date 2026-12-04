@@ -9,7 +9,7 @@
      똑같이 다녀온다. 30초 안에 못 오면 트럭은 다른 부대로 간다.
    - 후송: 구급차 대기 자리(이동 환자집결지)는 전방 구역 밖에서 고른다. 들것조는 구급차까지만 나르고 분대로 돌아가며,
      구급차가 병원·구호소·집결지까지 왕복한다(05m-med 3단계 릴레이).
-   - 구난차는 전방에 선 고장 차량에는 가지 않는다(그 차가 전방을 벗어나거나 구역이 바뀌면 간다).
+   - 구난차는 고장 차량을 회수하러 갈 때만 전방에 들어간다(적이 바로 곁이면 기다리는 06g-logi 규칙은 그대로). 일을 마치면 다시 전방 밖으로.
    - 후방·이동: 보급소·환자집결지·포병 자리는 원래 출발 지역(후방)이다. 명령의 행군/전술 방식은 02c-order가 구역으로 정한다.
    실측: node tools/lanes.mjs (AI 판에서 비전투 차량의 전방 체류·손실). */
 const LANE={types:{sup:1,amb:1,rec:1,spg:1,mlrs:1,rexton:1,tasman:1},dt:1,step:.5,lrpWait:30,come:.3,full:.9,comeMax:25,quiet:5,suppQ:.2,ordQuiet:20};
@@ -21,7 +21,7 @@ function lnBack(u,x,z,tx,tz){const dx=tx-x,dz=tz-z,L=Math.hypot(dx,dz);if(L<.01)
   return null;}
 const lnHome=u=>typeof depotOf==='function'?depotOf(u.nat):ccpBase(u.nat);
 /* 이 차량에 동선 규칙을 적용하나 */
-function lnRuled(u){return LANE.types[u.type]&&!UT[u.type].fly&&selfRun(u)&&u.tow==null&&u.towBy==null&&!u.pax;}
+function lnRuled(u){return LANE.types[u.type]&&!(u.type==='rec'&&u.lj&&u.lj.k==='fix')&&!UT[u.type].fly&&selfRun(u)&&u.tow==null&&u.towBy==null&&!u.pax;}
 
 /* ---------- 1) 전선 진입 금지 ---------- */
 function lnGuard(u,t){const fresh=u.path!==u._lnP;if(!fresh&&(u._lnT||0)>t)return;u._lnT=t+LANE.dt;const n=u.nat;
@@ -86,5 +86,3 @@ regWrap('aiThink',6290,'lrp-hide',function(next,n){const hid=[];
 regWrap('logiMeet',6290,'lrp',function(next,u,e){const m=next(u,e);return m?lnLrp(u,e,m):m;});
 regWrap('ambSpot',6290,'amb-zone',function(next,a,o){const p=next(a,o);if(!p||!lnRuled(a)||!lnFront(a.nat,p[0],p[1]))return p;
   const b=ccpBase(a.nat);return lnBack(a,p[0],p[1],b.x,b.z);});
-/* 구난차: 전방에 선 고장 차량에는 가지 않는다 */
-regWrap('recSend',6290,'rec-zone',function(next,u,v){if(v&&lnRuled(u)&&lnFront(u.nat,v.x,v.z)){(u.nog=u.nog||{})[v.id]=(G.time||0)+20;u._auT=(G.time||0)+2;return;}return next(u,v);});
