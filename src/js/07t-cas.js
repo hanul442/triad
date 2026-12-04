@@ -23,6 +23,7 @@ function v3SyncCas(vs,vn){const T=V3.T;V3.evo=V3.evo||new Map();V3.orpo=V3.orpo|
   const keepE=new Set();
   for(const p of G.evac||[]){if(!see(p.x,p.z)&&p.nat!==vn)continue;keepE.add(p.id);let o=V3.evo.get(p.id);
     if(!o){o=new T.Group();const car=v3CasFig(p.nat,false,'carry');o.add(car);const cas=v3CasFig(p.nat,false,'down');if(typeof v3FigPose==='function'){cas.rotation.set(0,Math.PI/2,0.15);cas.position.set(.03,.105,-.01);}else{cas.rotation.set(0,0,-1.5);cas.position.set(-.004,.1,0);}car.add(cas);
+      if(p.c2!=null){const c2=v3CasFig(p.nat,false,'carry');c2.position.set(.075,0,.02);o.add(c2);}   // 들것: 두 명이 든다(06c6)
       o.userData={car,cas,ph:.0};o.position.set(p.x,v3TopAt(p.x,p.z),p.z);V3.G.units.add(o);V3.evo.set(p.id,o);}
     o.userData.p=p;o.userData.cas.visible=p.ph==='out';}
   for(const [id,o] of V3.evo)if(!keepE.has(id)){V3.G.units.remove(o);V3.evo.delete(id);}
