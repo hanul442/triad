@@ -28,14 +28,18 @@ const VOX3_KO={cs:/,/,fire:/사격받|쏟아진다/,skip:/^(긴급|위생병|적
   over:/^이상/,stut:x=>x.length>2?x.slice(0,1)+'… '+x:x,dbl:/(교전 발생|적 출현|부상자)/,has:/지원|도와/,plea:['지원 바란다! 지금!','화력 지원 급히!','도와 달라! 이상!']};
 const vox3Ko=(s,pan,k)=>vox3Tx(s,pan,k,VOX3_KO);
 /* 끊긴 무전: 앞 55~70%만 */
-function vox3Cut(s){const w=s.split(' ');const n=Math.max(3,Math.round(w.length*(.55+Math.random()*.15)));return w.slice(0,n).join(' ').replace(/[,.!?]$/,'')+'— ';}
-function vox3SayAgain(it,u){if(!G)return;const n=it.nat;const cs=voxCsKo(u),hq=voxHqKo(n);
+function vox3Cut(s,f){const w=s.split(' ');const n=Math.max(3,Math.round(w.length*(f??(.55+Math.random()*.15))));return w.slice(0,n).join(' ').replace(/[,.!?]$/,'')+'— ';}
+function vox3SayAgain(it,u){if(!G)return;const n=it.nat;
+  // 나라 말 무전(07z-vox5)이면 본부도 그 말로 되묻는다
+  if(it.lang&&it.lang!=='ko'&&typeof vx5Line==='function'){const L2=vx5Line(it.lang,'sayagain',{u,nat:n});if(L2){VOX.q.push({...L2,g:G,k:'sayagain',p:3,at:Date.now()+1200,ttl:9000,id:null});return;}}const cs=voxCsKo(u),hq=voxHqKo(n);
   const t=vox3R([`${cs}, 여기는 ${hq}. 다시 보내라, 이상.`,`${cs}, 여기는 ${hq}. 감도 불량. 마지막 교신 다시 보내라, 이상.`,`${cs}, 여기는 ${hq}. 침착하라. 다시 보내라, 이상.`]);
   VOX.q.push({nat:n,who:hq,whoKo:hq,txt:t,ko:t,g:G,k:'sayagain',p:3,at:Date.now()+1200,ttl:9000,id:null});}
 {const _ev=voxEv;voxEv=function(k,o){const it=_ev(k,o);try{if(!it||VOX3_HQ.has(k)||!o||!o.u)return it;const u=o.u;
     const pan=vox3Pan(u);it.pan=pan;if(pan<VOX3.on)return it;
-    it.ko=vox3Ko(it.ko||it.txt||'',pan,k);it.txt=it.ko;it.p=Math.max(it.p,3);
-    if(pan>=VOX3.brk&&Math.random()<VOX3.brkP){it.ko=vox3Cut(it.ko);it.txt=it.ko;it.jam=1;it.brk=1;vox3SayAgain(it,u);}
+    const fl=it.lang&&it.lang!=='ko'&&typeof vx5Pan==='function';   // 나라 말 무전: 원어와 한국어 해석을 같이 바꾼다
+    if(fl){it.txt=vx5Pan(it.lang,it.txt||'',pan,k);it.ko=vox3Ko(it.ko||'',pan,k);}else{it.ko=vox3Ko(it.ko||it.txt||'',pan,k);it.txt=it.ko;}it.p=Math.max(it.p,3);
+    if(pan>=VOX3.brk&&Math.random()<VOX3.brkP){const f=.55+Math.random()*.15;if(fl){it.txt=vx5Cut(it.lang,it.txt,f);it.ko=vox3Cut(it.ko,f);}else{it.ko=vox3Cut(it.ko,f);it.txt=it.ko;}
+      it.jam=1;it.brk=1;vox3SayAgain(it,u);}
     if(typeof tacN==='function')tacN('vox_pan'+(it.brk?'Brk':''));}catch(e){}return it;};}
 /* 말할 때: 빠르고 높게 + 뒤에 총소리 */
 {const _sub=voxSub;voxSub=function(it){VOX.cur=it;return _sub(it);};}
