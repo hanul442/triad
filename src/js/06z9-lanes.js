@@ -21,7 +21,9 @@ function lnBack(u,x,z,tx,tz){const dx=tx-x,dz=tz-z,L=Math.hypot(dx,dz);if(L<.01)
   return null;}
 const lnHome=u=>typeof depotOf==='function'?depotOf(u.nat):ccpBase(u.nat);
 /* 이 차량에 동선 규칙을 적용하나 */
-function lnRuled(u){return LANE.types[u.type]&&!(u.type==='rec'&&u.lj&&u.lj.k==='fix')&&!UT[u.type].fly&&selfRun(u)&&u.tow==null&&u.towBy==null&&!u.pax;}
+/* 상륙 해안(해변·섬·절벽, 10d-landexit lxZone)에 있는 차는 뺀다: 상륙전에서는 해변이 곧 전방이고, 모든 차가 내륙으로 빠져나가야 한다 */
+const lnBeach=u=>!!(G.camp&&typeof lxZone==='function'&&lxZone(tileAt(u.x,u.z)));
+function lnRuled(u){return LANE.types[u.type]&&!lnBeach(u)&&!(u.type==='rec'&&u.lj&&u.lj.k==='fix')&&!UT[u.type].fly&&selfRun(u)&&u.tow==null&&u.towBy==null&&!u.pax;}
 
 /* ---------- 1) 전선 진입 금지 ---------- */
 function lnGuard(u,t){const fresh=u.path!==u._lnP;if(!fresh&&(u._lnT||0)>t)return;u._lnT=t+LANE.dt;const n=u.nat;
