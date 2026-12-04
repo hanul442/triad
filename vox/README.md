@@ -21,3 +21,13 @@ python3 tools/vox-make.py /tmp/vox-inv.json         # 없는 조각만 새로 �
    - 아무 형식이나 녹음해도 `ffmpeg -i 녹음.m4a -af "silenceremove=1:0:-42dB,areverse,silenceremove=1:0:-42dB,areverse,dynaudnorm" -ar 16000 -ac 1 -b:a 24k a/x/12.mp3` 로 맞춥니다.
    - 앞뒤 무음 없이, 깨끗하게(무전기 필터는 게임이 겁니다).
 3. `vox-make.py`는 이미 있는 파일을 다시 만들지 않으니 녹음 파일이 지켜집니다.
+
+## 나라 말 무전(07z-vox5)
+
+목소리 `<언어>-h`(본부·포대), `<언어>-a`·`<언어>-b`(분대들), 말투는 침착(`c`)만. 영어 en, 러시아어 ru, 독일어 de, 프랑스어 fr, 스페인어 es, 이탈리아어 it.
+중국어는 모델이 지원하지 않고 일본어는 띄어쓰기가 없어 조각으로 잇기 어려워 기기 목소리로 읽습니다.
+
+```
+node tools/vox-lines5.mjs en > /tmp/vox-en.json
+python3 tools/vox-make.py /tmp/vox-en.json --lang en
+```
