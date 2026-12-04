@@ -73,9 +73,13 @@ function menNewOrder(u,M){const p=u.path[0]||[u.x,u.z];const L=M.filter(menAct).
 function menMoveSpot(u,m,k){const wide=cell(u.r,u.c).t!=='bldg';let gap=wide?MEN.gapW:MEN.gapN;
   const P=menTrailAt(u,.04+gap*k);const nx=-P.dz,nz=P.dx;
   if(!wide||k===0)return [P.x,P.z];
-  const side=k%2?1:-1;const fr=menFree(u,P.x,P.z,nx*side,nz*side,.42),fl=menFree(u,P.x,P.z,-nx*side,-nz*side,.42);
-  if(fr+fl<.3)return [P.x,P.z];                       // 좁은 길·골목: 한 줄
-  let lat=Math.max(0,Math.min(fr-.07,.34));if(fr<.12)lat=0;   // 넓은 길: 벽을 따라 비켜선다
+  const side=k%2?1:-1;const t=G.time||0,c=m._lat;let lat;
+  // 옆 여유(menFree 두 번)는 비싸니 병사마다 0.35초에 한 번, 또는 0.15칸 넘게 갔을 때만 다시 잰다(성능). 자리 자체는 매 틱 발자국을 따라간다
+  if(c&&c.k===k&&t-c.t<.35&&Math.abs(c.x-P.x)+Math.abs(c.z-P.z)<.15)lat=c.lat;
+  else{const fr=menFree(u,P.x,P.z,nx*side,nz*side,.42),fl=menFree(u,P.x,P.z,-nx*side,-nz*side,.42);
+    lat=fr+fl<.3?0:fr<.12?0:Math.max(0,Math.min(fr-.07,.34));   // 좁은 길·골목: 한 줄, 넓은 길: 벽을 따라 비켜선다
+    m._lat={k,t,x:P.x,z:P.z,lat};}
+  if(!lat)return [P.x,P.z];
   return [P.x+nx*side*lat,P.z+nz*side*lat];}
 /* 멈춘 분대: 병사마다 엄폐 자리 고르기 */
 function menPlan(u,M){const L=M.filter(menAct);if(!L.length)return;const th=menThreatDir(u);const ux=Math.cos(th),uz=Math.sin(th);const here=cell(u.r,u.c);

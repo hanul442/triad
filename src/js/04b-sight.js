@@ -162,9 +162,9 @@ function seen(e,n,vs){if(!G.fog||e.nat===n)return true;
   const ck='s'+n;G._sc=G._sc||{};const tq=Math.floor((G.time||0)*4);let c=G._sc[ck];if(!c||c.ver!==G.ver||c.tq!==tq){c=G._sc[ck]={ver:G.ver,tq,m:new Map()};}
   const pk=seenKey(e);if(c.m.has(pk))return c.m.get(pk);
   // 시야 거리가 아무리 길어도 닿지 않는 부대는 시야선 계산 없이 건너뛴다(성능)
-  const [ex,ez]=posOf(e),V=visMax()+1.5;
+  const [ex,ez]=posOf(e),V=visMax()+1.5,V2=V*V;   // 네모가 아니라 원으로(모서리 쪽 먼 부대까지 시야선을 따지던 것)
   let ok=false;for(const u of G.units){if(u.nat!==n)continue;const at=u.x!=null&&Math.floor(u.x)===u.c&&Math.floor(u.z)===u.r;const ux=at?u.x:u.c+.5,uz=at?u.z:u.r+.5;   // posOf(u)를 풀어 씀(배열을 안 만든다)
-    if(Math.abs(ux-ex)>V||Math.abs(uz-ez)>V)continue;if(spots(u,e)){ok=true;break;}}
+    const ddx=ux-ex,ddz=uz-ez;if(ddx*ddx+ddz*ddz>V2)continue;if(spots(u,e)){ok=true;break;}}
   c.m.set(pk,ok);return ok;}
 
 /* ---------- 사격 가능 판정 ---------- */
