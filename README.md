@@ -202,6 +202,7 @@ npm run balance -- 20 2   # AI 20판(2세력) 승률·병종별 격파 통계
 | `src/js/01-data.js` | 지형·병종·화력 지원 데이터 |
 | `src/js/02-helpers.js`, `02b-audio.js` | 공용 함수, 효과음 |
 | `src/js/02c-hooks.js`, `98z-hooks.js` | 훅 레지스트리(엔진 함수에 일 붙이기)와 그 층을 얹는 곳 |
+| `src/js/02c-order.js` | 통합 명령(Order)·교전 규칙(ROE)·부대 SOP |
 | `src/js/03-mapgen.js` | 회전 대칭 도시 생성 |
 | `src/js/04-rules.js` | 이동·시야선·전투·건물 파괴·증원·화력 지원 |
 | `src/js/05-flow.js` | 새 게임·승패·저장 |
@@ -226,5 +227,9 @@ regWrap('aiThink', 9100, 'my-hide', (next, n) => { /* 앞 */ try { return next(n
 ```
 
 order가 작을수록 본체에 가깝습니다(파일 번호×100을 쓰면 예전 감싸기 순서와 같습니다). 등록한 훅은 `98z-hooks.js`가 맨 마지막에 얹으므로, 남아 있는 예전 감싸기 전부보다 바깥에서 돕니다. 예전 감싸기를 훅으로 옮길 때는 파일 번호가 큰 것부터 옮기고 `node tools/simhash.mjs m 180 3 4` 해시가 전후로 같은지 확인하세요. 빌드는 모든 모듈이 고친 뒤의 최종 부대 표를 `dist/units-snapshot.json`에 쓰고 모양(이름·갈래·사거리·값·이동·시야·공격)을 검사합니다.
+
+### 명령 한 장·교전 규칙 (`02c-order.js`)
+
+사람의 명령은 모두 `radioSend`를 지나고, 그때 명령 한 장(Order: 제대·종류·방식·위치·ROE·SOP·상태)이 `G.ords`에 적힙니다(`ordOf(u)`). 새 명령 경로는 `issueOrder(mkOrder(n, 부대들, k, 인자, {syncAt, roe, sop}))`를 쓰세요. 교전 규칙 `u.roe`(free 기본·return·hold)는 `rtFight` 훅에서 지키고, 직접 집어 준 표적은 늘 쏩니다. SOP는 `sopOf(u)`(기본값 = 지금 동작).
 
 push하면 GitHub Actions가 테스트를 돌리고, `index.html`이 `src/`와 어긋나 있으면 실패합니다. 진행 상황은 브라우저에 자동 저장됩니다.
