@@ -74,8 +74,8 @@ test('점령: 소총분대만이 아니라 지상 전투 부대는 모두 점령
   const T = loadGame(); seedRandom(T, 16);
   T.newGame({ slots: ['ai', 'ai', 'none', 'none'], size: 's', fog: false, speed: 0, seed: 24 });
   const UT = T.UT;
-  for (const t of ['rifle', 'eng', 'mg', 'at', 'tank', 'ifv', 'hmv', 'sniper']) assert.ok(UT[t].cap > 0, t);
-  for (const t of ['drone', 'sup', 'amb', 'spg']) if (UT[t]) assert.ok(!UT[t].cap, t);
+  for (const t of ['rifle', 'eng', 'mg', 'at', 'tank', 'ifv', 'hmv']) assert.ok(UT[t].cap > 0, t);
+  for (const t of ['drone', 'sup', 'amb', 'spg', 'sniper', 'mortar', 'aa', 'ew', 'dteam']) if (UT[t]) assert.ok(!UT[t].cap, t);
   assert.ok(UT.rifle.cap > UT.mg.cap && UT.mg.cap > UT.tank.cap);
   // 같은 거점을 소총분대 혼자, 전차 혼자 점령하는 데 걸리는 시간
   const capTime = type => {

@@ -69,7 +69,9 @@ const POL_DC={mortar:1.6,spg:2.4,mlrs:2.4};   // 05na-pen 구경별 반경
   return r;};}
 /* ---------- 박격포 손보기: 관측은 그대로 두고 빨리·정확하게 ---------- */
 // 분대 무전 사격 요청 8초 → 5초, 드론·저격수 2초 → 1.5초. 같은 표적을 이어 쏘면 탄착을 고쳐 흩어짐이 줄어든다(1발 1, 2발 .75, 3발째부터 .6)
-if(typeof OBS==='object'){OBS.call=5;OBS.fast=1.5;}
+if(typeof OBS==='object'){OBS.call=5;OBS.fast=1.5;
+  // 설명 문구는 05k-optics가 먼저 적는다. 값이 여기서 바뀌므로 설명도 실제 값으로 다시 맞춘다(2026-12 M0-7: 두 곳이 어긋나지 않게)
+  if(UT.mortar&&UT.mortar.desc)UT.mortar.desc=UT.mortar.desc.replace(/본 적은 [\d.]+초/,`본 적은 ${OBS.fast}초`).replace(/무전 요청 [\d.]+초/,`무전 요청 ${OBS.call}초`);}
 POL_DC.mortar=1.3;
 if(UT.mortar)UT.mortar.atk={...UT.mortar.atk,inf:6};   // 보병 피해 5 → 6
 if(typeof shellShoot==='function'&&typeof shellLaunch==='function'){

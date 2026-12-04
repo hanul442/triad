@@ -1,7 +1,7 @@
 /* ===================== 3D: 땅 위 영역 색조와 전선 띠 =====================
    05p-front의 영역(지금 화면이 보는 세력이 아는 영역)을 땅에 옅게 칠한다. 작전 지도에 색연필로 칠한 느낌.
    - 땅 셰이더(07-view3d 안개와 같은 방식)에 영역 텍스처 둘을 얹는다: 세력 색(칸마다)과 전선·교전 표시(칸을 2×2로 나눠 띠를 가늘게).
-   - 세력 땅: 그 세력 색으로 살짝 물든다. 교전 지역: 붉은 빗금. 전선(서로 적인 땅이 맞닿은 곳): 밝은 띠가 천천히 숨 쉬듯 빛난다.
+   - 화면에는 전선(서로 적인 땅이 맞닿은 곳, FEBA)만 밝은 띠로 천천히 숨 쉬듯 빛난다. 땅 색칠·교전 빗금은 2026-12 M0-1에서 뺐다(화면이 지저분함).
    - 높이 볼수록 진하고, 낮게 내려 보면 거의 안 보인다(눈높이에서는 땅 질감이 먼저). 기자 카메라·종군 시점에서는 끈다.
    - J 키(또는 작은 지도의 [전선] 버튼)로 켜고 끈다. 상태는 localStorage triad-fr. 건물·나무·부대는 건드리지 않는다. */
 const FR3={on:true,ver:-1,src:null,R:2,k:0};
@@ -32,9 +32,7 @@ function fr3Upd(){if(!V3.T||!G||typeof frView!=='function')return;fr3Tex();const
 const FR3_GLSL='uniform sampler2D frMap;uniform sampler2D frLine;uniform float frN;uniform float frK;uniform float frT;\n';
 const FR3_FRAG=`{vec2 fu=vFowW/frN;vec4 fa=texture2D(frMap,fu);vec4 fl=texture2D(frLine,fu);
   float k=frK;vec3 c0=gl_FragColor.rgb;
-  vec3 tint=fa.rgb*(.55+.45*dot(c0,vec3(.3,.59,.11))*2.);
-  c0=mix(c0,tint,fa.a*k*.26);
-  float hs=step(.62,fract((vFowW.x+vFowW.y)*2.2));c0=mix(c0,vec3(.86,.25,.18),fl.g*hs*k*.38);
+  // 2026-12 (M0-1): 땅 색칠·교전 빗금은 화면을 지저분하게 해서 뺐다. 화면에는 전선(FEBA) 띠만 그린다(영역 값은 AI·판정이 그대로 쓴다)
   float band=smoothstep(.55,.95,fl.r);float pul=.82+.18*sin(frT*2.4+(vFowW.x-vFowW.y)*.7);
   c0=mix(c0,vec3(1.,.93,.78),band*k*.5*pul);
   gl_FragColor.rgb=c0;}

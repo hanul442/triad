@@ -270,7 +270,10 @@ function cxBuildStreet(){const T=V3.T,g=V3.G.world;if(!G||!g||!T)return;cxMats()
         const key2=line+(s2>0?'+':'-');let arr=poles.get(key2);if(!arr)poles.set(key2,arr=[]);
         arr.push({x:px,z:pz,i:pos0,ax:a,bx:b,tf:H(sk,1422)<.35,drop:nb&&nb.t==='bldg'?Math.min(.5,nb.f*FLOOR_H*.85):0,dk:sk});}});}
   // 전봇대와 전선
-  const sag=(x1,y1,z1,x2,y2,z2,d)=>{let px=x1,py=y1,pz=z1;for(let j=1;j<=6;j++){const t=j/6;const x=x1+(x2-x1)*t,z=z1+(z2-z1)*t,y=y1+(y2-y1)*t-Math.sin(Math.PI*t)*d;L.push(px,py,pz,x,y,z);px=x;py=y;pz=z;}};
+  // 전선은 두 전봇대 꼭대기(실제 월드 높이)를 잇는 처진 줄이다(M0-6). 셰이더가 정점마다 그 자리 땅 높이를 더하므로 미리 빼 둔다
+  // (예전에는 줄이 땅 모양을 따라 휘어 비탈에서 땅에 박히거나 붕 떴다)
+  const ty=(x,z)=>typeof v3TY==='function'?v3TY(x,z):0;
+  const sag=(x1,y1,z1,x2,y2,z2,d)=>{const h1=ty(x1,z1),h2=ty(x2,z2);let px=x1,py=y1,pz=z1;for(let j=1;j<=6;j++){const t=j/6;const x=x1+(x2-x1)*t,z=z1+(z2-z1)*t,y=y1+h1+(y2+h2-y1-h1)*t-Math.sin(Math.PI*t)*d-ty(x,z);L.push(px,py,pz,x,y,z);px=x;py=y;pz=z;}};
   for(const arr of poles.values()){arr.sort((p,q)=>p.i-q.i);
     arr.forEach((p,j)=>{const ry=p.ax?Math.PI/2:0;   // 가로대는 길을 가로지른다
       CY.push({x:p.x,y:.43,z:p.z,sx:.024,sy:.86,sz:.024,col:'#8b8780'});P.push({x:p.x,y:.78,z:p.z,sx:.16,sy:.014,sz:.014,ry,col:'#5f5d58'});

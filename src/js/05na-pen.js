@@ -65,7 +65,11 @@ function pvGlance(u,by,o,R){const V=vdOf(u);const now=G.time||0;const nm=`${natN
   return _harm(u,amt,by,o);};}
 /* 2) 못 뚫는 표적은 덜 노린다(소총이 전차를 쏘느라 보병을 놓치지 않게). 조준경이 깨진 차량은 덜 맞힌다 */
 {const _rd=rawDmg;rawDmg=function(a,d,counter){let v=_rd(a,d,counter);if(!v)return v;
-  if(UT[d.type].cls==='veh'&&!UT[a.type].ind){const P=penOf(a);if(P!=null&&P<armOf(d)[2]*.9)v*=.05;}
+  if(UT[d.type].cls==='veh'&&!UT[a.type].ind){const P=penOf(a);if(P!=null&&P<armOf(d)[2]*.9){
+    // 해치를 닫은 전차·장갑차에 소총·기관총은 아예 쏘지 않는다(은폐 유지, 대전차 로켓은 squadRocket이 따로 쏜다).
+    // 해치를 연 차량은 차장을 노려 해치를 닫게 하는 정도로만 낮게 노린다. 적 차량 위치는 보이는 동안 memTick이 세력 기억에 적는다
+    if(UT[a.type].cls==='inf'&&typeof optButtoned==='function'&&optButtoned(d))return 0;
+    v*=.05;}}
   return v;};}
 {const _hp=hitP;hitP=function(a,d){const h=_hp(a,d);const ta=UT[a.type],td=UT[d.type];if(td.fly||ta.ind)return h;let p=h.p;
   // 전차 주포: 사격통제장치로 거의 다 맞는다. 고폭탄은 엄폐물에 맞아도 터지니 엄폐는 폭발에서 따진다(05k blastMen)
