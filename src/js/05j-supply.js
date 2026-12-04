@@ -27,7 +27,7 @@ const atDepot=u=>{const d=depotOf(u.nat);return Math.hypot(u.x-d.x,u.z-d.z)<DEPO
 const uById=id=>G.units.find(o=>o.id===id);
 const idle=u=>!(u.path&&u.path.length);
 /* 적이 가까운가(보이는 적이 r칸 안) */
-function hotAt(n,x,z,r){for(const e of G.units){if(e.nat===n||UT[e.type].fly)continue;if(G.fog&&!seen(e,n))continue;if(Math.hypot(e.x-x,e.z-z)<r)return true;}return false;}
+function hotAt(n,x,z,r){const r2=r*r;for(const e of G.units){if(e.nat===n||UT[e.type].fly)continue;const dx=e.x-x,dz=e.z-z;if(!(dx*dx+dz*dz<r2))continue;if(G.fog&&!seen(e,n))continue;return true;}return false;}   // 싼 거리 검사를 먼저(성능)
 /* 차량 고장 정도: 0이면 멀쩡 */
 function vNeed(v){if(UT[v.type].cls!=='veh')return 0;const V=v.vd;let s=0;if(V&&V.mob)s+=3;if(V&&V.gun)s+=2;if(v.hp<hpMax(v)*.6)s+=1;if(V&&V.crew.some(c=>c!=='ok'))s+=.5;return s;}
 function lgLog(u,msg){if(!isAI(u.nat)||!G.fog)L(`${natName(u.nat)} ${UT[u.type].n} ${msg}`);}

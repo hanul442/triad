@@ -203,6 +203,7 @@ npm run balance -- 20 2   # AI 20판(2세력) 승률·병종별 격파 통계
 | `src/js/02-helpers.js`, `02b-audio.js` | 공용 함수, 효과음 |
 | `src/js/02c-hooks.js`, `98z-hooks.js` | 훅 레지스트리(엔진 함수에 일 붙이기)와 그 층을 얹는 곳 |
 | `src/js/02c-order.js` | 통합 명령(Order)·교전 규칙(ROE)·부대 SOP |
+| `src/js/06z9-lanes.js` | 5대 동선: 비전투 차량 전방 금지, 탄약 보급점(LRP) 교대 수령, 구급차 대기 자리 (`node tools/lanes.mjs`로 실측) |
 | `src/js/03-mapgen.js` | 회전 대칭 도시 생성 |
 | `src/js/04-rules.js` | 이동·시야선·전투·건물 파괴·증원·화력 지원 |
 | `src/js/05-flow.js` | 새 게임·승패·저장 |

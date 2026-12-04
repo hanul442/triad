@@ -155,11 +155,13 @@ function navWallMemo(S,gen){const M=N*N*8;if(!S.em||S.em.length!==M){S.em=new Ar
     const cx=tr!==nr?(j+.5)/R:Math.max(tc,nc),cz=tr!==nr?Math.max(tr,nr):(i+.5)/R;return Math.hypot(cx-d[0],cz-d[1])<=DOOR_W;};}
 /* A* 경로: 작은 칸 단위. 목표에 못 가면 가장 가까운 곳까지. 반환: 작은 칸 중심점 목록(꺾이는 곳만) */
 function navPath(u,x,z){const cls=navCls(u);if(!cls)return null;const g=navGrid(cls),W=g.W,C=g.cost;
-  const cl=v=>Math.max(0,Math.min(W-1,v));let s=cl(Math.floor(u.z*NAV_R))*W+cl(Math.floor(u.x*NAV_R));const gi=cl(Math.floor(z*NAV_R)),gj=cl(Math.floor(x*NAV_R)),goal=gi*W+gj;
+  const cl=v=>Math.max(0,Math.min(W-1,v));let s=cl(Math.floor(u.z*NAV_R))*W+cl(Math.floor(u.x*NAV_R));const gi0=cl(Math.floor(z*NAV_R)),gj0=cl(Math.floor(x*NAV_R)),goal0=gi0*W+gj0;
   const pre=[];
   if(!C[s]){// 장애물 안에 끼어 있으면 가장 가까운 빈 칸으로 먼저 나온다
     const si=Math.floor(s/W),sj=s%W;let bk=-1,bd=1e9;for(let a=-4;a<=4;a++)for(let b=-4;b<=4;b++){const i=si+a,j=sj+b;if(i<0||j<0||i>=W||j>=W||!C[i*W+j])continue;const d=a*a+b*b;if(d<bd){bd=d;bk=i*W+j;}}
     if(bk<0)return [];s=bk;pre.push([(bk%W+.5)/NAV_R,(Math.floor(bk/W)+.5)/NAV_R]);}
+  // 목표가 막힌 칸이거나 다른 덩어리(못 가는 곳)면, 온 덩어리를 다 훑지 말고 내 덩어리에서 목표에 가장 가까운 칸으로 바로 간다(성능: 차량이 건물 칸을 목표로 받을 때 한 번에 10~100ms)
+  let gi=gi0,gj=gj0,goal=goal0,cut=false;const ng=navNear(cls,W,s,gi0,gj0);if(ng>=0){goal=ng;gi=(ng/W)|0;gj=ng-gi*W;cut=true;}
   // 작업 배열은 지도 크기마다 하나씩 두고 다시 쓴다(부를 때마다 새로 만들면 느리다). gen 도장이 이번 호출 값이면 유효, 아니면 D=∞·P=-1·done=0
   const S=navScratch(W);const gen=S.gen,D=S.D,P=S.P,st=S.st,g2=gen*2,g3=gen*2+1;   // st: gen*2 = 열림(D·P 유효), gen*2+1 = 닫힘
   // 휴리스틱을 조금 부풀려(×1.15) 훑는 칸 수를 줄인다. 경로는 거의 최단 그대로
@@ -188,7 +190,14 @@ function navPath(u,x,z){const cls=navCls(u);if(!cls)return null;const g=navGrid(
         if(out.length&&out[out.length-1][0]===A[0]&&out[out.length-1][1]===A[1])out.pop();out.push(A,B);pd=null;continue;}}
     if(q&&d!==pd&&pd!==null)out.push(pt(pv));pd=d;}
   if(cells.length){const L=pt(cells[cells.length-1]),e=out[out.length-1];if(!e||e[0]!==L[0]||e[1]!==L[1])out.push(L);}
-  out.reached=best===goal;return out;}
+  out.reached=best===goal&&!cut;return out;}
+/* 목표 칸(gi,gj)이 시작 칸 s와 다른 덩어리면(navComp: 막힌 칸을 빼고 이어진 곳) s 덩어리에서 목표에 가장 가까운 칸, 아니면 -1.
+   덩어리는 칸 경계 벽을 모르므로 보병은 같은 덩어리여도 못 갈 수 있다(그때는 예전처럼 A*가 찾는다) */
+function navNear(cls,W,s,gi,gj){if(typeof navComp!=='function')return -1;const K=navComp(cls);if(!K||K.W!==W)return -1;const lab=K.lab,L=lab[s];if(L<0||lab[gi*W+gj]===L)return -1;
+  let best=-1,bh=Infinity;
+  const at=(i,j)=>{if(i<0||j<0||i>=W||j>=W)return;const k=i*W+j;if(lab[k]!==L)return;const di=i>gi?i-gi:gi-i,dj=j>gj?j-gj:gj-j,h=di>dj?di+.414*dj:dj+.414*di;if(h<bh||(h===bh&&k<best)){bh=h;best=k;}};
+  for(let r=1;r<W&&r<=bh;r++){for(let j=gj-r;j<=gj+r;j++){at(gi-r,j);at(gi+r,j);}for(let i=gi-r+1;i<gi+r;i++){at(i,gj-r);at(i,gj+r);}}
+  return best;}
 
 /* ---------- 방어물 ---------- */
 let FORT_ID=1;
