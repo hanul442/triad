@@ -9,6 +9,6 @@ function docMine(n){return typeof G==='object'&&G&&n===G.viewer&&!isAI(n);}
 function docSuccFx(u,li){docSay('succ',{u});if(docMine(u.nat)&&typeof L==='function')L(`${UT[u.type].n}: 분대장 쓰러짐, ${li+1}번 병사가 지휘를 넘겨받음`);}
 function docAceFx(rep,u){docSay('ace',{u,rep});if(docMine(rep.n)&&typeof L==='function'){const a={green:'충분',amber:'보통',red:'부족'}[rep.ammo];
   L(`${rep.obj.name} 강화·재편성: 탄약 나눔(${a}), 사상자 ${rep.cas}명, 15초 경계`);}}
-{const _t=rtTick;rtTick=function(dt){_t(dt);if(!G||!G.units||G.over)return;const t=G.time||0;
+regHook('rtTick',7900,'doctrine-say',function(dt){if(!G||!G.units||G.over)return;const t=G.time||0;
   for(const u of G.units){if(u._swap>t&&!u._vSw){u._vSw=1;docSay('barrel',{u});}else if(!(u._swap>t))u._vSw=0;
-    if(u._ambT===t&&u._ambR&&u._ambR!=='stay')docSay('amb',{u,near:u._ambR==='assault'||u._ambR==='gren'});}};}
+    if(u._ambT===t&&u._ambR&&u._ambR!=='stay')docSay('amb',{u,near:u._ambR==='assault'||u._ambR==='gren'});}});

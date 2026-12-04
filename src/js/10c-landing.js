@@ -57,7 +57,7 @@ function landSpots(type){const i=landSec();if(i<0)return [];const busy=landBusy(
 /* 차량이 절벽을 못 오른다: 출구 길로만 해변을 벗어난다 */
 {const _mc=mcost;mcost=function(type,x){if(x.bluff){const t=UT[type];if(!t.fly&&t.cls==='veh')return Infinity;}return _mc(type,x);};}
 /* 다른 판을 시작하면 세력 이름을 되돌린다(campStart는 newGame 뒤에 다시 바꾼다) */
-{const _n=newGame;newGame=function(cfg){campNames(null);return _n(cfg);};}
+regHook('newGame',10030,'camp-names',function(cfg){campNames(null);},'pre');
 
 /* ---------- 상륙정 ---------- */
 function landBoat(type,r,c,lag){const C=G.camp;const veh=UT[type].cls==='veh';const k=veh?'lcm':'lcvp';const x=G.map[r][c];
