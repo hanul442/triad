@@ -56,6 +56,7 @@ test('M1-4: 사람이 직접 몬(수동) 차량은 명령대로 전방에 들어
 
 test('M1-4: 전방 분대 보급 — 트럭은 보급점에 서고, 탄약이 모자란 부대가 받으러 왔다가 돌아간다', () => {
   const T = loadGame(); const G = flat(T, ['human', 'human', 'none', 'none']); seedRandom(T, 4);   // 사람 세력 분대(AI가 따로 움직이지 않음), 적 없는 조용한 전선
+  { const b0 = g(T, 'buy'); T.__set('buy', function (n) { return n === 1 ? null : b0.apply(this, arguments); }); }   // 적이 전차 코앞(출발 지역)에 증원을 사서 교전하지 않게 한다(조용한 전선)
   const tr = unit(T, 0, 'sup', 8.5, 10.5); tr.cargo = 100;
   // 전차: 개인호를 파러 가지 않아 조용히 서 있다
   const sq = unit(T, 0, 'tank', 32.5, 10.5); const M = g(T, 'amMax')(sq); sq.am = M * .1; sq.cd = 0;
