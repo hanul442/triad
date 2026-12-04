@@ -1,6 +1,7 @@
 // 나라 말 무전(07z-vox5): 국적별 언어·절차어, 한국어 해석, 무전식 숫자 읽기, 겁먹은 무전, 국적과 장비
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync, existsSync } from 'node:fs';
 import { loadGame, seedRandom } from './harness.mjs';
 
 const fn = (T, n) => T.__get(n) ?? T.__eval(n);
@@ -122,4 +123,28 @@ test('국적: 시작 화면 값, 서방식·동구권식 장비, 모두 한국�
   // 모든 병종이 모든 언어에서 호출부호·이름을 가진다
   const cat = fn(T, 'vxCat'), VXL = T.__eval('VXL');
   for (const t of T.TYPES) { const c = cat(t); for (const L of LANGS) { assert.ok(VXL[L].cs[c], `${L} 호출부호 ${t}`); assert.ok(VXL[L].tn[c], `${L} 이름 ${t}`); } }
+});
+
+test('나라 말 녹음 조각이 실제 교신을 거의 다 덮는다(vox/<언어>-h·a·b)', () => {
+  const idx = JSON.parse(readFileSync(new URL('../vox/index.json', import.meta.url), 'utf8'));
+  for (const [L, A] of [['en', 'us'], ['ru', 'ru'], ['de', 'de'], ['fr', 'fr'], ['es', 'es'], ['it', 'it']]) {
+    if (!idx.voices[L + '-h']) continue;
+    const T = loadGame(); seedRandom(T, 5);
+    T.newGame({ slots: ['ai', 'ai', 'none', 'none'], size: 's', seed: 5, armies: [A, 'std', 'std', 'std'] });
+    const G = T.G, line = fn(T, 'vx5Line'), say = fn(T, 'vx5Say'), plan = fn(T, 'vx5Plan'), pan = fn(T, 'vx5Pan');
+    const set = v => new Set(idx.voices[v].c.map(i => idx.keys[i]));
+    const H = set(L + '-h'), U = set(L + '-a');
+    for (const v of ['h', 'a', 'b']) for (const i of idx.voices[`${L}-${v}`].c.slice(0, 20)) assert.ok(existsSync(new URL(`../vox/${L}-${v}/c/${i}.mp3`, import.meta.url)), `${L}-${v}/c/${i}.mp3`);
+    const u = G.units.find(x => x.nat === 0 && x.type === 'rifle'), e = G.units.find(x => x.nat === 1), tank = T.mkUnit(1, 'tank', 3, 3);
+    const cases = [['order', { u, kind: 'move', x: 5, z: 5 }], ['order', { u, kind: 'atk', tgt: tank }], ['ack', { u, kind: 'atk' }], ['contact', { u, e, f0: 30 }], ['cas', { u, hw: 2 }],
+      ['medevac', { u, hw: 2 }], ['pin', { u, e }], ['spot', { u, e: tank }], ['kill', { u, e: tank }], ['clear', { u }], ['ammo', { u }], ['inpos', { u }],
+      ['sup', { nat: 0, kind: 'arty', x: 5, z: 5 }], ['fdc', { nat: 0, x: 5, z: 5 }], ['shot', { nat: 0 }], ['sitq', { nat: 0 }], ['sitrep', { u }], ['cap', { u, obj: G.objs[0].name }], ['test', { nat: 0 }]];
+    const HQ = new Set([...T.__eval('VX5_HQ_SAYS'), ...T.__eval('VX5_FDC_SAYS')]);
+    let ok = 0, all = 0; const miss = [];
+    for (let r = 0; r < 10; r++) for (const [k, o] of cases) {
+      const it = line(L, k, o);
+      for (const p of [0, .8]) { if (p && HQ.has(k)) continue; const t = p ? pan(L, it.txt, p, k) : it.txt; all++; if (plan(say(L, t), x => (HQ.has(k) ? H : U).has(x))) ok++; else miss.push(t); }
+    }
+    assert.ok(ok / all >= .9, `${L} 조각으로 읽는 교신 ${ok}/${all}: ${miss.slice(0, 2).join(' | ')}`);
+  }
 });

@@ -609,7 +609,7 @@ const VX_SAY={en:{d:VX_EN1,n:vxEnN,pc:'percent'},ru:{d:VX_RU1,n:vxRuN,pc:'про
   es:{d:VX_ESC,n:vxEsN,pc:'por ciento'},it:{d:VX_ITC,n:vxItN,pc:'per cento'},zh:{d:VX_ZH1,n:null},ja:{d:VX_JA1,n:null}};
 function vx5Say(L,s){const S=VX_SAY[L];if(!S)return s;const D=VXL[L];let t=String(s);const dd=x=>x.split('').map(q=>S.d[+q]).join(L==='zh'||L==='ja'?'':' ');
   // 좌표 네 자리는 한 자리씩
-  const gw=D.grid('§').split('§')[0];t=t.split(gw).map((p,i)=>i?p.replace(/^(\d{4})/,m=>dd(m)):p).join(gw);
+  const gw=D.grid('§').split('§')[0].replace(/[.*+?^${}()|[\]\\]/g,'\\$&');t=t.replace(new RegExp(`(${gw})(\\d{4})`,'giu'),(m,w,g)=>w+dd(g));
   // 호출부호 1-1, 러시아 -11, 중국·일본 이름 뒤 두 자리는 한 자리씩
   t=t.replace(/(\d)-(\d)/g,(m,a,b)=>`${S.d[+a]} ${S.d[+b]}`);
   if(L==='ru')t=t.replace(new RegExp(`(${D.hq.join('|')})-(\\d)(\\d)`,'g'),(m,h,a,b)=>`${h} ${S.d[+a]} ${S.d[+b]}`);
