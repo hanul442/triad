@@ -14,7 +14,7 @@
      localStorage triad-regroup=0 이면 분대끼리 합치기만 끈다(낙오자 합류는 그대로).
    지휘 승계(분대장이 쓰러지면 다음 사람)와 쓰러진 사수의 화기 다시 잡기는 05zd-doctrine에 이미 있다. */
 const STR={ty:{rifle:1,mg:1,at:1,eng:1},trK:[.6,1,1.4],frz:{on:80,p:.25,t:[2,4],cd:20},flee:{on:95,supp:1.2,p:.03,t:12},
-  lag:1.6,joinR:8,joinD:.6,cap:2,own:30,life:90,merge:{R:3,quiet:8,frac:.5,T:30,far:6},scan:1,repath:2.5};
+  lag:1.6,joinR:8,joinD:.6,cap:0,own:30,life:90,merge:{R:3,quiet:8,frac:.5,T:30,far:6},scan:1,repath:2.5};
 const strNow=()=>G.time||0;
 const strOnMerge=()=>{try{return typeof localStorage==='undefined'||localStorage.getItem('triad-regroup')!=='0';}catch(e){return true;}};
 function strN(k){if(typeof tacN==='function')tacN('strag_'+k);(G._strN=G._strN||{})[k]=(G._strN[k]||0)+1;}
@@ -122,7 +122,13 @@ function strTick(dt){const t=strNow();
     if(u.jn!=null){const d0=G.units.find(o=>o.id===u.jn);
       if(!d0||d0.nat!==u.nat||!strInf(d0)){u.jn=null;continue;}
       const d=Math.hypot(d0.x-u.x,d0.z-u.z);
-      if(d<STR.joinD){strAbsorb(d0,u);continue;}
+      if(d<STR.joinD){// 도착 때 정원을 다시 본다: 여러 무리가 한꺼번에 와도 정원(menN)을 넘지 않는다
+        const room=strCap(d0)-strAble(d0),k=strAble(u);
+        if(room<=0){u.jn=null;u.path=[];continue;}
+        if(room<k){const ids=[];for(let i=0;i<u.ws.length&&ids.length<room;i++){const w=u.ws[i],m=u._men[i];if(w&&w.s!=='mv'&&w.s!=='kia'&&m&&menAct(m))ids.push(i);}
+          if(ids.length){strMove(d0,u,ids);casSync(d0,null);casSync(u,null);strN('join');strSay(d0,'join');strLog(d0.nat,`${strNm(u).replace(/ \d+명$/,'')} ${ids.length}명 ${UT[d0.type].n}에 합류(정원 찼음)`);}
+          u.jn=null;u.path=[];continue;}
+        strAbsorb(d0,u);continue;}
       if(!u.strag){// 분대끼리 합치러 가는 중: 총격·시간·거리면 그만둔다
         if(t-(u._hitT??-99)<2||t-(u._jnT??t)>STR.merge.T||d>STR.merge.far||strAble(d0)+strAble(u)>strCap(d0)){u.jn=null;u.path=[];continue;}}
       else if(strAble(d0)+strAble(u)>strCap(d0)||d>STR.joinR+2){u.jn=null;continue;}

@@ -5,18 +5,44 @@
    - v3TerrUpd(): 새 지도마다 높이 텍스처를 채운다. 지면 재질은 높이 기울기로 법선을 다시 구해 비탈에 음영이 진다.
    - v3TerrTex(g,P): 지면 그림에 강(둑·물결)과 철길(자갈·침목·레일·승강장)을 그린다.
    - v3BuildTerrain(g): 강물 수면, 다리(상판·난간·교각), 철교, 전차선 기둥, 화물열차, 건널목 차단기, 역 승강장 지붕.
-   - v3TY(x,z): 땅의 화면 높이. 화면 좌표로 투영하는 코드(라벨·부대 고르기)가 더한다. */
-const TERR3={u:{map:{value:null},p:{value:null}},on:false};
-const v3TY=(x,z)=>G&&G.elv?elAt(x,z)*FLOOR_H:0;
-const TERR_GLSL='uniform sampler2D terrHM;uniform vec4 terrHP;\nfloat terrH(vec2 p){if(terrHP.x<=0.)return 0.;vec4 t=texture2D(terrHM,(p+.5)/terrHP.y);return (t.r+t.g/256.)*terrHP.x;}\n';   // 높이 16비트(r 위·g 아래): 알프스처럼 높은 지형도 계단 없이
+   - v3PadUpd(): 건물 기단 높이 텍스처(M0-6). 건물 칸은 휘지 않고 블록 가장 높은 귀퉁이 높이에 통째로 선다.
+   - v3TY(x,z): 땅의 화면 높이(건물 칸은 기단 높이). 화면 좌표로 투영하는 코드(라벨·부대 고르기)가 더한다. */
+const TERR3={u:{map:{value:null},p:{value:null},pad:{value:null}},on:false,padA:null};
+/* 땅의 화면 높이. 건물 칸은 건물 기단 높이(아래 '건물 기단') */
+const v3TY=(x,z)=>{if(!G||!G.elv)return 0;const A=TERR3.padA;if(A&&A.length===N*N){const r=Math.floor(z),c=Math.floor(x);if(r>=0&&c>=0&&r<N&&c<N&&A[r*N+c]>=0)return A[r*N+c];}return elAt(x,z)*FLOOR_H;};
+const TERR_GLSL='uniform sampler2D terrHM;uniform vec4 terrHP;uniform sampler2D terrPM;\nfloat terrH(vec2 p){if(terrHP.x<=0.)return 0.;vec4 t=texture2D(terrHM,(p+.5)/terrHP.y);return (t.r+t.g/256.)*terrHP.x;}\n'   // 높이 16비트(r 위·g 아래): 알프스처럼 높은 지형도 계단 없이
+  +'float terrPad(vec2 p){if(terrHP.x<=0.||terrHP.z<.5)return -1.;vec4 t=texture2D(terrPM,p/terrHP.z);return t.a<.5?-1.:(t.r+t.g/256.)*terrHP.x;}\n'
+  +'float terrY(vec2 p,float y,float sk){float pd=terrPad(p);if(pd<0.)return terrH(p);if(sk>.5&&y<.061)return min(pd,terrH(p))-.09;return pd;}\n';
+/* ---------- 건물 기단 (2026-12 마스터 명세 M0-6) ----------
+   예전에는 모든 정점을 그 자리 땅 높이만큼 올려서, 비탈 위 건물은 벽·지붕이 땅 모양대로 휘었다(찌그러짐·한쪽 공중부양).
+   이제 건물 칸(같은 블록끼리 한 높이)은 블록 네 귀퉁이 중 가장 높은 땅 높이(기단)에 통째로 선다. 건물 칸 안의 바닥·문·병사·
+   옥상 소품도 같은 높이를 쓴다. 외벽 맨 아래 정점(바닥 .06)은 그 자리 땅보다 조금 아래까지 내려 기단 벽(콘크리트색)이 된다.
+   땅 판(지면 재질)은 기단을 쓰지 않는다. 소품·가로등·전신주는 원래대로 정점마다 땅 높이(세로 막대는 그대로 곧게 선다). */
+function v3PadUpd(){const T=V3.T;if(!T)return;if(!G||!G.elv){TERR3.padA=null;if(TERR3.u.p.value)TERR3.u.p.value.z=0;return;}const W=N+1,E=G.elv;
+  const A=new Float32Array(N*N).fill(-1);const mx=new Map();
+  const tmax=(r,c)=>Math.max(E[r*W+c],E[r*W+c+1],E[(r+1)*W+c],E[(r+1)*W+c+1]);
+  for(let r=0;r<N;r++)for(let c=0;c<N;c++){const x=G.map[r][c];if(x.t!=='bldg')continue;const k=x.blk!=null?'b'+x.blk:'t'+(r*N+c);mx.set(k,Math.max(mx.get(k)??0,tmax(r,c)));}
+  for(let r=0;r<N;r++)for(let c=0;c<N;c++){const x=G.map[r][c];if(x.t!=='bldg')continue;A[r*N+c]=mx.get(x.blk!=null?'b'+x.blk:'t'+(r*N+c))*FLOOR_H;}
+  TERR3.padA=A;const em=TERR3.em||EL_MAX;
+  let tx=TERR3.pad;if(!tx||tx.image.width!==N){if(tx)tx.dispose();tx=new T.DataTexture(new Uint8Array(N*N*4),N,N);tx.magFilter=tx.minFilter=T.NearestFilter;tx.wrapS=tx.wrapT=T.ClampToEdgeWrapping;TERR3.pad=tx;}
+  const d=tx.image.data;d.fill(0);for(let i=0;i<N*N;i++){if(A[i]<0)continue;const v=Math.round(Math.max(0,Math.min(1,A[i]/FLOOR_H/em))*65280);d[i*4]=v>>8;d[i*4+1]=v&255;d[i*4+3]=255;}
+  tx.needsUpdate=true;TERR3.u.pad.value=tx;if(TERR3.u.p.value)TERR3.u.p.value.z=N;}
+/* 외벽 재질: 기단 벽을 그린다(맨 아래 정점을 땅까지 내리고, 기단 높이 아래는 창 구멍 없이 콘크리트색) */
+const v3Skirt=m=>!!(m&&V3.M&&(m===V3.M.wall||(V3.M.walls||[]).includes(m)));
 const TERR_SPRITE='vec4 mvPosition = modelViewMatrix * vec4( 0.0, 0.0, 0.0, 1.0 );';
 function v3TerrHook(sh,mat){const T=V3.T;if(!T)return;let vs=sh.vertexShader;
   const hasP=vs.includes('#include <project_vertex>'),hasS=vs.includes(TERR_SPRITE);if(!hasP&&!hasS)return;
   if(!TERR3.u.p.value)TERR3.u.p.value=new T.Vector4(0,1,0,0);
-  sh.uniforms.terrHM=TERR3.u.map;sh.uniforms.terrHP=TERR3.u.p;
-  if(hasP)vs=vs.replace('#include <project_vertex>','vec4 mvPosition=vec4(transformed,1.);\n#ifdef USE_BATCHING\nmvPosition=batchingMatrix*mvPosition;\n#endif\n#ifdef USE_INSTANCING\nmvPosition=instanceMatrix*mvPosition;\n#endif\nmvPosition=modelMatrix*mvPosition;mvPosition.y+=terrH(mvPosition.xz);mvPosition=viewMatrix*mvPosition;gl_Position=projectionMatrix*mvPosition;');
-  vs=vs.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\n#if defined( USE_ENVMAP ) || defined( DISTANCE ) || defined ( USE_SHADOWMAP ) || defined ( USE_TRANSMISSION ) || NUM_SPOT_LIGHT_COORDS > 0\nworldPosition.y+=terrH(worldPosition.xz);\n#endif');
-  if(hasS)vs=vs.replace(TERR_SPRITE,'vec4 tW=modelMatrix*vec4(0.,0.,0.,1.);tW.y+=terrH(tW.xz);vec4 mvPosition=viewMatrix*tW;');
+  if(!TERR3.u.pad.value){const d=new T.DataTexture(new Uint8Array(4),1,1);d.needsUpdate=true;TERR3.u.pad.value=d;}
+  sh.uniforms.terrHM=TERR3.u.map;sh.uniforms.terrHP=TERR3.u.p;sh.uniforms.terrPM=TERR3.u.pad;
+  const gnd=!!(mat&&mat.userData&&mat.userData.terrN),sk=v3Skirt(mat)?'1.':'0.';
+  const H=v=>gnd?`terrH(${v}.xz)`:`terrY(${v}.xz,${v}.y,${sk})`;   // 땅 판은 기단 없이, 나머지는 건물 칸이면 기단 높이
+  if(hasP)vs=vs.replace('#include <project_vertex>','vec4 mvPosition=vec4(transformed,1.);\n#ifdef USE_BATCHING\nmvPosition=batchingMatrix*mvPosition;\n#endif\n#ifdef USE_INSTANCING\nmvPosition=instanceMatrix*mvPosition;\n#endif\nmvPosition=modelMatrix*mvPosition;'+(sk==='1.'?'vTerrW=vec2(terrPad(mvPosition.xz),0.);':'')+'mvPosition.y+='+H('mvPosition')+';'+(sk==='1.'?'vTerrW.y=mvPosition.y;':'')+'mvPosition=viewMatrix*mvPosition;gl_Position=projectionMatrix*mvPosition;');
+  vs=vs.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\n#if defined( USE_ENVMAP ) || defined( DISTANCE ) || defined ( USE_SHADOWMAP ) || defined ( USE_TRANSMISSION ) || NUM_SPOT_LIGHT_COORDS > 0\nworldPosition.y+='+H('worldPosition')+';\n#endif');
+  if(hasS)vs=vs.replace(TERR_SPRITE,'vec4 tW=modelMatrix*vec4(0.,0.,0.,1.);tW.y+='+(gnd?'terrH(tW.xz)':'terrY(tW.xz,1.,0.)')+';vec4 mvPosition=viewMatrix*tW;');
+  if(sk==='1.'&&hasP){vs='varying vec2 vTerrW;\n'+vs;let fs=sh.fragmentShader;
+    const SK='\nif(vTerrW.x>=0.&&vTerrW.y<vTerrW.x+.055){diffuseColor.a=1.;diffuseColor.rgb=vec3(.46,.44,.41)*vec3(.9+.1*fract(vTerrW.y*37.));}\n';
+    fs='varying vec2 vTerrW;\n'+(fs.includes('#include <alphamap_fragment>')?fs.replace('#include <alphamap_fragment>','#include <alphamap_fragment>'+SK):fs.replace('#include <alphatest_fragment>',SK+'#include <alphatest_fragment>'));sh.fragmentShader=fs;}
   if(mat&&mat.userData&&mat.userData.terrN)vs=vs.replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\n{vec2 tp=(modelMatrix*vec4(position,1.)).xz;float hx=terrH(tp+vec2(.3,0.))-terrH(tp-vec2(.3,0.)),hz=terrH(tp+vec2(0.,.3))-terrH(tp-vec2(0.,.3));objectNormal=normalize(vec3(-hx/.6,1.,-hz/.6));}');
   sh.vertexShader=TERR_GLSL+vs;}
 function v3TerrInstall(){if(TERR3.on||!V3.T)return;TERR3.on=true;const P=V3.T.Material.prototype;const prev=P.onBeforeCompile;
@@ -27,7 +53,7 @@ function v3TerrUpd(){const T=V3.T;v3TerrInstall();if(!TERR3.u.p.value)TERR3.u.p.
   let tx=TERR3.tex;if(!tx||tx.image.width!==W){if(tx)tx.dispose();tx=new T.DataTexture(new Uint8Array(W*W*4),W,W);tx.magFilter=tx.minFilter=T.LinearFilter;tx.wrapS=tx.wrapT=T.ClampToEdgeWrapping;TERR3.tex=tx;}
   let em=EL_MAX;for(let i=0;i<W*W;i++)if(G.elv[i]>em)em=G.elv[i];TERR3.em=em;   // 눈금 범위: 보통 8층, 더 높은 지도(알프스)는 가장 높은 곳까지
   const d=tx.image.data;for(let i=0;i<W*W;i++){const v=Math.round(Math.max(0,Math.min(1,G.elv[i]/em))*65280);d[i*4]=v>>8;d[i*4+1]=v&255;d[i*4+3]=255;}tx.needsUpdate=true;
-  TERR3.u.map.value=tx;TERR3.u.p.value.set(em*FLOOR_H,W,0,0);}
+  TERR3.u.map.value=tx;TERR3.u.p.value.set(em*FLOOR_H,W,0,0);v3PadUpd();}
 
 /* ---------- 지면 그림: 강, 철길 ---------- */
 function v3TerrTex(g,P){const f=G.feat;if(!f)return;const R=mulberry((G.seed^0x41f)>>>0);
@@ -114,3 +140,6 @@ v3Ground=(o=>function(cx,cy){if(!G||!G.elv)return o(cx,cy);return v3TerrRay(v3Ra
 v3Pick=(o=>function(cx,cy,rad){const k=o(cx,cy,rad);if(!G||!G.elv||V3.pickId!=null)return k;const p=v3TerrRay(v3Ray(cx,cy));if(!p)return k;
   const r=Math.floor(p.z),c=Math.floor(p.x);if(!inb(r,c))return k;const t0=k!=null&&inb(kr(k),kc(k))?G.map[kr(k)][kc(k)]:null;
   if(t0&&t0.t==='bldg'&&G.map[r][c].t!=='bldg')return k;V3.pickPt=[p.x,p.z];return key(r,c);})(v3Pick);
+
+/* 건물이 무너져 칸이 바뀌면 기단도 다시 (v3BuildCity 뒤) */
+if(typeof v3BuildCity==='function'){const _bc=v3BuildCity;v3BuildCity=function(){const r=_bc.apply(this,arguments);try{v3PadUpd();}catch(e){}return r;};}

@@ -1,15 +1,13 @@
 /* ===================== 작은 지도: 영역·전선, 영역 막대 =====================
    05p-front의 영역을 작은 지도에 칠한다(관전 '모두 보기'면 실제, 아니면 보는 세력이 아는 영역).
-   - 세력 땅은 그 색으로 옅게, 교전 지역은 붉은 빗금, 서로 적인 땅이 맞닿은 곳은 밝은 전선(칸 경계를 따라).
+   - 서로 적인 땅(또는 교전 지역)이 맞닿은 곳에 밝은 전선(칸 경계를 따라)만 긋는다(땅 색칠·빗금은 2026-12 M0-1에서 뺌).
    - 작은 지도 아래 영역 막대: 세력별 영역 %와 교전 %. 누르면 영역·전선 표시를 켜고 끈다(J와 같음).
    - 16분 판정(06z8-front)에 영역 점수가 들어가므로 막대에 "+점수"도 함께 보인다(자유 전투만). */
 const MMF={c:null,ver:-1,bar:null};
 function mmFrCanvas(F){const P=3,W=N*P;let c=MMF.c;if(!c||c.width!==W){c=document.createElement('canvas');c.width=c.height=W;MMF.c=c;MMF.ver=-1;}
   const key=F.ver+'|'+frViewer()+'|'+W;if(MMF.ver===key)return c;MMF.ver=key;const g=c.getContext('2d');g.clearRect(0,0,W,W);
   const own=(r,q)=>r<0||q<0||r>=N||q>=N?-1:F.con[r*N+q]?-2:F.own[r*N+q];
-  for(let r=0;r<N;r++)for(let q=0;q<N;q++){const a=own(r,q);if(a>=0){g.fillStyle=mapCol(a);g.globalAlpha=.3;g.fillRect(q*P,r*P,P,P);}
-    else if(a===-2){g.globalAlpha=.55;g.fillStyle='#d8432f';g.fillRect(q*P,r*P,P,P);g.globalAlpha=.9;g.fillStyle='#1a0d0b';if((r+q)%2===0)g.fillRect(q*P,r*P+1,P,1);}}
-  g.globalAlpha=1;
+  // 2026-12 (M0-1): 땅 색칠·교전 빗금은 빼고 전선만 긋는다
   // 전선: 서로 적인 두 땅(또는 교전 지역)이 맞닿은 칸 경계
   const seg=[];for(let r=0;r<N;r++)for(let q=0;q<N;q++){const a=own(r,q);if(a===-1)continue;
     for(const [dr,dq] of [[0,1],[1,0]]){const b=own(r+dr,q+dq);if(b===-1||a===b)continue;if(a>=0&&b>=0&&!frFoe(a,b))continue;if(a===-2&&b===-2)continue;
