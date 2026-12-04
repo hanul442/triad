@@ -152,8 +152,8 @@ function sitInit(){G.sit={r:new Map(),gone:new Map(),loss:[],own:[],seq:0,nx:0,f
 {const _ng=newGame;newGame=function(cfg){const g=_ng(cfg);try{sitInit();}catch(e){}return g;};}
 {const _k=kill;kill=function(u,by){const live=G.units.includes(u);_k(u,by);
   try{if(live&&G.sit&&sitOn()&&u.nat===G.viewer&&UT[u.type].cls!=='air')G.sit.loss.push({t:G.time||0,x:u.x,z:u.z});}catch(e){}};}
-{const _t=rtTick;rtTick=function(dt){_t(dt);if(!G)return;if(!G.sit)sitInit();if(!sitOn())return;const t=G.time||0;if(t<G.sit.nx)return;G.sit.nx=t+SIT.dt;
-  try{sitScan();sitDraw();}catch(e){if(G.errs)G.errs.push('sitrep: '+e.message);}};}
+regHook('rtTick',8160,'sitrep',function(dt){if(!G)return;if(!G.sit)sitInit();if(!sitOn())return;const t=G.time||0;if(t<G.sit.nx)return;G.sit.nx=t+SIT.dt;
+  try{sitScan();sitDraw();}catch(e){if(G.errs)G.errs.push('sitrep: '+e.message);}});
 /* 작은 지도에 보고 자리 */
 {const _mo=typeof mmOverlay==='function'?mmOverlay:null;mmOverlay=function(g){if(_mo)_mo(g);if(!sitOn()||!G.sit||typeof mmTo!=='function')return;
   const pulse=.5+.5*Math.sin(Date.now()/220);

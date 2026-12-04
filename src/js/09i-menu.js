@@ -28,8 +28,8 @@ function pmQuit(){const keep=G&&!G.over&&!G.boot&&G.scn!=='tut'&&!pmSpec();if(ke
   showSetup();newGame({slots:['ai','ai','none','none'],size:'m',fog:false,speed:0});G.boot=true;clearSel();UI.sheet=false;UI.pane=null;render();rtStart();
   if(keep)toast('저장했습니다 · 시작 화면의 [이어하기]로 돌아올 수 있습니다');}
 /* 자유 전투 설정 기억(다시 시작용): 사람이 끼는 판만 */
-if(typeof newGame==='function'){const _ng=newGame;newGame=function(cfg){const r=_ng.apply(this,arguments);
-  try{if(cfg&&!cfg.scn&&(cfg.slots||[]).includes('human')&&G){PM.cfg=Object.assign({},cfg,{seed:G.seed});PM.cfgG=G;}}catch(e){}return r;};}
+regHook('newGame',9090,'menu-cfg',function(cfg){
+  try{if(cfg&&!cfg.scn&&(cfg.slots||[]).includes('human')&&G){PM.cfg=Object.assign({},cfg,{seed:G.seed});PM.cfgG=G;}}catch(e){}});
 
 /* ---------- 열고 닫기 ---------- */
 function pmCan(){return typeof document!=='undefined'&&!!G&&!!$('#setup')&&$('#setup').hidden&&!(typeof PR!=='undefined'&&PR.on);}

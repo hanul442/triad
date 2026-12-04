@@ -201,6 +201,7 @@ npm run balance -- 20 2   # AI 20판(2세력) 승률·병종별 격파 통계
 | `src/head.html`, `src/style.css`, `src/body.html` | 페이지 머리, 스타일, 화면 뼈대 |
 | `src/js/01-data.js` | 지형·병종·화력 지원 데이터 |
 | `src/js/02-helpers.js`, `02b-audio.js` | 공용 함수, 효과음 |
+| `src/js/02c-hooks.js`, `98z-hooks.js` | 훅 레지스트리(엔진 함수에 일 붙이기)와 그 층을 얹는 곳 |
 | `src/js/03-mapgen.js` | 회전 대칭 도시 생성 |
 | `src/js/04-rules.js` | 이동·시야선·전투·건물 파괴·증원·화력 지원 |
 | `src/js/05-flow.js` | 새 게임·승패·저장 |
@@ -213,5 +214,17 @@ npm run balance -- 20 2   # AI 20판(2세력) 승률·병종별 격파 통계
 | `src/js/07c-camp.js` | 캠페인 3D 소품: 다리·강물, 피란민, 폭약 |
 | `test/` | node:test 테스트와 하네스 |
 | `tools/balance.mjs` | 밸런스 측정 |
+
+### 엔진 함수에 일 붙이기: 훅 레지스트리 (`02c-hooks.js`)
+
+`rtTick`·`aiThink`·`newGame` 같은 엔진 함수를 `const _t=rtTick;rtTick=function(dt){_t(dt);...}` 식으로 새로 감싸지 마세요. 대신 등록합니다.
+
+```js
+regHook('rtTick', 9100, 'my-tick', dt => { /* 매 틱 본체 뒤에 */ });
+regHook('newGame', 9100, 'my-reset', cfg => { /* 새 판 전에 */ }, 'pre');
+regWrap('aiThink', 9100, 'my-hide', (next, n) => { /* 앞 */ try { return next(n); } finally { /* 뒤 */ } });
+```
+
+order가 작을수록 본체에 가깝습니다(파일 번호×100을 쓰면 예전 감싸기 순서와 같습니다). 등록한 훅은 `98z-hooks.js`가 맨 마지막에 얹으므로, 남아 있는 예전 감싸기 전부보다 바깥에서 돕니다. 예전 감싸기를 훅으로 옮길 때는 파일 번호가 큰 것부터 옮기고 `node tools/simhash.mjs m 180 3 4` 해시가 전후로 같은지 확인하세요. 빌드는 모든 모듈이 고친 뒤의 최종 부대 표를 `dist/units-snapshot.json`에 쓰고 모양(이름·갈래·사거리·값·이동·시야·공격)을 검사합니다.
 
 push하면 GitHub Actions가 테스트를 돌리고, `index.html`이 `src/`와 어긋나 있으면 실패합니다. 진행 상황은 브라우저에 자동 저장됩니다.

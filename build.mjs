@@ -89,8 +89,40 @@ ${js}
   return { page, artifact, js };
 }
 
+// 부대 표(UT) 스냅숏: 모든 모듈이 UT를 고치고 덧붙인 '최종' 값을 dist/units-snapshot.json에 쓰고 모양을 검사한다.
+// 모듈들이 UT를 여기저기서 바꾸므로(05c-modern, 05j-real, 09f-rok 등) 실제로 게임이 쓰는 값은 이 파일을 봐야 안다.
+export function checkUnits(UT, TYPES) {
+  const bad = [];
+  for (const [k, t] of Object.entries(UT)) {
+    const why = [];
+    if (typeof t.n !== 'string' || !t.n) why.push('이름(n)');
+    if (!['inf', 'veh', 'air'].includes(t.cls)) why.push('갈래(cls)');
+    if (!Array.isArray(t.rng) || t.rng.length !== 2 || !t.rng.every(Number.isFinite) || t.rng[0] > t.rng[1]) why.push('사거리(rng)');
+    if (!Number.isFinite(t.cost) || t.cost < 0) why.push('값(cost)');
+    if (!Number.isFinite(t.mv) || t.mv < 0) why.push('이동(mv)');
+    if (!(t.vis > 0)) why.push('시야(vis)');
+    if (!t.atk || typeof t.atk !== 'object' || !Object.values(t.atk).every(Number.isFinite)) why.push('공격(atk)');   // 맨손(관측 드론)은 {}
+    if (why.length) bad.push(`${k}: ${why.join(', ')}`);
+  }
+  for (const k of TYPES || []) if (!UT[k]) bad.push(`${k}: TYPES에 있는데 UT에 없음`);
+  return bad;
+}
+export async function unitsSnapshot(js) {
+  const vm = await import('node:vm');
+  const ctx = { console: { log() {}, warn() {}, error() {}, info() {} }, setTimeout, clearTimeout, Math, Date, JSON };
+  vm.createContext(ctx);
+  vm.runInContext(js + '\n;globalThis.__UT={UT,TYPES};', ctx, { filename: 'triad-bundle.js' });
+  const { UT, TYPES } = ctx.__UT;
+  const snap = JSON.parse(JSON.stringify(UT));
+  writeFileSync(join(root, 'dist', 'units-snapshot.json'), JSON.stringify(snap, null, 1));
+  return { snap, bad: checkUnits(UT, TYPES) };
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { page, js } = build();
   new Function(js); // 문법 검사
+  const { snap, bad } = await unitsSnapshot(js);
+  if (bad.length) { console.error('부대 표(UT) 오류:\n  ' + bad.join('\n  ')); process.exit(1); }
+  console.log(`부대 표 ${Object.keys(snap).length}종 → dist/units-snapshot.json`);
   console.log(`index.html ${(page.length / 1024).toFixed(0)}KB, JS 파일 ${jsFiles.length}개`);
 }

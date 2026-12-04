@@ -57,5 +57,5 @@ function startExits(){if(!G||!G.map||!G.props||!G.props.length||typeof navGrid!=
   // 치운 뒤 차량을 넓은 자리로 다시 옮긴다(05b2 vRoomyFix)
   if(n&&typeof vRoomyFix==='function')for(const u of G.units)vRoomyFix(u);
   return n;}
-{const _ng=newGame;newGame=function(cfg){const r=_ng.apply(this,arguments);try{if(!(cfg&&cfg.scn))startExits();}catch(e){(G.errs||[]).push('startExits '+e.message);}return r;};}
+regHook('newGame',10060,'start-exits',function(cfg){try{if(!(cfg&&cfg.scn))startExits();}catch(e){(G.errs||[]).push('startExits '+e.message);}});
 if(typeof campStart==='function'){const _cs=campStart;campStart=function(id){const r=_cs.apply(this,arguments);try{if(r!==null&&G&&G.scn)startExits();}catch(e){(G.errs||[]).push('startExits '+e.message);}return r;};}

@@ -142,7 +142,7 @@ function fleetTick(dt){if(!G||!G.units)return;const now=G.time||0;
     const v=fleetCarrier(u,FLEET.near);if(!v||fleetFoe(v.nat,v.x,v.z,9))continue;
     if(v.ferry&&v.ferry.dest&&Math.hypot(v.ferry.dest[0]-end[0],v.ferry.dest[1]-end[1])>3)continue;
     fleetBoard(u,v,end);}}
-{const _rt=rtTick;rtTick=function(dt){const r=_rt.apply(this,arguments);if(G&&!G.over)try{fleetTick(dt);cevTick(dt);bmpTick(dt);mortvTick(dt);}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}return r;};}
+regHook('rtTick',9050,'fleet',function(dt){if(G&&!G.over)try{fleetTick(dt);cevTick(dt);bmpTick(dt);mortvTick(dt);}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}});
 // 맞으면 기억해 둔다(탄 분대가 내린다)
 {const _h=harm;harm=function(u,amt,by,o){if(u&&CARRY[u.type]&&amt>0&&u.pax&&u.pax.length)u._hitT=G.time||0;return _h.apply(this,arguments);};}
 // 장갑차가 부서지면 탄 분대가 다치며 뛰어내린다
@@ -154,9 +154,9 @@ function fleetTick(dt){if(!G||!G.units)return;const now=G.time||0;
 {const _b=buy;buy=function(n,type,r,c){const v=_b.apply(this,arguments);const C=v&&CARRY[type];
   if(C&&C.with&&UT[C.with]){const u=mkUnit(n,C.with,r,c);u.done=true;G.units=G.units.filter(o=>o!==u);v.pax=[u];u.x=v.x;u.z=v.z;}return v;};}
 // 타러 가거나 태워 가는 부대는 다른 AI 판단이 데려가지 않는다. 사람이 다른 명령을 주면 탑승을 그만둔다
-{const _ai=aiThink;aiThink=function(n){const hid=[];
+regWrap('aiThink',9050,'fleet-hide',function(next,n){const hid=[];
   for(const u of G.units)if(u.nat===n&&!u.job&&(u.board||(u.ferry&&(u.ferry.go||u.ferry.ids.length))||u._cevJ)){u.job=FLEET.hide;hid.push(u);}
-  try{return _ai.apply(this,arguments);}finally{for(const u of hid)if(u.job===FLEET.hide)u.job=null;}};}
+  try{return next(n);}finally{for(const u of hid)if(u.job===FLEET.hide)u.job=null;}});
 {const man=f=>function(u){if(u){if(u.board)fleetCancel(u);if(u.ferry){u.ferry.ids.forEach(id=>{const o=uById(id);if(o)fleetCancel(o);});u.ferry=null;}u._cevJ=null;}return f.apply(this,arguments);};
  orderMoveTo=man(orderMoveTo);orderStop=man(orderStop);orderAttack=man(orderAttack);}
 /* 사람: [탑승]·[하차] */
