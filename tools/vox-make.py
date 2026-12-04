@@ -32,6 +32,14 @@ def pick(inv, sp, th):
     ks += [w for w in W]
     return sorted(set(ks)), {k: P.get(k, {}).get('p', '') for k in ks}
 
+# 나라 말 무전(07z-vox5): --lang en 이면 목소리 en-h(본부·포대), en-a·en-b(분대들), 침착한 말투만(급함은 게임이 빠르기·찌그러짐으로)
+def lang_voices(L):
+    return {
+        f'{L}-h': {'style': 'M5', 'sets': {'c': ('hc', 5, 1.08)}},
+        f'{L}-a': {'style': 'M1', 'sets': {'c': ('uc', 8, 1.12)}},
+        f'{L}-b': {'style': 'M4', 'sets': {'c': ('uc', 8, 1.12)}},
+    }
+
 def text_for(k, p, style):
     if p == '?':
         return k + '?'
@@ -42,19 +50,19 @@ def text_for(k, p, style):
 _tts = None
 def _job(args):
     global _tts
-    voice, style, speed, items = args
+    voice_style, style, speed, items, lang = args
     from supertonic import TTS
     import numpy as np, soundfile as sf
     if _tts is None:
         _tts = TTS(model='supertonic-3', intra_op_num_threads=1, inter_op_num_threads=1)
-    st = _tts.get_voice_style(VOICES[voice]['style'])
+    st = _tts.get_voice_style(voice_style)
     done = 0
     with tempfile.TemporaryDirectory() as td:
         for i, txt, out in items:
             # 아주 짧은 말은 가끔 무음이 나온다: 소리가 날 때까지 몇 번 다시(조금씩 다르게)
             w = None
             for tr in range(6):
-                x, _ = _tts.synthesize(txt, st, lang='ko', total_steps=6 + tr % 3 * 2, speed=speed * (1 - .05 * tr), silence_duration=0.05)
+                x, _ = _tts.synthesize(txt, st, lang=lang, total_steps=6 + tr % 3 * 2, speed=speed * (1 - .05 * tr), silence_duration=0.05)
                 x = np.asarray(x).reshape(-1)
                 if float(np.abs(x).max()) > 0.08:
                     w = x; break
@@ -77,6 +85,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('inv')
     ap.add_argument('--only', default='')
+    ap.add_argument('--lang', default='ko')
     ap.add_argument('--jobs', type=int, default=max(1, (os.cpu_count() or 2)))
     a = ap.parse_args()
     inv = json.load(open(a.inv, encoding='utf-8'))
@@ -84,9 +93,10 @@ def main():
     old = json.load(open(ip, encoding='utf-8')) if os.path.exists(ip) else {'keys': []}
     keys = list(old.get('keys', []))
     kid = {k: i for i, k in enumerate(keys)}
-    idx = {'v': 1, 'rate': 16000, 'keys': keys, 'voices': {}}
+    idx = {'v': 1, 'rate': 16000, 'keys': keys, 'voices': dict(old.get('voices', {}))}
     jobs = []
-    for v, V in VOICES.items():
+    VS = VOICES if a.lang == 'ko' else lang_voices(a.lang)
+    for v, V in VS.items():
         idx['voices'][v] = {}
         for style, (sp, th, speed) in V['sets'].items():
             ks, ps = pick(inv, sp, th)
@@ -106,13 +116,15 @@ def main():
             for j in range(n):
                 part = todo[j::n]
                 if part:
-                    jobs.append((v, style, speed, part))
+                    jobs.append((V['style'], style, speed, part, a.lang))
             print(f'{v}:{style} 조각 {len(ids)}개, 새로 만들 것 {len(todo)}개', file=sys.stderr)
     with ProcessPoolExecutor(max_workers=a.jobs) as ex:
         for n in ex.map(_job, jobs):
             print(f'  +{n}', file=sys.stderr)
     # 실제로 파일이 있는 조각만 목록에 남긴다
     for v, S in idx['voices'].items():
+        if v not in VS:
+            continue
         for style in S:
             S[style] = [i for i in S[style] if os.path.exists(os.path.join(OUT, v, style, f'{i}.mp3'))]
     os.makedirs(OUT, exist_ok=True)
