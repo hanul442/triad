@@ -16,6 +16,7 @@ const hitP = (T, a, d) => { T.G._cvc = null; return g(T, 'hitP')(a, d).p; };
 
 test('엄폐는 병사마다: 방호벽 뒤에 늘어선 분대는 맨땅의 분대보다 덜 맞는다', () => {
   const T = loadGame(); const G = setup(T); seedRandom(T, 1);
+  G.nats[0].auto = false; G.nats[1].auto = false;   // 부관(AI)이 두 분대를 움직이지 않게: 쏘는 자리를 고정해 엄폐만 비교한다
   const a = unit(T, 1, 'rifle', 14.5, 10.5);
   const d = unit(T, 0, 'rifle', 10.5, 10.5); run(T, 1, u => u === a || u === d);
   for (const m of d._men) { m.pr = 0; m.lay = 0; }
@@ -26,7 +27,8 @@ test('엄폐는 병사마다: 방호벽 뒤에 늘어선 분대는 맨땅의 분
   assert.ok(cov < open * .75, `방호벽 뒤 ${cov.toFixed(3)} < 맨땅 ${open.toFixed(3)}`);
   // 반대쪽(뒤)에서 쏘면 방호벽이 소용없다
   const b = unit(T, 1, 'rifle', 6.5, 10.5); const back = hitP(T, b, d);
-  assert.ok(back > cov * 1.2, `뒤에서 ${back.toFixed(3)}`);
+  const cv = G.covers; G.covers = []; const backOpen = hitP(T, b, d); G.covers = cv;   // 같은 사수가 방호벽 없을 때
+  assert.ok(back / backOpen > cov / open * 1.1, `앞쪽 방호벽만 효과 (뒤 ${(back / backOpen).toFixed(2)} 앞 ${(cov / open).toFixed(2)})`);
 });
 
 test('엎드린 병사는 덜 맞는다(총탄)', () => {
