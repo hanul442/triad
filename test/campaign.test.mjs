@@ -48,6 +48,7 @@ test('대사관 철수: 승차 지점에 멈춘 차에 사람이 타고, 집결�
 test('대사관 철수: 대사관을 20초 넘게 빼앗기면 실패, 20명을 다 데려오면 성공', () => {
   const T = loadGame(); let G = start(T, 'evac'); quiet(G);
   const e = G.objs[0]; G.map[e.r][e.c].owner = 1;
+  { const f = e.fp || { r0: e.r, r1: e.r, c0: e.c, c1: e.c }; G.units = G.units.filter(u => u.nat === 1 || u.x < f.c0 - 3 || u.x > f.c1 + 4 || u.z < f.r0 - 3 || u.z > f.r1 + 4); }   // 구역에 남은 경비가 되찾지 않게
   T.rtRun(21); assert.ok(G.over && G.over.win === 1 && G.over.why.includes('대사관'), JSON.stringify(G.over));
   G = start(T, 'evac'); quiet(G);
   G.camp.st.wait = 0; G.camp.st.saved = 20; T.rtRun(0.2);
