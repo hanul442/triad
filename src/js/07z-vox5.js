@@ -4,7 +4,7 @@
    - 세력의 국적(05c3 NATION, 시작 화면에서 고름): 국군·기본 장비는 한국어(07z-vox2 문장표 그대로).
      미군 영어, 러시아군 러시아어, 중국군 중국어, 자위대 일본어, 독일군 독일어, 프랑스군 프랑스어, 스페인군 스페인어, 이탈리아군 이탈리아어.
    - 나라마다 실제 무전 절차어를 쓴다(공개 교범·교육 자료 기준):
-     · 미군(ACP 125, FM 6-02.53): "X, this is Y … Over / Out", Roger·Wilco·Say again·SPOTREP(SALUTE)·9-line MEDEVAC·
+     · 미군(ACP 125, ATP 6-02.53 전술 무전 운용(FM 6-02.53 대체)): "X, this is Y … Over / Out", Roger·Wilco·Say again·SPOTREP(SALUTE)·9-line MEDEVAC·
        사격 요청(Fire mission … Fire for effect · Danger close · Shot · Splash · End of mission)·SITREP·ACE 보고, 숫자 9는 "niner".
      · 러시아군: "X, я Y, приём" / "Понял" / "Выполняю" / "Конец связи", 부상자 "трёхсотый", 전사자 "двухсотый", 헬기 "вертушка", 드론 "птичка".
      · 중국군(인민해방군): "X，我是Y，完毕" / "收到" / "明白" / "请重复", 숫자 무전식 읽기 1=幺 2=两 7=拐 0=洞.

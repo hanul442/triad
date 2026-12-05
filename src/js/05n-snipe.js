@@ -1,5 +1,6 @@
 /* ===================== SNIPE: 저격수와 대저격 =====================
-   근거(공개 자료): FM 3-21.71 6장(분대·소대는 저격에 매우 약하다, 대저격 훈련, 저격수는 후송도 막는다),
+   근거(공개 자료): ATP 3-06.11(2024.07)·ATP 3-21.8(2024.01) 시가지 대저격(분대·소대는 저격에 매우 약하다, 대저격 훈련,
+   저격수는 후송도 막는다; 예전 FM 3-21.71 2002 6장),
    MWI 모술 사례 연구(IS 저격수가 건물 위층에서 진격을 늦춤, 저격수 건물에 대한 공습).
    - 저격수의 한 발은 분대에서 한 사람을 고른다: 분대장(0번)을 먼저 노리고, 움직이거나 드러난 사람을 노린다.
      방탄판이 잘 막지 못하고 치명상이 많다. 맞은 분대는 크게 제압되고 사기가 떨어진다(누가 쐈는지 못 보면 더).
@@ -42,7 +43,7 @@ function snpAI(n){const t=G.time||0;
       if(!canHitTile(u,r,c))continue;const d=Math.hypot(u.x-m.x,u.z-m.z);if(d<bd){bd=d;best=u;}}
     if(best){orderBldg(best,r,c);m.used=1;}}
   for(const u of G.units){if(u.nat!==n||u.type!=='sniper'||u.job)continue;
-    // 접촉 이탈(TC 3-22.10): 적 보병이 4칸 안에 오면 연막을 치고 반대쪽으로 빠진다. 저격반은 근접전을 하지 않는다
+    // 접촉 이탈(TC 3-22.10 저격수): 적 보병이 4칸 안에 오면 연막을 치고 반대쪽으로 빠진다. 저격반은 근접전을 하지 않는다
     const ne=snpClose(u,n);if(ne){snpBreak(u,ne,n,t);continue;}
     if((u._snpN||0)<SNP.relocN||!(u._snpRev&&u._snpRev.t>t-4))continue;
     let best=null,bs=-1e9;for(let r=u.r-3;r<=u.r+3;r++)for(let c=u.c-3;c<=u.c+3;c++){if(!inb(r,c)||(r===u.r&&c===u.c))continue;const X=G.map[r][c];if(X.t!=='bldg'||X.f<2)continue;

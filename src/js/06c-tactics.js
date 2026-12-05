@@ -186,7 +186,7 @@ function tacStall(u){const t=G.time||0;if(tacIdle(u)||u.climb){u._tst=null;retur
 {const _ai=aiThink;aiThink=function(n){let hid=[];try{tacThink(n);hid=G.units.filter(u=>u.nat===n&&u.tk&&tacUnit(u)&&u.pl&&!u.job);for(const u of hid)u.job=TAC_HIDE;}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}
   try{_ai(n);}finally{for(const u of hid)if(u.job===TAC_HIDE)u.job=null;}};}
 /* 사격 군기: 움직이는 중에는 함부로 쏘지 않고 멈춰서 쏜다. 엄호는 멈춰 있는 쪽이 한다.
-   다만 접촉하면(교범의 '접촉 시 행동') 바로 응사한다: 방금 총에 맞았거나 눌렸고, 보이는 적이 사거리 안에 있을 때,
+   다만 접촉하면(ATP 3-21.8 2024 BD1 '직사 접적 대응') 바로 응사한다: 방금 총에 맞았거나 눌렸고, 보이는 적이 사거리 안에 있을 때,
    또는 보이는 적이 4칸(약 50m) 안에 있을 때. 돌격조는 쏘며 나아간다(사격과 기동). */
 function tacHot(u){const t=G.time||0;const hot=(u.supp||0)>0||t-(u._hitT??-99)<3;const R=hot?(UT[u.type].rng[1]||4):u.tk&&u.tk.role==='assault'?6:4;
   return G.units.some(e=>e.nat!==u.nat&&!UT[e.type].fly&&Math.hypot(e.x-u.x,e.z-u.z)<R&&(!G.fog||seen(e,u.nat)));}
