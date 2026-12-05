@@ -204,6 +204,7 @@ npm run balance -- 20 2   # AI 20판(2세력) 승률·병종별 격파 통계
 | `src/js/02c-hooks.js`, `98z-hooks.js` | 훅 레지스트리(엔진 함수에 일 붙이기)와 그 층을 얹는 곳 |
 | `src/js/02c-order.js` | 통합 명령(Order)·교전 규칙(ROE)·부대 SOP |
 | `src/js/06z9-lanes.js` | 5대 동선: 비전투 차량 전방 금지, 탄약 보급점(LRP) 교대 수령, 구급차 대기 자리 (`node tools/lanes.mjs`로 실측) |
+| `src/js/06c7-contact.js` | 접촉 대응 판단: 소대가 사격을 받으면 측면 공격·근거리 매복 돌파·고착+지원 요청(포병·옆 소대)·접촉 단절 중 고름, 총소리로 적 위치, 혼자 다니는 분대 합류 (`node tools/contact.mjs`로 실측) |
 | `src/js/06za-cuas.js`, `07zu-cuas.js` | 드론 상시 관측·대드론: 공중 감시병, 드론 노출 시 자리 옮김, 위장망, 드론 대응 훈련, 대드론 사격, 광섬유 FPV, 분대 드론 |
 | `src/js/03-mapgen.js` | 회전 대칭 도시 생성 |
 | `src/js/04-rules.js` | 이동·시야선·전투·건물 파괴·증원·화력 지원 |
