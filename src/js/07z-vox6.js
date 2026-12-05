@@ -182,7 +182,7 @@ function v6Plan(n,full){const op=v6Op(n);const S=op.seq;const own=!isAI(n);
   op.own=own;}
 /* 이 교신을 지금 말할 수 있으면 줄에 넣는다 */
 function v6Say(k,o){const it=voxEv(k,o);if(it){it.ttl=Math.max(it.ttl,15000);it.p=Math.max(it.p,1);}return it;}
-function v6Step(){const t=G.time||0;if(t<VOX6.opT)return;
+function v6Step(){const t=G.time||0;if(VOX6.g!==G){VOX6.g=G;VOX6.hist={};VOX6.last={};}if(t<VOX6.opT)return;
   if(!G._v6go){G._v6go=1;const m=v6Main();for(const n of G.order||[]){if(!G.nats[n]||G.nats[n].alive===false||!voxHears(n))continue;if(typeof voxLang==='function'&&voxLang(n)!=='ko')continue;v6Plan(n,n===m);}}
   if(VOX.busy||VOX.q.length)return;
   for(const n of G.order||[]){const op=G._v6&&G._v6[n];if(!op||!op.seq.length)continue;if(t>VOX6.opMax){op.seq.length=0;continue;}
@@ -227,5 +227,3 @@ if(typeof regHook==='function'){
 /* 탄약이 다시 찼을 때: 재보급 완료 보고 */
 {const _sc=voxScan;voxScan=function(){_sc();try{if(typeof amOf!=='function'||typeof amMax!=='function')return;
   for(const u of G.units){if(!u._vAm||!voxHears(u.nat))continue;const M=amMax(u);if(!M)continue;if(amOf(u)/M>.6&&(!isAI(u.nat)||voxNear(u))&&voxGap('resup'+u.nat,20))voxEv('resup',{u});}}catch(e){}};}
-/* 새 판: 순서 초기화 */
-if(typeof regHook==='function')regHook('newGame',7260,'vox6',()=>{try{VOX6.hist={};}catch(e){}});
