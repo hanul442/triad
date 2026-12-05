@@ -34,7 +34,9 @@ function mmDraw(){if(!MM.ctx||!G||!G.map)return;const el=MM.el;const hide=!MM.on
   g.restore();
   // 거점
   for(const o of G.objs){const x=G.map[o.r][o.c];const [px,py]=mmTo(o.c+.5,o.r+.5);g.fillStyle=x.owner!=null?mapCol(x.owner):'#c9c4b6';g.strokeStyle='#0b0f14';g.lineWidth=1.5;
-    g.beginPath();g.moveTo(px,py-5);g.lineTo(px+5,py);g.lineTo(px,py+5);g.lineTo(px-5,py);g.closePath();g.fill();g.stroke();}
+    g.beginPath();g.moveTo(px,py-5);g.lineTo(px+5,py);g.lineTo(px,py+5);g.lineTo(px-5,py);g.closePath();g.fill();g.stroke();
+    // 목표 부호 첫 글자(OBJ ALPHA → A)
+    if(typeof objCode==='function'){const cd=objCode(o);if(cd){g.font='bold 8px monospace';g.textAlign='left';g.textBaseline='middle';g.lineWidth=2.5;g.strokeStyle='rgba(6,9,12,.9)';g.strokeText(cd[0],px+6,py);g.fillStyle='#ece8da';g.fillText(cd[0],px+6,py);}}}
   // 기억하는 적(지금은 안 보임): 속 빈 점
   if(fog&&typeof memOf==='function'){const M=memOf(vn);for(const id in M){const p=M[id];if(t-p.t>20)continue;const e=G.units.find(o=>String(o.id)===id);if(!e||seen(e,vn))continue;
       const [px,py]=mmTo(p.x,p.z);g.strokeStyle=mapCol(e.nat);g.globalAlpha=Math.max(.25,1-(t-p.t)/20);g.lineWidth=1.2;g.beginPath();g.arc(px,py,2.6,0,6.283);g.stroke();g.globalAlpha=1;}}
