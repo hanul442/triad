@@ -161,6 +161,7 @@ function crPlatoon(next,p,K0,objs){const t=crNow();
     if(p._bk&&!p._bk.smk)crSmoke(p,M,K);for(const u of M)if(u.tk&&u.tk.role==='ret'&&u.tk.at===t)crRetLeg(u,K,objs);return;}
   if(cr.k==='near'&&p.st!=='assault'){p.st='assault';p.stT=t;p.asT=t;tacN('assault');for(const u of M)if(u.tk)u.tk.at=-99;}
   if(cr.k==='fix'){crCallFire(p,A);if(t-cr.t>3)crSendHelp(p,A);
+    if(p.mode==='defend'||p.mode==='support')return next(p,K0,objs);   // 방어 소대는 이미 전원 제자리 사격(진지 둘레를 벗어나지 않음)
     const m0=p.mode;p.mode='support';try{return next(p,K0,objs);}finally{p.mode=m0;if(p.st==='assault'){p.st='contact';}}}
   if(p.mode==='defend'&&A.ratio<1.2){crCallFire(p,A);if(A.ratio<.9)crSendHelp(p,A);}
   return next(p,K0,objs);}
