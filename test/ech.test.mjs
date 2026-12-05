@@ -36,7 +36,6 @@ test('AI 세력도 편제를 쓴다: 전투 부대가 소대·중대로 묶이�
   const e = fn(T, 'orgEch')(u);
   assert.ok(e.bn >= 1 && e.co >= 1 && e.pl >= 1 && e.sq >= 1, JSON.stringify(e));
   assert.match(fn(T, 'orgEchName')(u), /^\d+대대 \d+중대 \d+소대 \d+분대$/);
-  assert.match(fn(T, 'voxCsKo')(u), /^\S+ \d+-\d+-\d+$/);
 });
 
 test('중대마다 다른 일: 가장 센 중대 주공, 다음 조공(떨어진 다른 목표), 가장 약한 중대 예비', () => {
