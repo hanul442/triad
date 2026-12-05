@@ -14,7 +14,8 @@ const ORG={pl:4,co:3,coMax:4,tick:1};
 /* 중대에 이 갈래 소대가 하나 더 들어갈 자리: 보병·기계화 소대 셋 + 전차소대 하나(모두 넷까지) */
 function orgCoRoom(n,c,tank){const P=orgCoPqs(n,c);if(P.length>=ORG.coMax)return false;if(tank)return true;return P.filter(p=>orgPqKind(n,p)!=='tank').length<ORG.co&&(P.length<ORG.co||P.some(p=>orgPqKind(n,p)==='tank'));}
 const orgHQ=u=>!!SELF_RUN[u.type]||!!(UT[u.type]&&UT[u.type].fly);
-const orgOn=n=>!!(G&&G.org&&G.org[n]&&G.nats[n]&&!isAI(n));
+/* 사람·부관 세력도, AI 세력도 편제를 쓴다(2026-12-05 4계층 지휘: 대대→중대→소대→분대, 06i7-ech) */
+const orgOn=n=>!!(G&&G.org&&G.org[n]&&G.nats[n]);
 function orgOf(n){G.org=G.org||{};return G.org[n]||(G.org[n]={co:[],pq:[]});}
 const orgCo=(n,id)=>id==null?null:orgOf(n).co.find(c=>c.id===id)||null;
 const orgPq=(n,id)=>id==null?null:orgOf(n).pq.find(p=>p.id===id)||null;
@@ -92,7 +93,7 @@ function orgPlace(n,u){const O=orgOf(n),N2=G.nats[n];const c0=orgCo(n,N2.reinfCo
   if(!c)c=orgNewCo(n);const pq=orgNewPq(n,c);u.pq=pq.id;for(const x of u.pax||[])x.pq=pq.id;return pq;}
 /* 새로 배속된 부대는 알아서 소대로 간다: 직접 지휘면 소대(중대) 임무를 같이 받고, 임무가 없으면 소대가 있는 곳으로 합류.
    부관 지휘면 부관이 소대 목표로 움직인다. 기지에서 산 증원만(헬기 투입·시나리오로 놓인 부대는 그 자리에 둔다). */
-function orgJoin(n,u,p){if(!u||!p||!G.units.includes(u)||autoOn(n)||UT[u.type].fly)return;const I=orgIntent(n,p.id);
+function orgJoin(n,u,p){if(!u||!p||!G.units.includes(u)||autoOn(n)||isAI(n)||UT[u.type].fly)return;const I=orgIntent(n,p.id);
   if(I){radioSend(n,[u],'mis',[I.k==='def'?'defend':'attack',I.x,I.z,'full']);return;}
   const c=orgCtr(orgPqUnits(n,p).filter(x=>x!==u&&!x.pax?.includes(u)));if(!c)return;if(Math.hypot(c[0]-u.x,c[1]-u.z)<5)return;
   radioSend(n,[u],'move',[c[0],c[1]]);}
@@ -143,19 +144,30 @@ function orgRegroup(n,us,kind){us=us.filter(u=>u&&u.nat===n&&!orgHQ(u)&&G.units.
   if(!c)c=orgNewCo(n);const made=[];
   for(let i=0;i<us.length;i+=ORG.pl){const p=orgNewPq(n,c);p.man=true;made.push(p);for(const u of us.slice(i,i+ORG.pl))u.pq=p.id;}
   orgClean(n);return {c,made};}
+/* 제대 번호(호출부호·UI·무전): 대대는 중대 넷씩(1~4중대 = 1대대), 소대는 중대 안 번호, 분대(차량)는 소대 안 순번(id 순).
+   {bn,co,pl,sq,cs:'2-1',kind:'분대'|'호차'|'조'}. 편성 밖(본부 지원·항공)은 co=0, 편제가 없으면 null */
+const ORG_BN=4;
+function orgEch(u){if(!u||!G||!G.org||!G.org[u.nat])return null;const n=u.nat;
+  const p=u.pq!=null?orgPq(n,u.pq):null;const c=p?orgCo(n,p.co):null;
+  if(!p||!c)return {bn:1,co:0,pl:0,sq:0,cs:'',kind:''};
+  const us=orgPqAll(n,p).sort((a,b)=>a.id-b.id);const i=us.indexOf(u);
+  const T=UT[u.type]||{};const kind=T.cls==='veh'?'호차':u.type==='rifle'||u.type==='eng'||T.cls==='inf'&&!orgWpn(u)?'분대':'조';
+  return {bn:Math.floor((c.no-1)/ORG_BN)+1,co:c.no,pl:p.no,sq:i<0?us.length+1:i+1,cs:`${c.no}-${p.no}`,kind};}
+/* "1대대 2중대 1소대 3분대" */
+function orgEchName(u){const e=orgEch(u);if(!e)return '';if(!e.co)return `${e.bn}대대 본부`;return `${e.bn}대대 ${e.co}중대 ${e.pl}소대 ${e.sq}${e.kind}`;}
 /* ---------- 엔진에 끼우기 ---------- */
 {const _t=rtTick;rtTick=function(dt){_t(dt);if(!G||G.over||!G.units)return;const t=G.time||0;if((G.orgT||0)>t)return;G.orgT=t+ORG.tick;
-  for(const n of G.order){if(isAI(n)||!G.nats[n].alive)continue;try{orgTick(n);}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}}};}
+  for(const n of G.order){if(!G.nats[n].alive)continue;try{orgTick(n);}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}}};}
 // 산 부대는 바로 소대에 넣는다
-{const _b=buy;buy=function(n){const u=_b.apply(this,arguments);if(u&&G.org&&G.org[n]&&!isAI(n)&&!orgHQ(u)&&u.pq==null){const p=orgPlace(n,u);if(n===G.viewer)L(`${UT[u.type].n} → ${p.name}(${ORG_KN[orgPqKind(n,p)]}) 배속`);if((G.time||0)>3)orgJoin(n,u,p);}return u;};}
+{const _b=buy;buy=function(n){const u=_b.apply(this,arguments);if(u&&G.org&&G.org[n]&&!orgHQ(u)&&u.pq==null){const p=orgPlace(n,u);if(n===G.viewer&&!isAI(n))L(`${UT[u.type].n} → ${p.name}(${ORG_KN[orgPqKind(n,p)]}) 배속`);if((G.time||0)>3)orgJoin(n,u,p);}return u;};}
 // 부관 지휘: 전술 소대(06c)는 편성 소대 안에서만 짠다
-{const _to=tacOrganize;tacOrganize=function(n){if(!autoOn(n)||!orgOn(n))return _to(n);const P=tacPl();const t=G.time||0;
+{const _to=tacOrganize;tacOrganize=function(n){if(!(autoOn(n)||isAI(n))||!orgOn(n))return _to(n);const P=tacPl();const t=G.time||0;
   for(const p of P)if(p.nat===n)p.mem=p.mem.filter(id=>G.units.some(u=>u.id===id&&u.nat===n));
   for(let i=P.length-1;i>=0;i--)if(P[i].nat===n&&!P[i].mem.length)P.splice(i,1);
   for(const u of G.units){if(u.nat!==n||!tacUnit(u))continue;const cur=u.pl!=null?P.find(p=>p.id===u.pl&&p.mem.includes(u.id)):null;
-    if(cur&&(cur.human||cur.mode==='defend'&&!cur._idef||cur.pq===u.pq))continue;
+    if(cur&&(cur.human||cur.mode==='defend'&&!(cur._idef||cur._pd)||cur.pq===u.pq))continue;
     if(cur)cur.mem=cur.mem.filter(i=>i!==u.id);if(!u.tk)u.tk={role:'move',at:t};
-    let best=null,bd=7;for(const p of P){if(p.nat!==n||p.human||p.pq!==u.pq||p.mode==='defend'&&!p._idef||p.mem.length>=TAC.size+1)continue;const c=tacCtr(p);if(!c)continue;const d=Math.hypot(c[0]-u.x,c[1]-u.z);if(d<bd){bd=d;best=p;}}
+    let best=null,bd=7;for(const p of P){if(p.nat!==n||p.human||p.pq!==u.pq||p.mode==='defend'&&!(p._idef||p._pd)||p.mem.length>=TAC.size+1)continue;const c=tacCtr(p);if(!c)continue;const d=Math.hypot(c[0]-u.x,c[1]-u.z);if(d<bd){bd=d;best=p;}}
     if(!best){best={id:TACID++,nat:n,mem:[],mode:'attack',st:'move',stT:t,ph:0,phT:t,obj:null,objT:-99,pq:u.pq};P.push(best);}
     best.mem.push(u.id);u.pl=best.id;}
   for(let i=P.length-1;i>=0;i--)if(P[i].nat===n&&!P[i].mem.length)P.splice(i,1);};}

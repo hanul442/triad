@@ -19,7 +19,7 @@ function scnSetup(k,sp){sp=sp??260;
     G.units=G.units.filter(u=>u.nat===0||u.type==='rifle');G.nats[1].cp=0;G.nats[0].cp=8;G.tut=0;G.diff='easy';}
   else if(k==='assault'){newGame({slots:['human','ai','none','none'],size:'m',fog:true,speed:sp,scn:'assault',maxR:16,vpWin:999});
     for(const o of G.objs){G.map[o.r][o.c].owner=1;if(o.c>=N/2-2||Math.random()<.5){const sp2=[[o.r,o.c],...nbrs(o.r,o.c)].find(([a,b])=>!unitAt(a,b)&&mcost('rifle',G.map[a][b])<Infinity);if(sp2)mkUnit(1,['rifle','mg','at','sniper'][Math.floor(Math.random()*4)],sp2[0],sp2[1]);}}
-    // 시가전 공격은 공격 측이 3배 넘게 앞서야 한다(교범 3:1, 시가지는 그 이상). 기본 편성에 돌격 중대 하나를 더 붙이고, 수비는 지휘점수로 부대를 더 사지 못한다
+    // 시가전 공격은 공격 측이 3배 넘게 앞서야 한다(FM 3-90 2023 전투력 비율 3:1, 시가지는 그 이상). 기본 편성에 돌격 중대 하나를 더 붙이고, 수비는 지휘점수로 부대를 더 사지 못한다
     const B=G.units.filter(u=>u.nat===0);const br=Math.round(B.reduce((a,u)=>a+u.r,0)/(B.length||1)),bc=Math.round(B.reduce((a,u)=>a+u.c,0)/(B.length||1));
     if(typeof campPut==='function')for(const t of SCN_ASSAULT_ADD)campPut(0,t,br,bc,{bldg:false});
     G.nats[0].cp=20;G.nats[1].cp=0;}
