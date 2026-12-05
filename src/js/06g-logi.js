@@ -31,7 +31,7 @@ if(typeof supTick==='function'){const _st=supTick;supTick=function(u,dt){
 /* ---------- 구난차도 같은 위험 판단 (2026-11-09) ----------
    AI 관전 31판: 구난차는 판마다 3.5대 나와 2.2대(63%)가 부서졌다. 6판을 들여다보니 대부분 길 위에 멈춰
    전투 중인 고장 차량에 견인 고리를 걸다가(움직이지 않음, 적과 5칸) 대전차·전차·FPV에 맞았다.
-   교범대로 '자리가 정리된 뒤 회수'하게: 고장 차량 둘레가 위험하면 가지 않고 20초 뒤 다시 보고,
+   회수 교범(ATP 4-31)대로 '자리가 정리된 뒤 회수'하게: 고장 차량 둘레가 위험하면 가지 않고 20초 뒤 다시 보고,
    가는 길이나 고리를 거는 자리가 위험해지면 보급소로 물러난다. 이미 끌고 가는 중이면 그대로 간다. */
 if(typeof recSend==='function'){const _rs=recSend;recSend=function(u,v){if(!selfRun(u)||!v)return _rs(u,v);
   if(logiDanger(u.nat,v.x,v.z)){(u.nog=u.nog||{})[v.id]=(G.time||0)+20;u._auT=(G.time||0)+2;return;}return _rs(u,v);};}
