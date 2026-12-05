@@ -106,25 +106,33 @@ function unitFov(u){const [ux,uz]=posOf(u);const qx=Math.round(ux*4)/4,qz=Math.r
   // 먼 곳 지형만 바뀌었으면(지도 지문만 다름) 시야 안 칸을 그대로 다시 쓴다: 계산에 쓰는 칸 값이 지난번과 모두 같으면 결과도 같다
   const sn=fovSnap(bz0,bz1,bx0,bx1);const F0=u._fov;
   if(F0&&F0.k0===ck0&&F0.r1===r1&&F0.c1===c1&&F0.sn&&fovSnapEq(F0.sn,sn)){F0.k=ck;return F0.p;}
-  const W=bx1-bx0+1;const TB=new Array(W*(bz1-bz0+1));
-  for(let r=bz0;r<=bz1;r++)for(let c=bx0;c<=bx1;c++){const x=G.map[r][c];const own=r===r1&&c===c1;
-    TB[(r-bz0)*W+c-bx0]=x.t==='bldg'?{b:bldgBox(r,c),h:bldgH(x),sm:x.smoke>0&&!own,own,e:x.el||0}:{b:null,h:0,sm:x.smoke>0&&!own,own,e:x.el||0,wd:x.t==='park'&&!x.yard&&!(x.tl>=.6)};}
+  // 칸 값을 평평한 배열에 담는다(성능: 예전 칸마다 객체 → 숫자 배열). 계산은 예전과 똑같다
+  const W=bx1-bx0+1,NT=W*(bz1-bz0+1);const TBb=new Float64Array(NT*4),TBh=new Float64Array(NT),TBe=new Float64Array(NT),TBf=new Uint8Array(NT);   // TBf: 1 건물 2 연기 4 자기 칸 8 숲
+  let Hm=-Infinity;   // 이 범위에서 어떤 점이 가질 수 있는 가장 높은 가림 높이(th)
+  const E=G.elv;let eMx=0;if(E){let m=-Infinity;for(let i=0;i<E.length;i++)if(E[i]>m)m=E[i];eMx=m;}
+  for(let r=bz0;r<=bz1;r++)for(let c=bx0;c<=bx1;c++){const x=G.map[r][c];const own=r===r1&&c===c1;const i=(r-bz0)*W+c-bx0;const sm=x.smoke>0&&!own;
+    if(x.t==='bldg'){const b=bldgBox(r,c),h=bldgH(x),e=x.el||0;TBb[i*4]=b[0];TBb[i*4+1]=b[1];TBb[i*4+2]=b[2];TBb[i*4+3]=b[3];TBh[i]=h;TBe[i]=e;TBf[i]=1|(sm?2:0)|(own?4:0);
+      const t=Math.max(.5,h-.3)+e;if(t>Hm)Hm=t;}
+    else{TBe[i]=x.el||0;TBf[i]=(sm?2:0)|(own?4:0)|(x.t==='park'&&!x.yard&&!(x.tl>=.6)?8:0);const t=.3+(E?eMx:0);if(t>Hm)Hm=t;}}
+  Hm+=1e-6;
   // 건물 안이면 창가로만 내다본다
   const oc=G.map[r1]&&G.map[r1][c1];const h0=h+gndAt(qx,qz);   // 지형 높이를 더한 눈높이
   const inB=oc&&oc.t==='bldg'&&h<bldgH(oc)-.05?bldgBox(r1,c1):null;
   const gi0=Math.max(0,Math.floor((qx-v)*FOW_R)),gj0=Math.max(0,Math.floor((qz-v)*FOW_R)),GW=Math.min(M,Math.ceil((qx+v)*FOW_R)+1)-gi0,GH=Math.min(M,Math.ceil((qz+v)*FOW_R)+1)-gj0;
   const mk=new Uint8Array(GW*GH);const mark=(px,pz)=>{const i=Math.floor(px*FOW_R)-gi0,j=Math.floor(pz*FOW_R)-gj0;if(i>=0&&j>=0&&i<GW&&j<GH)mk[j*GW+i]=1;};
   mark(qx,qz);
-  const nr=Math.ceil(2*Math.PI*v*FOW_R*1.6),st=.5/FOW_R;
+  const nr=Math.ceil(2*Math.PI*v*FOW_R*1.6),st=.5/FOW_R;const elv=!!G.elv;const Hd=Hm-h0;const NN=N,FR=FOW_R,TH=TREE_H,WL=WOOD_L;const EW=N+1,EX=N-1e-6;
   for(let k=0;k<nr;k++){const a=k/nr*2*Math.PI,cx=Math.cos(a),cz=Math.sin(a);let maxS=-Infinity;let dOut=-1,dEnd=ar?v*ar.k(a):v,wood=0;   // 시야각(05k-optics): 해치 닫은 전차는 옆·뒤가 짧다
     if(inB){const s=segBox(qx,qz,qx+cx*v,qz+cz*v,inB);if(s&&s[0]<1e-9){dOut=s[1]*v;if(!losEnd(qx,qz,h0,qx+cx*v,qz+cz*v,h0))dEnd=Math.min(v,dOut+.05);}}
-    for(let d=st;d<=dEnd;d+=st){const px=qx+cx*d,pz=qz+cz*d;if(px<0||pz<0||px>=N||pz>=N)break;const r=Math.floor(pz),c=Math.floor(px);
-      const T=TB[(r-bz0)*W+c-bx0];if(!T)break;let bh=0,th=.3;
-      if(!(T.own&&(d<=dOut||!inB))){if(T.b&&px>=T.b[0]&&px<=T.b[1]&&pz>=T.b[2]&&pz<=T.b[3]){bh=T.h;th=Math.max(.5,T.h-.3);}if(T.sm)bh=99;}
-      const ge=T.b?T.e:G.elv?elAt(px,pz):0;th+=ge;if(bh>0)bh+=ge;else if(ge>0&&!T.own)bh=ge;     // 땅 자체도 가린다(언덕 너머)
-      if(T.wd&&!T.own){if(h0<ge+TREE_H+.3)wood+=st;if(wood>WOOD_L)bh=Math.max(bh,ge+TREE_H);}   // 숲을 오래 지나면 나무 높이만큼 가린다
-      if(d<.9||(th-h0)/d>=maxS-.02)mark(px,pz);
-      if(bh>0){const sl=(bh-h0)/d;if(sl>maxS)maxS=sl;}}}
+    for(let d=st;d<=dEnd;d+=st){const px=qx+cx*d,pz=qz+cz*d;if(px<0||pz<0||px>=NN||pz>=NN)break;const r=pz|0,c=px|0;   // 0 이상이라 |0 = floor
+      const ti=(r-bz0)*W+c-bx0;if(ti<0||ti>=NT)break;const fl=TBf[ti],own=(fl&4)!==0;let bh=0,th=.3;
+      if(!(own&&(d<=dOut||!inB))){if(fl&1){const q=ti*4;if(px>=TBb[q]&&px<=TBb[q+1]&&pz>=TBb[q+2]&&pz<=TBb[q+3]){bh=TBh[ti];th=Math.max(.5,TBh[ti]-.3);}}if(fl&2)bh=99;}
+      let ge=0;if(fl&1)ge=TBe[ti];else if(elv){const fx=px>EX?EX:px,fz=pz>EX?EX:pz,ii=fx|0,jj=fz|0,uu=fx-ii,vv=fz-jj,q=jj*EW+ii;ge=(E[q]*(1-uu)+E[q+1]*uu)*(1-vv)+(E[q+EW]*(1-uu)+E[q+EW+1]*uu)*vv;}th+=ge;if(bh>0)bh+=ge;else if(ge>0&&!own)bh=ge;     // elAt를 풀어 씀(같은 계산). 땅 자체도 가린다(언덕 너머)
+      if((fl&8)&&!own){if(h0<ge+TH+.3)wood+=st;if(wood>WL)bh=Math.max(bh,ge+TH);}   // 숲을 오래 지나면 나무 높이만큼 가린다
+      if(d<.9||(th-h0)/d>=maxS-.02){const i=((px*FR)|0)-gi0,j=((pz*FR)|0)-gj0;if(i>=0&&j>=0&&i<GW&&j<GH)mk[j*GW+i]=1;}
+      if(bh>0){const sl=(bh-h0)/d;if(sl>maxS)maxS=sl;}
+      // 더 멀리 가도 가장 높은 점조차 지금 가림선 아래면 이 광선은 끝(결과는 같다: 가림선은 올라가기만 한다)
+      if(d>=.9&&maxS-.02>(Hd>0?Hd/d:0))break;}}
   const out=[];for(let j=0;j<GH;j++)for(let i=0;i<GW;i++)if(mk[j*GW+i])out.push((j+gj0)*M+i+gi0);
   u._fov={k:ck,p:out,k0:ck0,r1,c1,sn};return out;}
 /* unitFov가 읽는 칸 값(건물 상자는 옆 칸도 보므로 한 칸 더 넓게) */
