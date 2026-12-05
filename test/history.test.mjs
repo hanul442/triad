@@ -6,7 +6,9 @@ import { loadGame, seedRandom } from './harness.mjs';
 const IDS = ['pavlov', 'arnhem', 'bastogne', 'seoul', 'mogadishu', 'easting'];
 const start = (T, id) => { seedRandom(T, 3); T.__get('campStart')(id); return T.G; };
 const quiet = G => { for (const u of G.units) if (u.nat === 1) { u.hold = true; u.post = 1; } };
-const own = (G, i, n) => { const o = G.objs[i]; G.map[o.r][o.c].owner = n; };
+// 구역 장악(05l): 빼앗긴 거점 구역에 원래 주인 부대가 남아 있으면 다시 장악하므로, 시험에서는 구역의 다른 세력 부대를 치운다
+const own = (G, i, n) => { const o = G.objs[i]; G.map[o.r][o.c].owner = n; const f = o.fp || { r0: o.r, r1: o.r, c0: o.c, c1: o.c };
+  G.units = G.units.filter(u => u.nat === n || u.x < f.c0 - 3 || u.x > f.c1 + 4 || u.z < f.r0 - 3 || u.z > f.r1 + 4); };
 const noWaves = (T, G) => { const M = T.__eval('CAMP')[G.camp.id]; G.camp.st.w = Object.fromEntries((M.waves || []).map(w => [w.t, 1])); };
 
 test('역사 전투: 여섯 임무 모두 열리고, 거점·양쪽 부대·그날의 기후와 날씨가 놓인다', () => {
