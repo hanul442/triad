@@ -356,13 +356,37 @@ const KSTY={panel:{s:0,c:['#bdbbb6','#a9a8a4','#c8c5be','#9c9b98','#b4afa6','#c2
   ware:{s:3,c:['#c4c8ca','#b4bcbe','#d0ccc2','#a8b0b6','#c8beae']},factory:{s:3,c:['#b8b4aa','#a8aca8','#c0b8a8']}};
 const ROOFC=['#5b4a42','#4a4a4c','#6a5f55','#3f4448','#7a6e60','#584038'];
 
-/* ---------- 거점 표시 ---------- */
+/* ---------- 거점 표시 ----------
+   바닥 고리·빛기둥·떠다니는 기호는 없앴다(마스터 명세 M3-2). 장악한 구역은 실제 부대가 하는 대로
+   옥상(광장이면 땅)에 세력 깃발을 올리고, 공중 식별용 VS-17 패널(주황)을 펴고, 모래주머니로 경계 진지를 쌓는다.
+   주인 없는 거점엔 아무것도 없다. 구역 경계 점선과 목표 부호(OBJ ALPHA…)는 작전도처럼 멀리 볼 때(J 표시 켬)만 보인다. */
+const V3OBJ={far:22};
+function v3ObjFar(){return !!V3.cs&&V3.cs.d>=V3OBJ.far&&(typeof FR3==='undefined'||FR3.on);}
 function v3BuildSites(){const T=V3.T,g=V3.G.sites;v3Clear(g);
-  for(const o of G.objs){const x=G.map[o.r][o.c];const [cx,cz]=v3x(o.r,o.c);const y=v3Top(o.r,o.c);const col=mapCol(x.owner);
-    const pole=new T.Mesh(new T.CylinderGeometry(.02,.02,.9,6),V3.M.steel);pole.position.set(cx+.3,y+.45,cz-.3);pole.castShadow=true;g.add(pole);
-    const fl=new T.Mesh(new T.PlaneGeometry(.38,.24),new T.MeshStandardMaterial({color:col,emissive:col,emissiveIntensity:.35,side:T.DoubleSide}));fl.position.set(cx+.5,y+.78,cz-.3);fl.userData.flag=1;g.add(fl);
-    const ring=new T.Mesh(new T.RingGeometry(.52,.6,4,1,Math.PI/4),new T.MeshBasicMaterial({color:col,transparent:true,opacity:.85,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.position.set(cx,v3G(o.r,o.c)+.02,cz);ring.scale.set(1.3,1.3,1);g.add(ring);
-    const beam=new T.Mesh(new T.CylinderGeometry(.04,.04,6,6,1,true),new T.MeshBasicMaterial({color:col,transparent:true,opacity:.13,depthWrite:false,blending:T.AdditiveBlending}));beam.position.set(cx,y+3,cz);g.add(beam);}}
+  const bagM=V3.sbM||(V3.sbM=new T.MeshStandardMaterial({color:'#9a8a68',roughness:1,flatShading:true}));
+  const panM=V3.vsM||(V3.vsM=new T.MeshStandardMaterial({color:'#ff6a1c',emissive:'#ff5a10',emissiveIntensity:.25,roughness:.8}));
+  const bagG=V3.sbG||(V3.sbG=new T.BoxGeometry(.11,.035,.05));
+  for(const o of G.objs){const x=G.map[o.r][o.c];const col=mapCol(x.owner);
+    const f=o.fp||{r0:o.r,r1:o.r,c0:o.c,c1:o.c};
+    // 구역 경계 점선(작전도에서만)
+    {const m=typeof AREA!=='undefined'?AREA.m:2.5;const x0=f.c0-m,x1=f.c1+1+m,z0=f.r0-m,z1=f.r1+1+m;const P=[];const seg=(ax,az,bx,bz)=>{const n=Math.max(1,Math.ceil(Math.hypot(bx-ax,bz-az)/.5));for(let i=0;i<n;i++){const t=i/n;P.push(new T.Vector3(ax+(bx-ax)*t,.05,az+(bz-az)*t));}};
+     seg(x0,z0,x1,z0);seg(x1,z0,x1,z1);seg(x1,z1,x0,z1);seg(x0,z1,x0,z0);P.push(P[0].clone());
+     const ln=new T.Line(new T.BufferGeometry().setFromPoints(P),new T.LineDashedMaterial({color:x.owner!=null?col:'#d8d4c8',dashSize:.35,gapSize:.25,transparent:true,opacity:.85,depthWrite:false}));
+     ln.computeLineDistances();ln.userData.zone=1;ln.visible=v3ObjFar();ln.renderOrder=3;g.add(ln);}
+    if(x.owner==null||x.t==='rubble')continue;
+    const [cx,cz]=v3x(o.r,o.c);const y=v3Top(o.r,o.c);const bl=x.t==='bldg';
+    // 깃대는 옥상 한쪽 귀퉁이(광장이면 땅에 높게)
+    const ph=bl?.5:.9,px=cx+.3,pz=cz-.3;
+    const pole=new T.Mesh(new T.CylinderGeometry(.012,.014,ph,6),V3.M.steel);pole.position.set(px,y+ph/2,pz);pole.castShadow=true;g.add(pole);
+    const fl=new T.Mesh(new T.PlaneGeometry(.26,.16),new T.MeshStandardMaterial({color:col,emissive:col,emissiveIntensity:.12,roughness:.9,side:T.DoubleSide}));
+    fl.geometry.translate(.13,0,0);fl.position.set(px,y+ph-.09,pz);fl.userData.flag=1;fl.castShadow=true;g.add(fl);
+    // VS-17 식별 패널: 옥상 가운데쯤 평평하게
+    const pan=new T.Mesh(new T.BoxGeometry(.24,.006,.09),panM);pan.position.set(cx-.08,y+.006,cz+.12);pan.rotation.y=.12;g.add(pan);
+    // 모래주머니: 깃대 둘레 두 변에 두 단
+    const bags=new T.InstancedMesh(bagG,bagM,12);bags.castShadow=true;const m4=new T.Matrix4(),q=new T.Quaternion(),sc=new T.Vector3(1,1,1),ps=new T.Vector3();let j=0;
+    for(let lv=0;lv<2;lv++)for(let i=0;i<3;i++){ps.set(px-.36+i*.11+(lv?.05:0),y+.018+lv*.034,pz+.16);q.identity();m4.compose(ps,q,sc);bags.setMatrixAt(j++,m4);
+      ps.set(px-.4,y+.018+lv*.034,pz+.05-i*.11-(lv?.05:0));q.setFromAxisAngle(new T.Vector3(0,1,0),Math.PI/2);m4.compose(ps,q,sc);bags.setMatrixAt(j++,m4);}
+    g.add(bags);}}
 
 /* ---------- 부대 모형 ---------- */
 function v3NatMat(n){const id='n'+n;if(!V3.matc.has(id)){const col=new V3.T.Color(mapCol(n));V3.matc.set(id,new V3.T.MeshStandardMaterial({color:col,roughness:.6,emissive:col,emissiveIntensity:.25}));}return V3.matc.get(id);}
@@ -499,7 +523,7 @@ function v3SyncSmoke(){const T=V3.T,g=V3.G.amb;for(const sp of V3.smoke)g.remove
 
 /* ---------- 이름표 (HTML) ---------- */
 function v3SyncLabels(vs,vn){const lab=$('#v3d-lab');const want=new Map();
-  for(const o of G.objs){const x=G.map[o.r][o.c];const [px0,pz]=v3x(o.r,o.c);want.set('o'+x.obj,{html:`<span>${typeof objLabel==='function'?objLabel(o):o.name}</span>`,cls:'v3c',col:mapCol(x.owner),p:[px0,v3Top(o.r,o.c)+1.05,pz]});}
+  for(const o of G.objs){const x=G.map[o.r][o.c];const [px0,pz]=v3x(o.r,o.c);want.set('o'+x.obj,{html:`<span>${typeof objLabel==='function'?objLabel(o):o.name}</span>`,cls:'v3c v3obj',col:mapCol(x.owner),p:[px0,v3Top(o.r,o.c)+.75,pz],ob:1,busy:!!x.cap});}
   for(const u of G.units){if(G.fog&&!seen(u,vn,vs))continue;const hm=hpMax(u);const hc=u.hp>hm*.6?'#5cd18a':u.hp>hm*.3?'#f0b23a':'#ff5a4e';
     const cv=u.nat===vn&&!UT[u.type].fly?coverOf(u):null;const tags=(typeof v3MorTag==='function'?v3MorTag(u):u.supp?'<em title="제압">제압</em>':'')+(cv&&cv.cov>=.2?`<u class="cv" title="엄폐: ${(COVK[cv.kind]||{n:'연막'}).n}">엄폐</u>`:'')+(u.ow?'<u>경계</u>':'')+(typeof v3RankTag==='function'?v3RankTag(u):u.rank?`<b>${'^'.repeat(u.rank)}</b>`:'')+(typeof v3RadioTag==='function'?v3RadioTag(u,vn):'');
     want.set('u'+u.id,{html:`${typeof v3UnitTag==='function'?v3UnitTag(u):`<i><s style="width:${Math.round(u.hp/hm*100)}%;background:${hc}"></s></i>`}${tags}`,cls:'v3u',col:mapCol(u.nat),uid:u.id});}
@@ -508,9 +532,10 @@ function v3SyncLabels(vs,vn){const lab=$('#v3d-lab');const want=new Map();
   if(typeof occLabels==='function')occLabels(want,vs,vn);   // 건물 안 보병 층 표시(07f-floors)
   for(const [id,o] of V3.labels)if(!want.has(id)){o.el.remove();V3.labels.delete(id);}
   for(const [id,w] of want){let o=V3.labels.get(id);if(!o){const el=document.createElement('div');el.className='v3l '+w.cls;lab.appendChild(el);o={el};V3.labels.set(id,o);}
-    if(o.html!==w.html){o.el.innerHTML=w.html;o.html=w.html;}o.el.style.setProperty('--c',w.col);o.p=w.p;o.uid=w.uid;}}
+    if(o.html!==w.html){o.el.innerHTML=w.html;o.html=w.html;}o.el.style.setProperty('--c',w.col);o.p=w.p;o.uid=w.uid;o.ob=w.ob;o.busy=w.busy;}}
 function v3PlaceLabels(){const v=V3.tmpV||(V3.tmpV=new V3.T.Vector3());const w=V3.cv.clientWidth,h=V3.cv.clientHeight;const far=V3.cs.d>30||V3.cine||V3.press;
-  for(const o of V3.labels.values()){let p=o.p;if(o.uid!=null){const uo=V3.uo.get(o.uid);if(!uo||far){o.el.style.display='none';continue;}p=[uo.position.x,uo.position.y+(uo.userData.air?.25:.45),uo.position.z];}
+  const ofar=v3ObjFar();
+  for(const o of V3.labels.values()){if(o.ob&&!ofar&&!o.busy){o.el.style.display='none';continue;}let p=o.p;if(o.uid!=null){const uo=V3.uo.get(o.uid);if(!uo||far){o.el.style.display='none';continue;}p=[uo.position.x,uo.position.y+(uo.userData.air?.25:.45),uo.position.z];}
     v.set(p[0],p[1]+(typeof v3TY==='function'?v3TY(p[0],p[2]):0),p[2]).project(V3.cam);if(v.z>1||v.x<-1.1||v.x>1.1||v.y<-1.1||v.y>1.1){o.el.style.display='none';continue;}o.el.style.display='';
     o.el.style.transform=`translate(${((v.x+1)/2*w).toFixed(1)}px,${((1-v.y)/2*h).toFixed(1)}px) translate(-50%,-50%)`;}}
 
@@ -591,7 +616,7 @@ function v3Frame(now){if(!V3.on)return;requestAnimationFrame(v3Frame);const rdt=
   const shs=Math.min(34,Math.max(10,s.d*.85));const sc=V3.sun.shadow.camera;if(Math.abs(sc.right-shs)>.5){sc.left=-shs;sc.right=shs;sc.top=shs;sc.bottom=-shs;sc.updateProjectionMatrix();}
   if(V3.press&&typeof prFrame==='function')prFrame(now,rdt);   // 종군기자 시점(07r)이 카메라를 넘겨받는다
   if(G)v3AnimUnits(rdt,now);if(typeof dsFrame==='function')dsFrame(now,dt);if(typeof v3AirFrame==='function')v3AirFrame(now,dt);if(typeof v3WarFrame==='function')v3WarFrame(now,dt);if(typeof sndFrame==='function')sndFrame(now);if(typeof v3FortFrame==='function')v3FortFrame();if(typeof v3EnvFrame==='function')v3EnvFrame(now,dt);if(typeof v3CampFrame==='function')v3CampFrame(now,dt);
-  for(const o of V3.G.sites.children)if(o.userData.flag)o.rotation.y=Math.sin(now/700+o.position.x)*.25;
+  {const far=v3ObjFar();for(const o of V3.G.sites.children){if(o.userData.flag)o.rotation.y=Math.sin(now/700+o.position.x)*.25;else if(o.userData.zone)o.visible=far;}}
   const tt=now/1000;for(const sp of V3.smoke){if(sp.kind==='fire'){const f=.75+Math.sin(tt*13+sp.ph*20)*.15+Math.sin(tt*7.3)*.1;sp.o.position.set(sp.x,sp.y+.15,sp.z);sp.o.scale.setScalar(.45*f);sp.o.material.opacity=.75*f;continue;}
     if(sp.kind==='screen'){const l=(tt*.08+sp.ph)%1;sp.o.position.set(sp.x+Math.sin(tt*.3+sp.ph*9)*.15,.4+l*.8,sp.z);sp.o.scale.setScalar(1.5+l*.6);sp.o.material.opacity=.75*Math.sin(l*Math.PI)+.15;continue;}
     const life=(tt*.22*sp.sp+sp.ph)%1;sp.o.position.set(sp.x+life*.5,sp.y+.2+life*3,sp.z-life*.3);sp.o.scale.setScalar(.35+life*1.6);sp.o.material.opacity=.55*Math.sin(life*Math.PI);}

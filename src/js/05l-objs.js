@@ -1,32 +1,33 @@
-/* ===================== 특별 거점: 건물마다 다른 모습과 쓰임 =====================
-   거점 이름이 곧 그 건물의 종류다. 종류마다 차지한 세력이 얻는 것이 다르다.
+/* ===================== 거점: 구역·블록 단위 장악과 고립 (ATP 3-06.11, 2024) =====================
+   예전 거점은 칸 하나를 밟아 차지하고, 차지하면 RPG 같은 버프(도서관 투시·증권 코인·경찰 숙련·방송 사기·감시 레이더)를 줬다.
+   실제 시가전에서 목표는 '칸'이 아니라 구역(교차로·관공서 블록·다리 양안·마을)이고, 확보란 그 구역의 적을 소탕하고
+   아군을 배치해 화력으로 통제하는 것이다. 그리고 공격의 핵심은 고립(isolate) — 둘레를 끊어 증원·보급이 못 들어오게 하는 것이다.
+     구역        거점 땅(건물 블록·광장) + 둘레 AREA.m칸. 이 안의 적 지상 전투 부대가 모두 사라져야(소탕) 점령이 나아간다
+     점령        구역 안쪽(거점 땅 + 1.3칸)에 점령할 수 있는 부대가 버티면 진행(소총분대 혼자 12초). 주인 없는 거점도 구역이 비어 있어야 바로 확보
+     고립        구역 바깥 띠(AREA.iso칸)의 70% 넘게 적 땅·교전 지역이고 우리 땅이 15% 안 되면 고립.
+                 고립된 거점은 증원·보급(역·항공·보급 거점)이 끊기고, 공격 쪽 점령이 40% 빨라진다
+   남은 쓰임은 실제 시설의 물리적 가치뿐이다.
      종합병원   의료: 후송된 중상자를 받아 치료하고(여럿이 분대로 돌아옴), 둘레 경상자를 치료 (05m-med)
-     방송국     방송: 우리 보병 사기가 빨리 오르고, 차지하는 순간 다른 세력 보병 사기가 떨어짐
-     통신탑     통신: 무전이 40% 빨리 닿고 둘레 4칸은 재밍이 안 먹힘. 탑 둘레 5칸 감시
-     발전소     전력: 지휘점수 +2 /30초
-     중앙역     철도: 둘레 2칸에서 증원, 증원 비용 1 환급
-     중앙시장·항만청  물자: 둘레 2칸 아군 탄약 보충·차량 정비·보급 트럭 재적재
-     대성당     첨탑: 아군이 곁에 있으면 둘레 7칸 감시
-     시청·연방 법원·주 의회  행정: 승점 +1 /30초
-     증권거래소 자금: 지휘점수 +1 /30초, 차지할 때마다 +4
-     국립도서관 설계도: 둘레 4칸 건물 속까지 보임
-     경찰청     무기고: 둘레 2칸 보병 탄약 보충, 둘레 2칸에서 증원한 보병은 숙련으로 시작
-     공항 터미널·스타디움  항공: 둘레 2칸에서 드론·항공 증원, 항공 증원 비용 1 환급
-   감시(ov)는 시야선 없이 높은 곳에서 내려다보는 것이라, 그 안의 적은 우리 모든 부대에게 보인다.
-   캠페인은 임무가 따로 규칙을 정하므로 모습만 바뀌고 쓰임은 꺼진다. */
+     통신탑     무전 중계(Retrans): 둘레 4칸 우리 드론 조종 신호는 재밍에 안 끊김
+     발전소     도시 전력망: 살아 있는 동안 밤에 거점 블록마다 불이 켜져 있다(그 안은 밤에도 보임). 모두 부서지면 도시 암전
+     중앙역     철도 하역장(주보급로): 고립되지 않았으면 둘레 2칸에서 증원
+     공항·스타디움 헬기 착륙장: 고립되지 않았으면 둘레 2칸에서 드론·항공 증원
+     중앙시장·항만청 보급 거점: 고립되지 않았으면 둘레 2칸 탄약 보충·차량 정비·보급 트럭 재적재
+     그 밖(시청·법원·의회·방송국·증권거래소·도서관·경찰청·대성당) 핵심 지형 블록: 특수 능력 없음. 높은 건물은 위층에서 실제 시야선으로 내려다볼 뿐
+   캠페인은 임무가 따로 규칙을 정하므로 모습만 바뀌고 쓰임은 꺼진다(구역 점령·고립은 캠페인에도 쓴다). */
 const OBJK={
-  hosp:{n:'의료',ic:'✚',col:'#f2f0ea',fn:'후송된 중상자를 받아 치료해 분대로 돌려보냄(환자집결지보다 많이·빨리), 둘레 2칸 경상자 치료'},
-  bcast:{n:'방송',ic:'📡',col:'#c7cdd3',fn:'우리 보병 사기 회복 1.5배, 차지하는 순간 다른 세력 보병 사기 −10'},
-  comm:{n:'통신',ic:'📶',col:'#9aa2a8',fn:'둘레 4칸 우리 드론은 재밍에 안 끊김, 탑 둘레 5칸 감시',ov:5},
-  power:{n:'전력',ic:'⚡',col:'#a7a097',fn:'지휘점수 +2 /30초',cp:2},
-  rail:{n:'철도',ic:'🚉',col:'#b07a5a',fn:'둘레 2칸에서 증원, 증원 비용 1 환급',dep:2},
-  supply:{n:'물자',ic:'📦',col:'#b8a68c',fn:'둘레 2칸 아군 탄약 보충·차량 정비·보급 트럭 재적재'},
-  spire:{n:'첨탑',ic:'⛪',col:'#c7bba4',fn:'아군이 1칸 안에 있으면 둘레 7칸 감시',ov:7,ovNeed:1},
-  gov:{n:'행정',ic:'🏛',col:'#e6d6b0',fn:'승점 +1 /30초',vp:1},
-  bank:{n:'자금',ic:'💰',col:'#d6cfc0',fn:'지휘점수 +1 /30초, 차지할 때마다 +4',cp:1},
-  archive:{n:'설계도',ic:'📜',col:'#c9ae86',fn:'둘레 4칸 건물 속까지 감시',ov:4,ovB:1},
-  police:{n:'무기고',ic:'🚓',col:'#8fa3c4',fn:'둘레 2칸 보병 탄약 보충, 둘레 2칸에서 증원한 보병은 숙련으로 시작',dep:2},
-  air:{n:'항공',ic:'✈',col:'#bfc3c4',fn:'둘레 2칸에서 드론·항공 증원, 항공 증원 비용 1 환급',dep:2,depFly:1},
+  hosp:{n:'의료',col:'#f2f0ea',fn:'후송된 중상자를 받아 치료해 분대로 돌려보냄(환자집결지보다 많이·빨리), 둘레 2칸 경상자 치료'},
+  bcast:{n:'방송',col:'#c7cdd3',fn:'높은 송신 건물 블록(특수 능력 없음)'},
+  comm:{n:'통신',col:'#9aa2a8',fn:'무전 중계: 둘레 4칸 우리 드론 조종 신호는 재밍에 안 끊김'},
+  power:{n:'전력',col:'#a7a097',fn:'도시 전력망: 살아 있는 동안 밤에 거점 블록마다 불이 켜짐, 모두 부서지면 도시 암전'},
+  rail:{n:'철도',col:'#b07a5a',fn:'철도 하역장(주보급로): 고립되지 않았으면 둘레 2칸에서 증원',dep:2},
+  supply:{n:'보급',col:'#b8a68c',fn:'보급 거점: 고립되지 않았으면 둘레 2칸 아군 탄약 보충·차량 정비·보급 트럭 재적재'},
+  spire:{n:'첨탑',col:'#c7bba4',fn:'높은 첨탑 블록: 위층에서 실제 시야선으로 내려다봄(특수 능력 없음)'},
+  gov:{n:'행정',col:'#e6d6b0',fn:'도심 관공서 블록(특수 능력 없음)'},
+  bank:{n:'고층',col:'#d6cfc0',fn:'고층 업무 블록: 위층에서 실제 시야선으로 내려다봄(특수 능력 없음)'},
+  archive:{n:'석조',col:'#c9ae86',fn:'석조 공공건물 블록(특수 능력 없음)'},
+  police:{n:'관공서',col:'#8fa3c4',fn:'관공서 블록(특수 능력 없음)'},
+  air:{n:'항공',col:'#bfc3c4',fn:'헬기 착륙장: 고립되지 않았으면 둘레 2칸에서 드론·항공 증원',dep:2,depFly:1},
 };
 const OBJ_KIND={'종합병원':'hosp','방송국':'bcast','통신탑':'comm','발전소':'power','중앙역':'rail','중앙시장':'supply','항만청':'supply','대성당':'spire',
   '시청':'gov','연방 법원':'gov','주 의회':'gov','증권거래소':'bank','국립도서관':'archive','경찰청':'police','공항 터미널':'air','스타디움':'air'};
@@ -115,93 +116,114 @@ function objFpApply(map,g){const H=map.length;const rot=(r,c,k)=>{for(let j=0;j<
       else if(bl){y.f=f;y.bmax=8+f*3;y.bhp=y.bmax;y.lkc=x.lkc;y.lk=x.lk;}}
     const [a0,b0]=R([res.fp.r0,res.fp.c0]),[a1,b1]=R([res.fp.r1,res.fp.c1]);
     o.fp={...res.fp,r0:Math.min(a0,a1),r1:Math.max(a0,a1),c0:Math.min(b0,b1),c1:Math.max(b0,b1)};});}
-/* ---------- 감시: 통신탑·첨탑·설계도 ---------- */
-function objOvList(n){if(!objOn())return [];const out=[];
-  for(const o of G.objs){const k=objKind(o);const d=k&&OBJK[k];if(!d||!d.ov)continue;const x=G.map[o.r][o.c];if(x.owner!==n||x.t==='rubble')continue;
-    if(d.ovNeed&&!G.units.some(u=>u.nat===n&&!UT[u.type].fly&&Math.abs(u.x-(o.c+.5))<=1.6&&Math.abs(u.z-(o.r+.5))<=1.6))continue;
-    out.push({x:o.c+.5,z:o.r+.5,r:d.ov,b:!!d.ovB,k});}
-  return out;}
-function objOvSees(e,n){if(!G||!G.fog||e.nat===n)return false;const L=objOvList(n);if(!L.length)return false;const [ex,ez]=posOf(e);
-  for(const v of L){if(Math.hypot(ex-v.x,ez-v.z)>v.r)continue;
-    // 설계도: 건물 속 적만 / 탑·첨탑: 건물 속은 못 봄(지붕·창가 제외)
-    const inB=cell(e.r,e.c).t==='bldg';if(v.b?inB:(!inB||(typeof onRoof==='function'&&onRoof(e))))return true;}
-  return false;}
-{const _s=seen;seen=function(e,n,vs){if(_s(e,n,vs))return true;try{return objOvSees(e,n);}catch(err){return false;}};
- const _v=visSet;visSet=function(n){const s=_v(n);if(s._ov)return s;s._ov=1;try{const L=objOvList(n);if(!L.length)return s;const R=s.R||FOW_R,M=N*R;
-     for(const v of L){const i0=Math.max(0,Math.floor((v.x-v.r)*R)),i1=Math.min(M-1,Math.floor((v.x+v.r)*R)),j0=Math.max(0,Math.floor((v.z-v.r)*R)),j1=Math.min(M-1,Math.floor((v.z+v.r)*R));
-       for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const px=(i+.5)/R,pz=(j+.5)/R;if(Math.hypot(px-v.x,pz-v.z)>v.r)continue;const r=Math.floor(pz),c=Math.floor(px);if(v.b&&G.map[r][c].t!=='bldg')continue;
-         s.fine[j*M+i]=1;s.add(key(r,c));}}}catch(e){}return s;};}
+/* ---------- 목표 부호: 작전도의 OBJ ALPHA, BRAVO … ---------- */
+const OBJ_CODE=['ALPHA','BRAVO','CHARLIE','DELTA','ECHO','FOXTROT','GOLF','HOTEL','INDIA','JULIET','KILO','LIMA','MIKE','NOVEMBER','OSCAR','PAPA','QUEBEC','ROMEO','SIERRA','TANGO','UNIFORM','VICTOR','WHISKEY','XRAY','YANKEE','ZULU'];
+function objCode(o){const i=G&&G.objs?G.objs.indexOf(o):-1;if(i<0)return '';return OBJ_CODE[i%26]+(i>=26?String(Math.floor(i/26)+1):'');}
+/* 거점 설명 한 줄(화면용) */
+function objFnText(o){const k=objKind(o);if(!k)return '';const d=OBJK[k];return `${d.n}: ${d.fn}${G&&G.camp?' (캠페인에서는 꺼짐)':''}`;}
+function objLabel(o){const c=objCode(o);return c?`OBJ ${c} · ${o.name}`:o.name;}
 
-/* ---------- 통신탑 ---------- */
-// 통신탑 둘레 4칸: 우리 드론 조종 신호는 적 재밍에 끊기지 않는다
+/* ---------- 통신탑: 무전 중계 ---------- */
+// 통신탑 둘레 4칸: 우리 드론 조종 신호는 중계기를 타서 적 재밍에 끊기지 않는다
 if(typeof jammedBy==='function'){const _jb=jammedBy;jammedBy=function(u){if(objOn())for(const o of objsOf(u.nat,'comm'))if(Math.hypot(u.x-(o.c+.5),u.z-(o.r+.5))<=4)return null;return _jb(u);};}
 
-/* ---------- 지휘점수·승점 ---------- */
-{const _in=income;income=function(n){let cp=_in(n);if(!objOn())return cp;for(const k in OBJK)if(OBJK[k].cp)cp+=OBJK[k].cp*objsOf(n,k).length;return cp;};
- const _rr=rtRound;rtRound=function(){_rr.apply(this,arguments);if(!objOn())return;for(const n of G.order){if(!G.nats[n].alive)continue;const v=objsOf(n,'gov').length;if(v)G.nats[n].vp+=v;}};}
+/* ---------- 발전소: 도시 전력망과 암전 ----------
+   발전소가 지도에 있고 하나라도 서 있으면 밤에 거점 블록마다 불이 켜져 있다(04e-env lights()가 읽음: 그 안은 밤에도 보임).
+   모두 부서지면(잔해) 도시 전체 암전 — 야간 투시경이 있는 쪽이 유리해진다. */
+function objGrid(){if(!objOn()||!G.objs)return null;const P=G.objs.filter(o=>objKind(o)==='power');if(!P.length)return null;
+  return P.some(o=>G.map[o.r][o.c].t!=='rubble');}
+function objGridLights(){const up=objGrid();if(up===false&&!G.blackout){G.blackout=1;L('도시 전력망 끊김: 발전소가 부서져 도시가 암전됐다');}
+  if(!up)return [];const out=[];
+  for(const o of G.objs){if(G.map[o.r][o.c].t==='rubble')continue;const f=o.fp||{r0:o.r,r1:o.r,c0:o.c,c1:o.c};
+    out.push([(f.c0+f.c1+1)/2,(f.r0+f.r1+1)/2,Math.max(f.r1-f.r0,f.c1-f.c0)/2+1.2]);}
+  return out;}
 
-/* ---------- 증원: 역·경찰청·공항 둘레 ---------- */
+/* ---------- 구역 · 고립 ---------- */
+const AREA={m:2.5,inn:.3,near:1.3,dt:.25,iso:[3,5],isoFoe:.7,isoOwn:.15,isoK:.6,isoDt:1};
+const areaFoe=(a,b)=>typeof hostile==='function'?hostile(a,b):a!==b;
+/* 구역을 쥐는 지상 전투 부대인가: 항공·보급·구급·구난은 아니다 */
+function areaFighter(u){const t=UT[u.type];if(!t||t.fly||u.dead||!(u.hp>0)||u.pow)return false;if(t.logi||u.type==='amb'||u.type==='rec')return false;return !!(t.rng&&t.rng[1]);}
+/* 거점 o의 구역 안 n의 적 전투 부대 수(m: 구역 너비) */
+function areaFoes(o,n,m){const A=capArea(o,m==null?AREA.m:m);let k=0;for(const u of G.units){if(u.nat===n||!areaFoe(u.nat,n)||!areaFighter(u))continue;if(capIn(u,A))k++;}return k;}
+/* 고립: 구역 바깥 띠(구역에서 iso[0]~iso[1]칸)가 거의 적 땅·교전 지역이고 우리 땅이 거의 없다(실제 전선 기준) */
+function objIsoCalc(o){const x=G.map[o.r][o.c];const n=x.owner;if(n==null||n<0||typeof frOf!=='function')return false;const F=frOf(null);if(!F||!F.ok)return false;
+  const f=o.fp||{r0:o.r,r1:o.r,c0:o.c,c1:o.c};const a=AREA.iso[0],b=AREA.iso[1];let land=0,foe=0,own=0;
+  for(let r=f.r0-b;r<=f.r1+b;r++)for(let c=f.c0-b;c<=f.c1+b;c++){if(r<0||c<0||r>=N||c>=N)continue;
+    const d=Math.max(f.r0-r,r-f.r1,f.c0-c,c-f.c1);if(d<a)continue;const y=G.map[r][c];if(y.t==='water'&&!y.br)continue;land++;
+    const i=r*N+c;const w=F.own[i];if(F.con[i]||(w>=0&&areaFoe(w,n)))foe++;else if(w===n||(w>=0&&!areaFoe(w,n)))own++;}
+  return land>0&&foe/land>=AREA.isoFoe&&own/land<AREA.isoOwn;}
+/* 고립 여부(1초마다 다시 셈). o는 거점이나 그 번호 */
+function objIso(o){if(!G||!G.objs)return false;const i=typeof o==='number'?o:G.objs.indexOf(o);if(i<0)return false;const S=G._iso;return !!(S&&S.v[i]);}
+function objIsoTick(){const t=G.time||0;const S=G._iso||(G._iso={t:-9,v:{}});if(t-S.t<AREA.isoDt&&t>=S.t)return;S.t=t;
+  G.objs.forEach((o,i)=>{const v=objIsoCalc(o);const was=!!S.v[i];S.v[i]=v?1:0;if(v===was)return;
+    const n=G.map[o.r][o.c].owner;if(n==null)return;
+    if(!isAI(n)||!G.fog||n===G.viewer)L(v?`${natName(n)} ${objLabel(o)} 고립: 둘레가 끊겨 증원·보급이 못 들어감`:`${natName(n)} ${objLabel(o)} 고립 풀림`);});}
+
+/* ---------- 증원: 역·공항 둘레(고립되지 않았을 때) ---------- */
 {const _ds=deploySpots;deploySpots=function(n,type){const out=_ds(n,type);if(!objOn())return out;const fly=!!UT[type].fly;const have=new Set(out);
    const O=occ();const inc=new Set(G.units.map(o=>key(Math.floor(o.z),Math.floor(o.x))));
    for(const o of G.objs){const k=objKind(o);const d=k&&OBJK[k];if(!d||!d.dep||(d.depFly&&!fly))continue;const y=G.map[o.r][o.c];if(y.owner!==n||y.t==='rubble')continue;
+     if(objIso(o))continue;   // 고립된 하역장·착륙장에는 못 내린다
      if(G.units.some(e=>e.nat!==n&&dist(e.r,e.c,o.r,o.c)<=2))continue;   // 적이 붙어 있으면 못 내림
      for(let r=o.r-d.dep;r<=o.r+d.dep;r++)for(let c=o.c-d.dep;c<=o.c+d.dep;c++){if(!inb(r,c))continue;const kk=key(r,c);if(have.has(kk)||O.has(kk)||inc.has(kk))continue;if(mcost(type,G.map[r][c])===Infinity)continue;have.add(kk);out.push(kk);}}
-   return out;};
- const _b=buy;buy=function(n,type,r,c){const u=_b(n,type,r,c);if(!u||!objOn())return u;const N2=G.nats[n];const near=k=>objsOf(n,k).some(o=>dist(o.r,o.c,r,c)<=2);
-   if(near('rail')&&!UT[type].fly){N2.cp+=1;}
-   else if(UT[type].fly&&objHas(n,'air')){N2.cp+=1;}
-   if(UT[type].cls==='inf'&&near('police')&&typeof giveXp==='function'&&!(u.xp>=25)){giveXp(u,25-(u.xp||0));}
-   return u;};}
+   return out;};}
 
-/* ---------- 매 틱: 차지 바뀜, 물자·무기고, 방송 ---------- */
+/* ---------- 매 틱: 차지 바뀜, 보급 거점 ---------- */
 function objCapture(o,n,was){const k=objKind(o);if(!k)return;const d=OBJK[k];
-  if(k==='bcast'){for(const u of G.units)if(u.nat!==n&&UT[u.type].cls==='inf')u.mor=Math.max(0,(u.mor??80)-10);
-    for(const u of G.units)if(u.nat===n&&UT[u.type].cls==='inf')u.mor=Math.min(100,(u.mor??80)+8);}
-  if(k==='bank')G.nats[n].cp+=4;
-  if(!isAI(n)||!G.fog||n===G.viewer)L(`${natName(n)} ${o.name} 장악 · ${d.ic} ${d.n}: ${d.fn}`);}
+  if(!isAI(n)||!G.fog||n===G.viewer)L(`${natName(n)} ${objLabel(o)} 장악 · ${d.n}: ${d.fn}`);}
 function objTick(dt){if(!objOn()||!G.objs)return;
   const ow=G.objs.map(o=>G.map[o.r][o.c].owner);const prev=G._objOw;G._objOw=ow;
   if(prev&&prev.length===ow.length)for(let i=0;i<ow.length;i++)if(ow[i]!=null&&ow[i]!==prev[i])objCapture(G.objs[i],ow[i],prev[i]);
-  for(const o of G.objs){const k=objKind(o);if(k!=='supply'&&k!=='police')continue;const x=G.map[o.r][o.c];if(x.owner==null||x.t==='rubble')continue;const n=x.owner;const cx=o.c+.5,cz=o.r+.5;
+  for(const o of G.objs){const k=objKind(o);if(k!=='supply')continue;const x=G.map[o.r][o.c];if(x.owner==null||x.t==='rubble'||objIso(o))continue;const n=x.owner;const cx=o.c+.5,cz=o.r+.5;
     for(const u of G.units){if(u.nat!==n||UT[u.type].fly)continue;if(Math.abs(u.x-cx)>2.5||Math.abs(u.z-cz)>2.5)continue;
-      if(k==='police'&&UT[u.type].cls!=='inf')continue;
       if(typeof amMax==='function'){const M=amMax(u);if(M&&amOf(u)<M)u.am=Math.min(M,u.am+M*.05*dt);}
-      if(k==='supply'){if(u.type==='sup'&&u.cargo!=null)u.cargo=Math.min(typeof CARGO!=='undefined'?CARGO:100,u.cargo+6*dt);
-        if(UT[u.type].cls==='veh'&&typeof fixVeh==='function'&&!(u.path&&u.path.length)&&u.towBy==null)fixVeh(u,dt,.5);}}}}
+      if(u.type==='sup'&&u.cargo!=null)u.cargo=Math.min(typeof CARGO!=='undefined'?CARGO:100,u.cargo+6*dt);
+      if(UT[u.type].cls==='veh'&&typeof fixVeh==='function'&&!(u.path&&u.path.length)&&u.towBy==null)fixVeh(u,dt,.5);}}}
 {const _t=rtTick;rtTick=function(dt){_t(dt);if(!G||!G.units||G.over)return;try{objTick(dt);}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}};}
-/* 방송: 사기 회복 1.5배 */
-if(typeof morTick==='function'){const _m=morTick;morTick=function(u,dt){const m0=u.mor;_m(u,dt);if(m0!=null&&u.mor>m0&&objHas(u.nat,'bcast'))u.mor=Math.min(100,u.mor+(u.mor-m0)*.5);};}
 
-/* ---------- AI: 쓸모 있는 거점을 조금 더 노린다 ---------- */
-// 거점 점수에 종류별 가치를 얹는다(이미 가진 종류는 덜)
-const OBJ_AIW={hosp:6,bcast:5,comm:6,power:7,rail:5,supply:5,spire:4,gov:8,bank:5,archive:3,police:5,air:3};
+/* ---------- AI: 쓸모 있는 거점, 고립된 적 거점을 조금 더 노린다 ---------- */
+// 거점 점수에 종류별 가치를 얹는다(이미 가진 종류는 덜). 핵심 지형 블록(관공서)은 여전히 크게 친다
+const OBJ_AIW={hosp:6,bcast:4,comm:6,power:7,rail:5,supply:5,spire:4,gov:8,bank:4,archive:3,police:4,air:3};
 {const _ps=aiPosScore;aiPosScore=function(u,r,c,goal,vis,n){let s=_ps(u,r,c,goal,vis,n);if(!objOn())return s;const x=G.map[r][c];
-   if(x.obj!=null&&x.owner!==n&&UT[u.type].cap){const k=objKind(G.objs[x.obj]);if(k)s+=(OBJ_AIW[k]||0)*(objsOf(n,k).length?.4:1);}return s;};}
+   if(x.obj!=null&&x.owner!==n&&UT[u.type].cap){const o=G.objs[x.obj];const k=objKind(o);if(k)s+=(OBJ_AIW[k]||0)*(objsOf(n,k).length?.4:1);if(x.owner!=null&&objIso(o))s+=4;}return s;};}
 
-/* ---------- 점령은 버텨야 넘어간다 ----------
-   남의 거점은 밟는 순간 넘어가지 않는다. 점령할 수 있는 병력이 거점 땅에 머물러야 하고(기본 12초),
-   주인 쪽 병력이 거점 둘레 1칸 안에 있으면 다툼 중이라 진행이 멈춘다. 진지로 굳힌 건물(fb)·벙커는 더 오래 걸린다.
-   병력이 빠지면 진행은 천천히 줄어든다. 주인 없는 거점은 예전처럼 밟으면 바로 확보. */
+/* ---------- 점령: 구역을 소탕하고 버텨야 넘어간다 ----------
+   거점은 칸이 아니라 구역이다. 점령할 수 있는 부대가 구역 안쪽(거점 땅 + .3칸)에 머물러야 하고(기본 12초),
+   구역(거점 땅 + AREA.m칸) 안에 점령하는 쪽의 적 지상 전투 부대가 하나라도 있으면 다툼이라 진행이 멈춘다(소탕 먼저).
+   진지로 굳힌 건물(fb)·벙커는 더 오래 걸리고, 고립된 거점은 40% 빨리 떨어진다.
+   주인 없는 거점은 구역에 적이 없으면 들어서는 순간 확보, 적이 있으면 같은 방식으로 버텨야 한다.
+   병력이 빠지면 진행은 천천히 줄어든다. */
 const CAP={t:12,fb:1.6,bunker:1.3,decay:.5};
 const capOn=()=>!!G&&!!G.objs;   // 점령 규칙은 캠페인에도 쓴다(특별 거점 기능 objOn은 캠페인에서 꺼짐)
 {const _am=afterMove;afterMove=function(u){const x=cell(u.r,u.c);
-  if(!capOn()||!UT[u.type].cap||x.obj==null||x.owner==null||x.owner===u.nat)return _am(u);
+  if(!capOn()||!UT[u.type].cap||x.obj!=null&&x.owner===u.nat||x.obj==null)return _am(u);
+  const o=G.objs[x.obj];
+  if(x.owner==null&&!areaFoes(o,u.nat))return _am(u);   // 빈 구역의 빈 거점: 바로 확보
   const was=x.owner;x.owner=u.nat;try{_am(u);}finally{x.owner=was;}   // 경계 사격 등 나머지는 그대로, 소유만 미룬다
   if(!x.cap||x.cap.n!==u.nat)x.cap={n:u.nat,p:x.cap&&x.cap.n===u.nat?x.cap.p:0};};}
 function capArea(o,m){const f=o.fp||{r0:o.r,r1:o.r,c0:o.c,c1:o.c};return {x0:f.c0-m,x1:f.c1+1+m,z0:f.r0-m,z1:f.r1+1+m};}
 function capIn(u,A){return u.x>=A.x0&&u.x<=A.x1&&u.z>=A.z0&&u.z<=A.z1;}
 function capNeed(o){const x=G.map[o.r][o.c];let k=CAP.t;if(x.fb!=null&&x.fb===x.owner)k*=CAP.fb;
-  if((G.forts||[]).some(f=>f.k==='bunker'&&f.nat===x.owner&&f.prog>=1&&Math.hypot(f.x-(o.c+.5),f.z-(o.r+.5))<2.5))k*=CAP.bunker;return k;}
-function capTick(dt){for(const o of G.objs){const x=G.map[o.r][o.c];const c=x.cap;if(!c)continue;
-  if(x.owner==null||x.owner===c.n||x.t==='rubble'){delete x.cap;continue;}
-  const inA=capArea(o,.3),near=capArea(o,1.3);
-  const atk=G.units.filter(u=>u.nat===c.n&&UT[u.type].cap&&!UT[u.type].fly&&capIn(u,inA));
+  if((G.forts||[]).some(f=>f.k==='bunker'&&f.nat===x.owner&&f.prog>=1&&Math.hypot(f.x-(o.c+.5),f.z-(o.r+.5))<2.5))k*=CAP.bunker;
+  if(x.owner!=null&&objIso(o))k*=AREA.isoK;return k;}
+/* 구역 안쪽에 들어선 점령 부대를 찾아 점령을 시작한다(거점 칸을 꼭 밟지 않아도: 건물 블록 어느 칸이든, 광장 어디든) */
+function capStart(o){const x=G.map[o.r][o.c];if(x.cap||x.t==='rubble')return;const A=capArea(o,AREA.inn);const pow={};
+  for(const u of G.units){if(u.nat===x.owner||!capW(u.type)||!areaFighter(u)||!capIn(u,A))continue;if(x.owner!=null&&!areaFoe(u.nat,x.owner))continue;pow[u.nat]=(pow[u.nat]||0)+capW(u.type);}
+  let n=null,b=0;for(const k in pow)if(pow[k]>b){b=pow[k];n=+k;}if(n==null)return;
+  if(x.owner==null&&!areaFoes(o,n)){x.owner=n;L(`${natName(n)} ${o.name} 확보`);sfx('build');return;}
+  x.cap={n,p:0};}
+function capTick(dt){if(!G.objs)return;if(typeof frOf==='function')try{objIsoTick();}catch(e){}
+  G._capA=(G._capA||0)+dt;const scan=G._capA>=AREA.dt;if(scan)G._capA=0;
+  for(const o of G.objs){const x=G.map[o.r][o.c];if(scan&&!x.cap)capStart(o);const c=x.cap;if(!c)continue;
+  if(x.owner===c.n||x.t==='rubble'){delete x.cap;continue;}
+  const inA=capArea(o,AREA.inn);
+  const atk=G.units.filter(u=>u.nat===c.n&&capW(u.type)&&areaFighter(u)&&capIn(u,inA));
   if(!atk.length){c.p-=dt*CAP.decay;if(c.p<=0)delete x.cap;continue;}
-  c.k=G.units.some(u=>u.nat===x.owner&&!UT[u.type].fly&&u.type!=='amb'&&capIn(u,near))?1:0;   // 다툼 중
-  if(c.k)continue;const S=atk.reduce((a,u)=>a+(UT[u.type].cap||0),0);c.p+=dt*Math.min(1.5,.75*Math.min(1,S)+.25*S);   // 점령 힘(05l3-capture): 소총분대 하나면 1, 전차 혼자면 .5
-  if(c.p>=capNeed(o)){const was=x.owner;x.owner=c.n;delete x.cap;
-    L(`${natName(c.n)} ${o.name} 확보 (${natName(was)}에게서 탈환)`);sfx('build');
+  c.k=areaFoes(o,c.n)?1:0;   // 다툼: 구역에 적 전투 부대가 남아 있음(소탕 먼저)
+  if(c.k)continue;const S=atk.reduce((a,u)=>a+capW(u.type),0);c.p+=dt*Math.min(1.5,.75*Math.min(1,S)+.25*S);   // 점령 힘(05l3-capture): 소총분대 하나면 1, 전차 혼자면 .5
+  if(c.p>=(x.owner==null?CAP.t*.5:capNeed(o))){const was=x.owner;x.owner=c.n;delete x.cap;
+    L(`${natName(c.n)} ${o.name} 확보${was!=null?` (${natName(was)}에게서 탈환)`:''}`);sfx('build');
     if(typeof giveXp==='function'&&typeof VET!=='undefined')for(const u of atk)giveXp(u,VET.xp.cap);}}}
-function capPct(o){const x=G.map[o.r][o.c];return x.cap?Math.min(99,Math.floor(x.cap.p/capNeed(o)*100)):null;}
+function capPct(o){const x=G.map[o.r][o.c];if(!x.cap)return null;const need=x.owner==null?CAP.t*.5:capNeed(o);return Math.min(99,Math.floor(x.cap.p/need*100));}
 {const _ot=objTick;objTick=function(dt){if(capOn())capTick(dt);return _ot(dt);};}
-{const _ol=objLabel;objLabel=function(o){const s=_ol(o);const p=G&&G.map&&capPct(o);if(p==null)return s;const x=G.map[o.r][o.c];return `${s} · ${natName(x.cap.n)} 점령 ${p}%${x.cap.k?' (다툼)':''}`;};}
+{const _ol=objLabel;objLabel=function(o){let s=_ol(o);if(!G||!G.map)return s;if(objIso(o))s+=' · 고립';const p=capPct(o);if(p==null)return s;const x=G.map[o.r][o.c];return `${s} · ${natName(x.cap.n)} 점령 ${p}%${x.cap.k?' (다툼: 구역 소탕 중)':''}`;};}
