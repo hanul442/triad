@@ -227,3 +227,6 @@ if(typeof regHook==='function'){
 /* 탄약이 다시 찼을 때: 재보급 완료 보고 */
 {const _sc=voxScan;voxScan=function(){_sc();try{if(typeof amOf!=='function'||typeof amMax!=='function')return;
   for(const u of G.units){if(!u._vAm||!voxHears(u.nat))continue;const M=amMax(u);if(!M)continue;if(amOf(u)/M>.6&&(!isAI(u.nat)||voxNear(u))&&voxGap('resup'+u.nat,20))voxEv('resup',{u});}}catch(e){}};}
+/* 자막: 작전 명령처럼 긴 교신이 자막 칸을 길게 늘려 지도·버튼을 덮지 않게 세 줄(휴대폰 두 줄)까지만. 가로로 눕힌 휴대폰은 화면이 낮아 최신 교신 하나만 */
+if(typeof document!=='undefined'&&!document.getElementById('vox6-css')){const st=document.createElement('style');st.id='vox6-css';
+  st.textContent='.rvox p:not(:has(.tr)){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden}@media (max-width:700px){.rvox p:not(:has(.tr)){-webkit-line-clamp:2;line-clamp:2}}@media (max-height:520px){.rvox p:not(:last-child){display:none}.rvox p:not(:has(.tr)){-webkit-line-clamp:2;line-clamp:2}}';document.head.appendChild(st);}
