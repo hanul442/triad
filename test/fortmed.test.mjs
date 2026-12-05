@@ -26,25 +26,27 @@ test('특별 거점: 만든 도시의 거점마다 종류가 붙고 이름이 �
   }
 });
 
-test('특별 거점: 발전소는 지휘점수, 관공서는 승점, 통신탑은 감시를 준다', () => {
+test('거점: RPG 버프는 없다 — 발전소·관공서·통신탑은 지휘점수·승점·투시를 더 주지 않는다', () => {
   const T = loadGame(); const G = setup(T);
   const at = (name, r, c) => { G.map[r][c] = { t: 'plaza', owner: null, obj: G.objs.length, smoke: 0 }; G.objs.push({ r, c, name }); return G.map[r][c]; };
   G.objs = [];
   const p = at('발전소', 5, 5), g = at('시청', 5, 20), t = at('통신탑', 20, 20);
   const base = T.income(0);
-  p.owner = 0; assert.equal(T.income(0), base + 2 + 2, '거점 +2, 발전소 +2');
-  g.owner = 0; const vp0 = G.nats[0].vp; F(T, 'rtRound')(); assert.equal(G.nats[0].vp - vp0, 2 + 1, '거점 2 + 행정 1');
+  p.owner = 0; assert.equal(T.income(0), base + 2, '거점 +2만(발전소 보너스 없음)');
+  g.owner = 0; const vp0 = G.nats[0].vp; F(T, 'rtRound')(); assert.equal(G.nats[0].vp - vp0, 2, '거점마다 승점 1, 행정 보너스 없음');
   G.fog = true; const e = T.mkUnit(1, 'rifle', 23, 22); T.mkUnit(0, 'rifle', 2, 2);
-  T.bump(); assert.equal(T.seen(e, 0), false, '탑이 없으면 안 보임');
-  t.owner = 0; T.bump(); G.time += 1; assert.equal(T.seen(e, 0), true, '통신탑 둘레 5칸은 보임');
+  t.owner = 0; T.bump(); G.time += 1; assert.equal(T.seen(e, 0), false, '통신탑 감시(시야선 없는 투시)는 없다');
+  for (const k in T.OBJK) { const d = T.OBJK[k]; assert.ok(!d.ov && !d.cp && !d.vp && !d.ic, k); }
 });
 
-test('특별 거점: 역 둘레 2칸에서 증원하고 1을 돌려받는다', () => {
+test('특별 거점: 역 둘레 2칸에서 증원하지만 비용 환급은 없고, 고립되면 못 내린다', () => {
   const T = loadGame(); const G = setup(T); G.objs = [];
   G.map[15][15] = { t: 'plaza', owner: 0, obj: 0, smoke: 0 }; G.objs.push({ r: 15, c: 15, name: '중앙역' });
   const sp = T.deploySpots(0, 'rifle'); const k = T.key(17, 17);
   assert.ok(sp.includes(k), '2칸 떨어진 곳에도 내림');
-  G.nats[0].cp = 10; const u = T.buy(0, 'rifle', 17, 17); assert.ok(u); assert.equal(G.nats[0].cp, 10 - T.UT.rifle.cost + 1);
+  G.nats[0].cp = 10; const u = T.buy(0, 'rifle', 17, 17); assert.ok(u); assert.equal(G.nats[0].cp, 10 - T.UT.rifle.cost);
+  G.units = G.units.filter(x => x !== u); G._iso = { t: G.time || 0, v: { 0: 1 } };
+  assert.ok(!T.deploySpots(0, 'rifle').includes(k), '고립된 하역장');
 });
 
 test('지뢰: 적 차량이 밟으면 궤도가 끊기고, 아군 차량·보병은 안 터지며, 적 공병이 걷어 낸다', () => {
@@ -121,8 +123,8 @@ test('점령: 남의 거점은 버텨야 넘어가고, 지키는 병력이 있�
   const cap = F(T, 'capTick'), tick = s => { for (let i = 0; i < s * 10; i++) cap(0.1); };
   const a = T.mkUnit(0, 'rifle', 15, 15); F(T, 'afterMove')(a);
   assert.equal(G.map[15][15].owner, 1, '밟자마자 넘어가지 않음'); assert.ok(G.map[15][15].cap);
-  const d = T.mkUnit(1, 'rifle', 16, 15); tick(20);
-  assert.equal(G.map[15][15].owner, 1, '지키는 병력이 있으면 다툼'); assert.ok(T.__get('objLabel')(G.objs[0]).includes('다툼'));
+  const d = T.mkUnit(1, 'rifle', 17, 17); tick(20);
+  assert.equal(G.map[15][15].owner, 1, '구역 안(2칸 떨어진 곳)에 지키는 병력이 있으면 다툼'); assert.ok(T.__get('objLabel')(G.objs[0]).includes('다툼'));
   G.units = G.units.filter(u => u !== d); tick(5); assert.equal(G.map[15][15].owner, 1, '아직 시간이 모자람');
   tick(10); assert.equal(G.map[15][15].owner, 0, '버티면 넘어감'); assert.ok(!G.map[15][15].cap);
   // 주인 없는 거점은 바로

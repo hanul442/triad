@@ -43,6 +43,8 @@ function lights(){const tq=Math.floor(((G&&G.time)||0)*2);const c=G._lit;if(c&&c
   const L=[];let sig='';
   for(const f of G.flares||[]){const k=flareK(f);if(k<=0)continue;const x=Math.round(f.x*2)/2,z=Math.round(f.z*2)/2,rr=Math.round(FLARE.rad*k*2)/2;if(rr<.5)continue;L.push([x,z,rr]);sig+=x+','+z+','+rr+';';}
   for(const k of G.fires||[]){const r=kr(k),c2=kc(k);const x=G.map[r]&&G.map[r][c2];if(!x||!(x.fire>0))continue;L.push([c2+.5,r+.5,1.8]);sig+=k+';';}
+  // 도시 전력망(05l-objs): 발전소가 서 있으면 밤에도 거점 블록에 불이 켜져 있다
+  if(typeof objGridLights==='function')for(const p of objGridLights()){L.push(p);sig+='g'+p[0]+','+p[1]+';';}
   return G._lit={tq,ver:G.ver,L,sig};}
 /* 조명탄이 비추는 세기: 터진 직후 밝고, 땅에 가까워질수록 좁아진다 */
 function flareK(f){const t=(G.time||0)-f.t0;if(t<FLARE.up||t>FLARE.up+FLARE.dur)return 0;const a=(t-FLARE.up)/FLARE.dur;return Math.min(1,a*12)*(a>.8?(1-a)/.2:1);}
