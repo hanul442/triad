@@ -3,7 +3,7 @@
    - 거점 이름표 옆에 세력 색으로 '주공 · 조공 · 방어 · 역습 · 집결' 표시
    - 하단 바(따라가는 부대가 없을 때)에 세력마다 지금 작전 한 줄 */
 function planBadge(n,x){const P=G.plan&&G.plan[n];if(!P)return '';const main=P.main===x.id;
-  if(x.k==='def')return '방어';if(x.cnt)return '역습';if(!x.go&&x.asm)return main?'주공(집결 중)':'조공(집결 중)';return main?'주공':'조공';}
+  if(x.k==='res')return '예비';if(x.flank)return x.go?'조공(측면)':'조공(측면 집결)';if(x.k==='def')return '방어';if(x.cnt)return '역습';if(!x.go&&x.asm)return main?'주공(집결 중)':'조공(집결 중)';return main?'주공':'조공';}
 function planTagsAt(i){if(!G.plan)return '';const out=[];
   for(const n of G.order){const P=G.plan[n];if(!P||!P.want)continue;const x=P.T.find(q=>q.obj===i&&(P.want.includes(q.id)||q.k==='def'));if(!x)continue;
     out.push(`<b style="color:${mapCol(n)}">${planBadge(n,x)}</b>`);}

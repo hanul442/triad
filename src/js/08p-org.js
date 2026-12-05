@@ -122,6 +122,11 @@ if(typeof renderRoster==='function'){const _rr=renderRoster;let sig0='';renderRo
   const sid=UI.sel?UI.sel.id:null;if(sid!==rosterSel){rosterSel=sid;const on=$('#rc-'+sid);if(on&&on.scrollIntoView)on.scrollIntoView({block:'nearest',inline:'center'});}};}
 /* 작은 지도·3D 지도에 중대·소대 목표 */
 function orgMarks(n){if(!orgOn(n))return [];const O=orgOf(n);const M=new Map();
+  // AI 세력(관전): 중대마다 맡은 과제(주공·조공·예비)
+  if(isAI(n)&&typeof echRole==='function'&&G.plan&&G.plan[n]){const P=G.plan[n];for(const c of O.co){const r=echRole(n,c.id);if(!r)continue;
+      let tid=null;for(const u of orgCoUnits(n,c)){tid=(P.a||{})[u.pl!=null?'p'+u.pl:'u'+u.id];if(tid)break;}const x=tid&&(P.T||[]).find(q=>q.id===tid);if(!x)continue;const I={k:x.k==='atk'?'atk':'def',x:x.x,z:x.z};const k=`${I.k}${I.x.toFixed(1)},${I.z.toFixed(1)}`;
+      const m=M.get(k)||{I,names:[]};m.names.push(`${c.name}(${ECH_RN[r]})`);M.set(k,m);}
+    return [...M.values()];}
   for(const o of [...O.co,...O.pq]){const I=o.intent;if(!I)continue;const k=`${I.k}${I.x.toFixed(1)},${I.z.toFixed(1)}`;const m=M.get(k)||{I,names:[]};m.names.push(o.sh||o.name);M.set(k,m);}
   return [...M.values()];}
 {const _mo=mmOverlay;mmOverlay=function(g){_mo(g);if(!G||typeof mmTo!=='function')return;
@@ -129,5 +134,5 @@ function orgMarks(n){if(!orgOn(n))return [];const O=orgOf(n);const M=new Map();
     if(m.I.k==='def'){g.fillStyle='rgba(159,211,255,.25)';g.fill();}g.fillStyle='#9fd3ff';g.font='bold 9px sans-serif';g.fillText(m.names.join(' ').replace(/중대/g,''),x+7,y-5);}};}
 if(typeof occLabels==='function'){const _ol=occLabels;occLabels=function(want,vs,vn){_ol.apply(this,arguments);if(!G)return;let i=0;
   for(const m of orgMarks(vn)){const y=(typeof v3TopAt==='function'?v3TopAt(m.I.x,m.I.z):0)+.7;want.set('org-int-'+(i++),{html:`<span>${m.names.join('·')} · ${ADJ_K[m.I.k]}</span>`,cls:'v3c',col:'#9fd3ff',p:[m.I.x,y,m.I.z]});}};}
-if(typeof v3UnitTag==='function'){const _ut=v3UnitTag;v3UnitTag=function(u){const h=_ut(u);if(!G||u.nat!==G.viewer||u.pq==null||!(u===UI.sel||(UI.group||[]).includes(u)))return h;const p=orgPq(u.nat,u.pq);return p?h+`<u class="pq">${p.sh}</u>`:h;};}
-{const _ui=uInfo;uInfo=function(u){let s=_ui(u);if(G&&u.nat===G.viewer&&!isAI(u.nat)){const p=orgPq(u.nat,u.pq);if(p)s+=` · ${p.name}`;}return s;};}
+if(typeof v3UnitTag==='function'){const _ut=v3UnitTag;v3UnitTag=function(u){const h=_ut(u);if(!G||u.pq==null||!(u===UI.sel||(UI.group||[]).includes(u)))return h;const e=orgEch(u);return e&&e.co?h+`<u class="pq" title="${orgEchName(u)}">${e.co}-${e.pl}-${e.sq}</u>`:h;};}
+{const _ui=uInfo;uInfo=function(u){let s=_ui(u);if(G&&G.org&&G.org[u.nat]){const nm=orgEchName(u);if(nm)s+=` · ${nm}${typeof voxCsKo==='function'&&u.pq!=null?` (${voxCsKo(u)})`:''}`;}return s;};}
