@@ -70,17 +70,20 @@ function planMake(n){const t=G.time||0;const P=planOf(n);const K=tacKnown(n);con
   const total=free.reduce((a,g)=>a+g.s,0);
   const defNeed=def.reduce((a,x)=>a+x.need,0);
   const want=[...def];if(main)want.push(main);if(atk[1]&&total-defNeed-(main?main.need:0)>=atk[1].need)want.push(atk[1]);
+  // 4계층 지휘(06i7-ech): 편제가 있으면 중대마다 따로 작전구역을 준다(주공·조공·예비). 예전 '남는 부대는 모두 주공'은 편제가 없을 때만
+  const ech=typeof echOn==='function'&&echOn(n,free);
+  if(ech)echAssign(n,P,{T,free,gid,want,atk,def,main,old,A,have,byId});
   // 1) 하던 일을 계속(필요의 1.35배까지)
-  const left=new Set(free.map(g=>g.id));
+  const left=new Set(ech?[]:free.map(g=>g.id));
   for(const g of free){const o=old[g.id];const x=o&&byId[o];if(!x||!want.includes(x))continue;if(have[x.id]>=x.need*PLAN.keep&&x!==main&&!(x.k==='def'&&Math.hypot(g.x-x.x,g.z-x.z)<4))continue;A[g.id]=x.id;have[x.id]+=g.s;left.delete(g.id);}
   // 2) 모자란 과제에 가까운 무리부터
   for(const x of want){while(have[x.id]<x.need){let best=null,bd=1e9;for(const id of left){const g=gid[id];const d=Math.hypot(g.x-x.x,g.z-x.z);if(d<bd){bd=d;best=g;}}
       if(!best)break;A[best.id]=x.id;have[x.id]+=best.s;left.delete(best.id);}}
   // 3) 남는 무리는 주공으로(없으면 가장 급한 방어)
-  const sink=main||def[0]||null;if(sink)for(const id of left){A[id]=sink.id;have[sink.id]+=gid[id].s;}
+  const sink=ech?null:main||def[0]||null;if(sink)for(const id of left){A[id]=sink.id;have[sink.id]+=gid[id].s;}
   // 집결: 공격은 모였다가 함께 들어간다(역습·약한 목표는 바로)
   const prevT=Object.fromEntries((P.T||[]).map(x=>[x.id,x]));
-  for(const x of want){if(x.k!=='atk')continue;const pv=prevT[x.id];x.go=pv?!!pv.go:false;x.asm=pv?pv.asm:null;x.arr=pv?pv.arr:null;
+  for(const x of want){if(x.k!=='atk')continue;const pv=prevT[x.id];x.go=pv?!!pv.go:false;x.asm=pv&&pv.asm?pv.asm:x.asm0||null;x.arr=pv?pv.arr:null;
     if(x.go)continue;if(x.cnt||x.est<=PLAN.est0*.6){x.go=true;continue;}
     const mine=free.filter(g=>A[g.id]===x.id);const tot=mine.reduce((a,g)=>a+g.s,0);x.asm=x.asm||planAsm(n,x.x,x.z,mine);if(!x.asm){x.go=true;continue;}
     const near=mine.filter(g=>Math.hypot(g.x-x.asm[0],g.z-x.asm[1])<3.5||Math.hypot(g.x-x.x,g.z-x.z)<PLAN.asmD).reduce((a,g)=>a+g.s,0);
@@ -165,18 +168,18 @@ function planThink(n){if(!planOn(n))return null;const P=planOf(n);const t=G.time
 {const _tp=tacPickObj;tacPickObj=function(p,K){const n=p.nat;if(!planOn(n)||p.human||planUser(n,p.pq)||p.mode==='defend'&&!p._pd)return _tp(p,K);
   const x=planTaskOf(n,'p'+p.id);if(!x){if(p._pd){p._pd=0;p.mode='attack';}return _tp(p,K);}
   const [px,pz]=planPt(x);
-  if(x.k==='def'){p.mode='defend';p._pd=1;}else if(p._pd){p._pd=0;p.mode='attack';}
+  if(x.k==='def'||x.k==='res'){p.mode='defend';p._pd=1;}else if(p._pd){p._pd=0;p.mode='attack';}
   if(!p.obj||p.obj[0]!==x.r||p.obj[1]!==x.c||!p.pt||Math.hypot(p.pt[0]-px,p.pt[1]-pz)>.3){p.obj=[x.r,x.c];p.pt=[px,pz];p.objT=G.time||0;}
   p.task=x.id;};}
 // 소대 밖 부대(차량·곡사·저격·드론): 맡은 과제, 없으면 주공. 배치 칸 고르기(가짜 부대)도 주공 쪽으로
 {const _g=aiGoal;aiGoal=function(n,u,vis){const g=_g(n,u,vis);if(!planOn(n)||planUser(n,u&&u.pq))return g;
   if(u&&u.id!=null&&vis&&vis.some(e=>e.r===g[0]&&e.c===g[1])&&dist(u.r,u.c,g[0],g[1])<4)return g;   // 바로 앞 적과 싸우는 중
   const x=(u&&u.id!=null&&planTaskOf(n,'u'+u.id))||planMainOf(n);if(!x)return g;const [px,pz]=planPt(x);
-  if(x.k==='def'&&u&&u.id!=null&&Math.hypot(u.x-x.x,u.z-x.z)<3)return g&&dist(g[0],g[1],x.r,x.c)<4?g:[x.r,x.c];
+  if((x.k==='def'||x.k==='res')&&u&&u.id!=null&&Math.hypot(u.x-x.x,u.z-x.z)<3)return g&&dist(g[0],g[1],x.r,x.c)<4?g:[x.r,x.c];
   return [Math.floor(pz),Math.floor(px)];};}
 // 화력 지원: 주공 목표(공격 준비 사격)와 위협받는 거점 둘레 적을 먼저
 {const _s=aiSupport;aiSupport=function(n,E){if(!planOn(n)||!E.length)return _s(n,E);const P=G.plan&&G.plan[n];if(!P||!P.want)return _s(n,E);
-  const pts=P.T.filter(x=>P.want.includes(x.id)).map(x=>[x.x,x.z]);const near=E.filter(e=>pts.some(([x,z])=>Math.hypot(e.x-x,e.z-z)<5));
+  const pts=P.T.filter(x=>P.want.includes(x.id)&&x.k!=='res').map(x=>[x.x,x.z]);const near=E.filter(e=>pts.some(([x,z])=>Math.hypot(e.x-x,e.z-z)<5));
   if(near.length&&near.length<E.length&&_s(n,near))return true;return _s(n,E);};}
 // aiThink: 먼저 작전을 짜고(소대 목표가 계획을 따르게), 일을 맡은 부대는 u.job으로 예전 두뇌에서 빠진다
 {const _ai=aiThink;aiThink=function(n){if(G._supOnly===n)return _ai(n);try{planThink(n);}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}return _ai(n);};}

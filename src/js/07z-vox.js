@@ -21,7 +21,8 @@ const VOX_TN={rifle:'보병',mg:'기관총',at:'대전차조',sniper:'저격수'
 const VOX_P={cas:2,contact:3,cap:3,lost:3,kill:2,gone:2,sup:2,jam:2,order:1,ack:1,arr:1,test:5,pin:3,fall:3,spot:3,air:3,breach:2,clear:2,ammo:2,splash:1,inpos:1,rounds:1,rally:2};
 /* 호출부호: 세력·병종마다 들어온 순서대로 1, 2, 3…(소총은 셋씩 한 소대) */
 const voxPS=n=>[Math.floor((n-1)/3)+1,(n-1)%3+1];
-function voxCsKo(u){if(!u)return '';if(u._cs==null){const n=G._csN=G._csN||{};const k=u.nat+'|'+u.type;u._cs=n[k]=(n[k]||0)+1;}
+function voxCsKo(u){if(!u)return '';
+  if(u._cs==null){const n=G._csN=G._csN||{};const k=u.nat+'|'+u.type;u._cs=n[k]=(n[k]||0)+1;}
   const f=VOX_CS[u.type];if(f&&f[0]==='sq'){const [p,s]=voxPS(u._cs);return `${voxHqName(u.nat)} ${p}-${s}`;}
   if(f)return `${f[0]} ${u._cs}${f[1]}`;const T=UT[u.type]||{};return `${T.n||'부대'} ${u._cs}${T.fly?'호기':T.cls==='veh'?'호차':'조'}`;}
 const voxHqName=n=>VOX_HQ[n]||'본부';
