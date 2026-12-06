@@ -13,7 +13,7 @@ test('M1-2: 엔진 함수에 얹힌 훅이 파일 번호 순서로 등록돼 있
   const want = ['doctrine-say', 'sitrep', 'fleet', 'sam', 'c2', 'queue-buy', 'straggler', 'cell-sync'];
   assert.deepEqual(ids.filter(i => want.includes(i)), want);
   assert.deepEqual(J(list('aiThink').map(h => h.id + ':' + h.kind)).filter(x => !x.startsWith('lrp-')), ['fleet-hide:wrap', 'sam-hide:wrap', 'c2-buy:post', 'straggler-hide:wrap']);
-  assert.deepEqual(J(list('newGame').map(h => h.id + ':' + h.kind)), ['menu-cfg:post', 'camp-names:pre', 'start-exits:post']);
+  assert.deepEqual(J(list('newGame').map(h => h.id + ':' + h.kind)), ['menu-cfg:post', 'camp-names:pre', 'start-exits:post', 'loop:post', 'prep-ui:post']);
   // 디스패처 밑에 예전 감싸기 사슬이 그대로 있다
   assert.equal(typeof T.rtTick._hookBase, 'function');
 });
