@@ -12,6 +12,7 @@ function setup(T, seed = 3) {
   return G;
 }
 const fort = (T, n, k) => F(T, 'baseF')(n, k);
+// 관측 드론은 표적 칸 위에 둔다(보급 트럭은 스스로 움직일 수 있다)
 const mid = T => { const G = T.G, N = T.N; for (let d = 0; d < N; d++) for (const [r, c] of [[N / 2 + d, N / 2], [N / 2 - d, N / 2], [N / 2, N / 2 + d], [N / 2, N / 2 - d]]) { const x = G.map[Math.floor(r)] && G.map[Math.floor(r)][Math.floor(c)]; if (x && (x.t === 'road' || x.t === 'plaza')) return [Math.floor(c) + .5, Math.floor(r) + .5]; } };
 const put = (T, n, ty, x, z) => { const u = T.mkUnit(n, ty, Math.floor(z), Math.floor(x)); u.x = x; u.z = z; u.path = []; return u; };
 
@@ -28,7 +29,7 @@ test('세력마다 출발 지역에 시설 네 곳이 서로 떨어져 놓인다
 
 test('포병 화력진지가 없으면 포병 사격을 못 부르고, 다시 세워지면 된다. 포탄은 진지에서 날아간다', () => {
   const T = loadGame(); const G = setup(T);
-  const e = put(T, 1, 'sup', ...mid(T)); const eye = () => { const d = put(T, 0, 'drone', e.x, e.z); T.bump(); return d; }; eye(); T.bump();
+  const p0 = mid(T); const e = put(T, 1, 'sup', ...p0); const eye = () => { const d = put(T, 0, 'drone', p0[0], p0[1]); d.hold = true; T.bump(); return d; }; eye(); T.bump();
   const r = Math.floor(e.z), c = Math.floor(e.x);
   G.nats[0].cp = 99; G.nats[0].supT = 0;
   const fb = fort(T, 0, 'fbat');
@@ -49,7 +50,7 @@ test('포병 화력진지가 없으면 포병 사격을 못 부르고, 다시 �
 
 test('포병 화력진지는 1분 반에 세 번 쏘면 진지를 옮긴다(그동안 못 부름)', () => {
   const T = loadGame(); const G = setup(T);
-  const e = put(T, 1, 'sup', ...mid(T)); const eye = () => { const d = put(T, 0, 'drone', e.x, e.z); T.bump(); return d; }; eye(); T.bump(); const r = Math.floor(e.z), c = Math.floor(e.x);
+  const p0 = mid(T); const e = put(T, 1, 'sup', ...p0); const eye = () => { const d = put(T, 0, 'drone', p0[0], p0[1]); d.hold = true; T.bump(); return d; }; eye(); T.bump(); const r = Math.floor(e.z), c = Math.floor(e.x);
   const fb = fort(T, 0, 'fbat'); const x0 = fb.x, z0 = fb.z;
   for (let i = 0; i < 3; i++) { G.nats[0].cp = 99; G.nats[0].supT = 0; assert.ok(T.support(0, 'arty', r, c)); }
   assert.ok(fb.mv > G.time, '진지 변환 중');
@@ -76,7 +77,7 @@ test('탄약 보급소가 부서지면 유폭하고, 출발 지역 탄약 보충
 
 test('헬기 전진기지가 없으면 헬기를 못 부르고, 전투기는 2대가 출격하면 90초 재무장', () => {
   const T = loadGame(); const G = setup(T);
-  const e = put(T, 1, 'sup', ...mid(T)); const eye = () => { const d = put(T, 0, 'drone', e.x, e.z); T.bump(); return d; }; eye(); T.bump(); const r = Math.floor(e.z), c = Math.floor(e.x);
+  const p0 = mid(T); const e = put(T, 1, 'sup', ...p0); const eye = () => { const d = put(T, 0, 'drone', p0[0], p0[1]); d.hold = true; T.bump(); return d; }; eye(); T.bump(); const r = Math.floor(e.z), c = Math.floor(e.x);
   G.nats[0].cp = 99; G.nats[0].supT = 0;
   assert.ok(T.canSupport(0, 'gunship', r, c));
   F(T, 'fortRemove')(fort(T, 0, 'farp'), 'blast'); T.rtTick(.1);
@@ -89,7 +90,7 @@ test('헬기 전진기지가 없으면 헬기를 못 부르고, 전투기는 2�
 
 test('지휘소를 잃으면 화력 지원 재정비가 길어진다(대체 지휘소가 있으면 덜)', () => {
   const T = loadGame(); const G = setup(T);
-  const e = put(T, 1, 'sup', ...mid(T)); const eye = () => { const d = put(T, 0, 'drone', e.x, e.z); T.bump(); return d; }; eye(); T.bump(); const r = Math.floor(e.z), c = Math.floor(e.x);
+  const p0 = mid(T); const e = put(T, 1, 'sup', ...p0); const eye = () => { const d = put(T, 0, 'drone', p0[0], p0[1]); d.hold = true; T.bump(); return d; }; eye(); T.bump(); const r = Math.floor(e.z), c = Math.floor(e.x);
   G.nats[0].cp = 99; G.nats[0].supT = 0; T.support(0, 'smoke', r, c);
   const base = G.nats[0].supT - G.time;
   F(T, 'fortRemove')(fort(T, 0, 'toc'), 'blast'); T.rtTick(.1);
