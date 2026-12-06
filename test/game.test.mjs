@@ -74,8 +74,10 @@ test('엄폐: 건물 안 보병은 피해를 덜 받고, 폭발물은 엄폐를 
   const a = T.mkUnit(0, 'rifle', 5, 2), d = T.mkUnit(1, 'rifle', 5, 4);
   const open = T.calcDmg(a, d, false);
   bldg(G, 5, 4, 2); T.bump();
+  const S = T.__eval('SUPH'); S.off = 1;   // 기본 엄폐 공식만(06c8 정면 소총 감소는 끔)
   const cov = T.calcDmg(a, d, false);
   assert.ok(Math.abs(cov - open * 0.45) < 1e-9, `건물(창가) 엄폐 55% (${open} → ${cov})`);
+  S.off = 0; assert.ok(T.calcDmg(a, d, false) < cov, '정면 소총 사격은 엄폐한 적을 더 못 죽인다(06c8)');
   const at = T.mkUnit(0, 'tank', 6, 2);
   assert.ok(T.calcDmg(at, d, false) > T.UT.tank.atk.inf * 0.6 * 0.99 * (0.4 + 0.6), '전차는 건물 엄폐 절반');
 });
