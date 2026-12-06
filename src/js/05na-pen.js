@@ -32,12 +32,14 @@ function pvArc(u,by,o){if(o&&o.sh)return 'top';if(!by)return o&&o.kind==='crush'
   if(by.type==='atgm'||by.type==='eng'&&Math.hypot(by.x-u.x,by.z-u.z)<1.4)return 'top';   // 유도미사일은 위로 내리꽂고, 공병은 엔진 갑판에 폭약을 붙인다
   return armorArc(u,by);}
 /* 관통 판정: {pen, r(관통/장갑), P, A, arc} */
-function pvRoll(u,by,o,amt){const arc=pvArc(u,by,o);const A=armOf(u)[ARC_I[arc]];let P;
+function pvRoll(u,by,o,amt){const arc=pvArc(u,by,o);let A=armOf(u)[ARC_I[arc]];let P;
   if(o.sh){const S=PEN_SH[o.sh]||PEN_SH.mortar;const d=o.x!=null?Math.hypot(u.x-o.x,u.z-o.z):1;P=d<.18?S[1]:S[0];}
   else if(o.pen!=null)P=o.pen;
   else if(!by){if(o.kind==='crush')P=A*1.2;else{const d=o.x!=null?Math.hypot(u.x-o.x,u.z-o.z):0;P=amt*25*Math.max(.3,1-d/Math.max(.3,(o.rad||.4)*2));}}
   else P=penOf(by,o);
+  let ob=null;if(typeof pvObl==='function'){ob=pvObl(u,by,o,arc);if(ob)A=A*ob.k;}   // 맞은 면에 비스듬히 들어오면 지나는 두께가 늘고, 아주 비스듬하면 튕긴다(05q-tankarc)
   const Pe=P*(.8+Math.random()*.4),Ae=A*(.8+Math.random()*.4);
+  if(ob&&ob.ric)return {pen:false,r:0,P,A,arc,ric:1};
   return {pen:Pe>Ae,r:Pe/Math.max(1,Ae),P,A,arc};}
 /* 승무원 한 명이 다친다 */
 function pvCrew(u,why){const V=vdOf(u);const i=V.crew.findIndex(c=>c==='ok');if(i<0)return;const S=casStats(u.nat);V.crew[i]=Math.random()<.4?'kia':'hw';
@@ -111,6 +113,7 @@ function secShoot(u,s){const now=G.time||0;u._sc=u._sc||{};if((u._sc[s.id]||0)>n
   const R=s.rng*Math.max(1,(UT.mg.rng[1]||6)/6)+.5;let best=null,bs=0;   // 사거리는 기관총팀 사거리에 맞춰 늘어난다(사거리 조정 06y)
   for(const e of G.units){if(!hostile(e.nat,u.nat)||!secTgtOK(s,e))continue;const dx=e.x-u.x,dz=e.z-u.z;const d2=dx*dx+dz*dz;if(d2>R*R||d2<.25)continue;
     if(s.tur){const ang=Math.atan2(dz,dx)*180/Math.PI;if(Math.abs(hDeg(ang,u.tf??u.face??0))>25)continue;}
+    if(typeof secArcOK==='function'&&!secArcOK(u,s,e))continue;   // 동축은 주포 사각, 지붕 기관총은 넓게(05q-tankarc)
     if(G.fog&&!seen(e,u.nat))continue;if(G.fog&&typeof selfSees==='function'&&!selfSees(u,e))continue;
     const [ax,az]=posOf(u),[ex,ez]=posOf(e);if(!losPt(ax,az,eye(u),ex,ez,eye(e)))continue;
     const sc=(UT[e.type].cost||3)/(1+Math.sqrt(d2)*.3)*(firedRecently(e)?1.6:1)*(u._tg===e.id||u.tgt===e.id?1.3:1);if(sc>bs){bs=sc;best=e;}}
