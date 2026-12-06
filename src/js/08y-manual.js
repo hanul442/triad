@@ -48,7 +48,7 @@ function manUnits(){const self=typeof SELF_RUN==='object'?SELF_RUN:{};
 function manSup(){return manL(Object.keys(SUP).map(k=>`<b>${SUP[k].n}</b> (${SUP[k].cost}점): ${manE(SUP[k].desc)}`));}
 function manFort(){if(typeof FORT!=='object'||typeof fortKinds!=='function')return '';
   const who=k=>TYPES.filter(t=>fortKinds(t).includes(k)).map(t=>UT[t].n);
-  return manL(Object.keys(FORT).map(k=>{const f=FORT[k],w=who(k);return `<b>${f.n}</b> (${f.cost}점): ${w.length===TYPES.filter(t=>fortKinds(t).length).length?'모든 보병':w.join('·')}`;}));}
+  return manL(Object.keys(FORT).filter(k=>!FORT[k].base).map(k=>{const f=FORT[k],w=who(k);return `<b>${f.n}</b> (${f.cost}점): ${w.length===TYPES.filter(t=>fortKinds(t).length).length?'모든 보병':w.join('·')}`;}));}
 function manualHtml(){const D=typeof DEMO==='object'?DEMO:{plant:6,plantR:10,cost:1,fuse:1.2,defuse:5};const B=typeof BRG==='object'?BRG:{plant:12,plantR:20,cost:2,fixT:35,fixCost:3,trig:1.5,auto:3};
   const U=typeof UG==='object'?UG:{mhT:{eng:3.5,rifle:6},tunCost:2,tunMax:7};const LT=typeof LTS==='object'?LTS:{cut:480,max:900,sur:.15,surT:45};
   const M=typeof MED==='object'?MED:null;const rs=typeof ROUND_S==='number'?ROUND_S:30;
