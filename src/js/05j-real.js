@@ -24,7 +24,8 @@ function armorArc(d,a){const ta=UT[a.type];if(ta.fly||ta.ind||ta.kami)return 'to
 const escorted=v=>G.units.some(o=>o.nat===v.nat&&UT[o.type].cls==='inf'&&Math.hypot(o.x-v.x,o.z-v.z)<=REAL.escortR);
 const atWpn=a=>!!a&&(a.type==='at'||a.type==='eng'||a.type==='tank'||a.type==='fpv'||(UT[a.type].ex&&UT[a.type].atk.veh>=4));
 /* 전차 주포는 가파른 위를 못 쏜다 (같은 거리라도 높을수록, 가까울수록 불가) */
-function elevOK(a,d,ax,az,ae){if(a.type!=='tank'||UT[d.type].fly)return true;const [dx,dz]=posOf(d);const h=Math.hypot(ax-dx,az-dz)*12,v=(eye(d)-ae)*3;
+function elevOK(a,d,ax,az,ae){if(a.type!=='tank'||UT[d.type].fly)return true;if(typeof tkGunOK==='function')return tkGunOK(a,d,ax,az);   // 모델별 앙각·부각·엔진 갑판(05q-tankarc)
+  const [dx,dz]=posOf(d);const h=Math.hypot(ax-dx,az-dz)*12,v=(eye(d)-ae)*3;
   return Math.atan2(v,Math.max(.1,h))*180/Math.PI<=REAL.tankElev;}
 {const _ch=canHit;canHit=function(a,d,fromR,fromC,moved){if(!_ch(a,d,fromR,fromC,moved))return false;if(a.type!=='tank')return true;
   let ax,az,ae;if(fromR!=null){[ax,az]=hypoPos(a,fromR,fromC,d.x,d.z);ae=eyeAt(a.type,fromR,fromC);}else{[ax,az]=posOf(a);ae=eye(a);}return elevOK(a,d,ax,az,ae);};}

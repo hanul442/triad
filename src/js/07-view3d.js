@@ -568,16 +568,21 @@ function v3FxKill(u){if(UT[u.type].fly&&typeof v3AirKill==='function'){v3AirKill
 function v3FxCollapse(r,c,f){if(!V3.on)return;const T=V3.T;const [x,z]=v3x(r,c);const nf=Math.max(1,f||3);const h=nf*FLOOR_H;
   // 층마다 무너져 내려앉는다: 아래층 기둥이 먼저 꺾이고, 위층 바닥판이 차례로 떨어져 포개진다(팬케이크 붕괴).
   // 무너지는 방향으로 조금씩 기울고 밀려나며, 바닥판마다 부딪힐 때 먼지가 터진다.
-  const dir=Math.random()*6.283,lx=Math.cos(dir),lz=Math.sin(dir);const piv=new T.Group();piv.position.set(x,0,z);V3.G.fx.add(piv);
+  // 약한 쪽(05q3-fall x.cdir)이 정해졌으면 그쪽 아래 모서리를 축으로 35~65° 기울며 무너진다. 아니면 제자리 팬케이크
+  const X0=G&&G.map&&G.map[r]?G.map[r][c]:null;const ds=X0&&X0.cdir>=0?X0.cdir:-1;
+  const dir=ds>=0?[-Math.PI/2,0,Math.PI/2,Math.PI][ds]:Math.random()*6.283,lx=Math.cos(dir),lz=Math.sin(dir);const piv=new T.Group();
+  if(ds>=0){const hg=new T.Group(),hd=.43,tilt=(X0.ctilt||45)*Math.PI/180,ax=new T.Vector3(lz,0,-lx).normalize();hg.position.set(x+lx*hd,0,z+lz*hd);piv.position.set(-lx*hd,0,-lz*hd);hg.add(piv);V3.G.fx.add(hg);
+    V3.fx.push({o:hg,t0:performance.now(),dur:4300,upd:(o,k)=>{const e=Math.min(1,k*4300/1500);o.quaternion.setFromAxisAngle(ax,tilt*e*e);}});}
+  else{piv.position.set(x,0,z);V3.G.fx.add(piv);}
   const mat=new T.MeshStandardMaterial({map:V3.M.wall.map,color:'#8f8b84',roughness:.95});const geos=[];const t0=performance.now();const fail=Math.floor(Math.random()*Math.min(2,nf));
   for(let i=0;i<nf;i++){const geo=new T.BoxGeometry(.86-Math.random()*.06,FLOOR_H*.98,.86-Math.random()*.06);const uv=geo.attributes.uv;for(let q=0;q<uv.count;q++)uv.setXY(q,uv.getX(q)*.88/.21/8,(uv.getY(q)+i)*FLOOR_H/FLOOR_H/8);geos.push(geo);
     const m=new T.Mesh(geo,mat);m.castShadow=true;const y0=.06+i*FLOOR_H+FLOOR_H/2,yEnd=.03+Math.min(i,nf)*.035+.03;piv.add(m);m.position.y=y0;
-    const below=i<fail?0:i-fail;const dl=i<fail?99999:120+below*110+Math.random()*60;const dur=380+Math.sqrt(Math.max(0,y0-yEnd))*260;const tx=(Math.random()-.5)*.6,tz=(Math.random()-.5)*.6,sh=(i/nf)*.35;
+    const below=i<fail?0:i-fail;const dl=i<fail?99999:120+below*110+Math.random()*60;const dur=380+Math.sqrt(Math.max(0,y0-yEnd))*260;const tx=(Math.random()-.5)*(ds>=0?.25:.6),tz=(Math.random()-.5)*(ds>=0?.25:.6),sh=(i/nf)*(ds>=0?.6:.35);
     let hit=false;m.userData.keepMat=1;m.userData.keepGeo=1;const TOT=4200;
     V3.fx.push({o:m,t0,dur:TOT,upd:(o,k)=>{const ms=k*TOT;if(i<fail){const q=Math.min(1,ms/900);o.scale.y=1-q*.75;o.position.y=.06+i*FLOOR_H*(1-q*.75)+FLOOR_H*(1-q*.75)/2;return;}
       if(ms<dl)return;const e=Math.min(1,(ms-dl)/dur);const g=e*e;o.position.y=y0+(yEnd-y0)*g;o.position.x=lx*sh*g;o.position.z=lz*sh*g;o.rotation.x=tz*g;o.rotation.z=tx*g;o.scale.y=1-g*.7;
       if(e>=1&&!hit){hit=true;const wx=x+lx*sh,wz=z+lz*sh;v3Burst(wx,yEnd+.1,wz,.7,'#cbb79a',2,0);if(i%2===0)v3Debris(wx,yEnd+.1,wz,6,.7);V3.shake=Math.max(V3.shake,.08+.03*i);}}});}
-  setTimeout(()=>{V3.G.fx.remove(piv);for(const g of geos)g.dispose();mat.dispose();},4400);
+  setTimeout(()=>{V3.G.fx.remove(piv.parent&&piv.parent!==V3.G.fx?piv.parent:piv);for(const g of geos)g.dispose();mat.dispose();},4400);
   // 분진 구름: 크게 퍼지며 천천히 가라앉는다
   for(let i=0;i<28;i++){const s=new T.Sprite(new T.SpriteMaterial({map:V3.puffD||V3.puff,color:i%3?'#a99a83':'#6c635a',transparent:true,depthWrite:false,opacity:0,rotation:Math.random()*6.28}));const a=Math.random()*6.283,sp=1.2+Math.random()*3.2,y0=.2+Math.random()*h*.6;s.position.set(x,y0,z);V3.G.fx.add(s);
     V3.fx.push({o:s,t0:performance.now()+300+i*30,dur:12000,upd:(o,k)=>{const e=1-Math.pow(1-k,2.6);o.position.set(x+Math.cos(a)*sp*e+DS.wind[0]*k*12,y0+e*1.4,z+Math.sin(a)*sp*e);o.scale.setScalar(.8+e*3.6);o.material.opacity=.6*(1-k)*(k<.06?k/.06:1);}});}

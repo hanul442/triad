@@ -26,7 +26,7 @@ if (isMainThread) {
   const { loadGame, playAI } = await import('../test/harness.mjs');
   parentPort.on('message', async seed => { if (seed == null) { process.exit(0); } parentPort.postMessage(await one(seed)); });
   async function one(seed) {
-    const T = loadGame();const G = () => T.G;if (process.env.H_OFF) T.__eval('SUPH.off=1');
+    const T = loadGame();const G = () => T.G;if (process.env.H_OFF) T.__eval('SUPH.off=1');for (const k of (process.env.J_OFF || '').split(',').filter(Boolean)) T.__eval(({ fz: 'FZ', tk: 'TKA', cf: 'CF' })[k] + '.off=1');
     const S = { seed, shots: 0, dsum: 0, close: 0, moving: 0, open: 0, blind: 0, f2f: 0, supf: 0, kills: {}, lost: {}, errs: 0, len: 0, retreat: 0, flank: 0, smoke: 0, sees: 0, idle: 0, idleN: 0, bunch: 0, bunchN: 0, role: {}, buys: {}, ff: 0, noby: 0, life: 0, lifeN: 0, flips: 0, vshots: 0, vflip: 0, vord: 0, idle90: {} };
     const wrap = (name, fn) => { const o = T.__get(name); T.__set(name, fn(o)); };
     const inf = u => T.UT[u.type].cls === 'inf' && !T.UT[u.type].ind;
