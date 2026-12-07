@@ -168,7 +168,7 @@ function tacSmokeLeg(u,K){if(typeof popSmoke!=='function'||!u.path||!u.path.leng
 /* 후퇴: 엄폐를 타고 집결지 쪽으로 3~5칸, 기관총이 마지막까지 엄호 */
 function tacRetreat(p,M,K,objs){const t=G.time||0;if(p.st!=='retreat'){p.st='retreat';p.stT=t;tacN('retreat');if(p.human)msnReport(p,'불리하여 후퇴');else if(!G.fog)L(`${natName(p.nat)} 소대 후퇴`);}
   const home=ccpOf(p.nat);
-  for(const u of M){if(!tacIdle(u)&&u.tk.role==='ret')continue;const dx=home.x-u.x,dz=home.z-u.z,L0=Math.hypot(dx,dz)||1;const ax=u.x+dx/L0*4,az=u.z+dz/L0*4;
+  for(const u of M){if(!u.tk)u.tk={role:'move',at:-99};if(!tacIdle(u)&&u.tk.role==='ret')continue;const dx=home.x-u.x,dz=home.z-u.z,L0=Math.hypot(dx,dz)||1;const ax=u.x+dx/L0*4,az=u.z+dz/L0*4;
     const s=tacSpot(u,ax,az,[0,.6,1.2,1.8],(x,z)=>tacCov(x,z,x-dx,z-dz,objs)*5-tacExpo(x,z,K,objs,null)*1.2-Math.hypot(x-ax,z-az)*.4);if(s)tacGo(u,s[0],s[1],'ret');}}
 /* 제자리 지키기: 노출됐으면 가까운 엄폐로 */
 function tacHold(p,M,K,objs){const t=G.time||0;for(const u of M){if(!tacIdle(u)||t-(u.tk.at||0)<6)continue;
