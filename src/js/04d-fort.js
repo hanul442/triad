@@ -95,12 +95,11 @@ function navMarkObs(mask,list,cls){const cs=1/NAV_R,clr=NAV_CLR[cls],W=N*NAV_R;
 function navBase(cls){if(NAV.base[cls])return NAV.base[cls];
   const W=N*NAV_R,clr=NAV_CLR[cls];const ty=cls==='mtn'?'alp':cls==='inf'||cls==='eng'?'rifle':cls==='trk'||cls==='dz'?'tank':'ifv';   // 궤도 차량은 바퀴 차량이 못 가는 땅(상륙 절벽 숲)도 오른다
   let C=NAVB[cls];
-  // 지형 비용(TC): 지도 판본(G.navV)이 그대로면 지난 것을 쓴다(건물 붕괴·지도 고침은 navV를 올린다)
-  // 같은 판본에서는 같은 병종(ty)을 쓰는 부대 종류끼리 나눠 쓴다(보병·공병은 rifle, 궤도·공병전차는 tank)
-  const TK=NAVB.tc||(NAVB.tc={});let TC;
-  if(C&&C.tcG===G&&C.tcV===(G.navV||0)&&C.N===N&&C.TC)TC=C.TC;
-  else{const q=TK[ty];if(q&&q.g===G&&q.v===(G.navV||0)&&q.n===N)TC=q.TC;
-    else{TC=new Uint8Array(N*N);for(let r=0;r<N;r++)for(let c=0;c<N;c++){const m=mcost(ty,G.map[r][c]);TC[r*N+c]=m===Infinity?0:Math.min(250,m);}TK[ty]={g:G,v:G.navV||0,n:N,TC};}}
+  // 지형 비용(TC): 격자를 다시 만들 때마다 새로 읽는다(시험·임무가 navV를 안 올리고 칸을 고치는 일이 있다).
+  // 한 번 다시 만들 때(같은 NAV.obs) 같은 병종(ty)을 쓰는 부대 종류끼리는 나눠 쓴다(보병·공병은 rifle, 궤도·공병전차는 tank)
+  const TK=NAVB.tc&&NAVB.tc.obs===NAV.obs&&NAVB.tc.g===G?NAVB.tc:(NAVB.tc={obs:NAV.obs,g:G});let TC=TK[ty];
+  if(!TC||TC.length!==N*N){TC=new Uint8Array(N*N);for(let r=0;r<N;r++)for(let c=0;c<N;c++){const m=mcost(ty,G.map[r][c]);TC[r*N+c]=m===Infinity?0:Math.min(250,m);}TK[ty]=TC;}
+  if(C&&C.TC&&C.TC!==TC&&C.TC.length===TC.length){let same=true;for(let q=0;q<TC.length;q++)if(C.TC[q]!==TC[q]){same=false;break;}if(same)TC=C.TC;}
   const tc=(x,z)=>{if(x<0||z<0||x>=N||z>=N)return 0;return TC[(z|0)*N+(x|0)];};const d=clr+.08;
   const terrAt=(i,j)=>{const pz=(i+.5)/NAV_R,px=(j+.5)/NAV_R;let m=tc(px,pz);
     // 차량: 차폭만큼 건물·물 칸에서 떨어진다
@@ -118,7 +117,6 @@ function navBase(cls){if(NAV.base[cls])return NAV.base[cls];
         navStamp(cost,W,C.list,cls,mask);C.cost=cost;}
       C.terr=terr;}
     C.TC=TC;}
-  C.tcG=G;C.tcV=G.navV||0;
   // 바탕 장애물(방어물 제외)은 NAV.obs 하나에 한 번만 고른다(네 부대 종류가 같이 쓴다)
   if(NAVB.obs!==NAV.obs){NAVB.obs=NAV.obs;NAVB.L=NAV.obs.filter(o=>!o.fort);}
   const list=NAVB.L;
