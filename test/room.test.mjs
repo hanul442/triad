@@ -74,6 +74,7 @@ test('어두운 방: 야간투시경 없는 쪽은 처음 마주친 적을 잠�
   const reg = [0, 1, 2, 3].find(n => !g(T, 'militia')(n));
   const a = T.mkUnit(mil, 'rifle', 5, 5); at(T, a, 5, 5, 0);
   const b = T.mkUnit(reg, 'rifle', 5, 5); at(T, b, 5, 5, 0); b.x = 5.7; b.hp = 1e6; a.hp = 1e6;
+  T.__eval('FP.off=1');   // 칸막이(06zp-plan)가 둘 사이를 가르면 서로 못 본다: 여기서는 피아 식별만 본다
   // 정규군(야투경)은 바로 쏜다
   { let ok = 0; for (let i = 0; i < 5; i++) ok += g(T, 'rtShoot')(b, a) > 0 ? 1 : 0; assert.ok(ok > 0, '야투경은 바로'); a.supp = 0; a.cd = 0; b.firedT = -99; }
   assert.equal(g(T, 'rtShoot')(a, b), 0, '식별 중');
