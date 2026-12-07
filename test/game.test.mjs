@@ -649,7 +649,7 @@ test('공중전: FPV는 표적에 날아가 터지고, 전파 방해 안에서�
 test('공중전: 전투기 폭격은 몇 초 뒤에 떨어지고, 공격헬기는 시간이 끝나면 돌아간다', () => {
   const T = loadGame(); const G = setup(T);
   G.nats[1].ctrl = 'human'; const e = T.mkUnit(1, 'rifle', 5, 5); const s = T.mkUnit(0, 'drone', 5, 2); e.hold = s.hold = true;   // 관측은 드론(아군 지상 부대가 100m 안이면 폭격이 거부된다: 06x-ff)
-  G.nats[0].cp = 50; G.wx = 'clear'; assert.ok(T.support(0, 'air', 5, 5));
+  G.nats[0].cp = 50; G.wx = 'clear'; G.wxLock = true; assert.ok(T.support(0, 'air', 5, 5));   // 70초 사이 날씨가 바뀌면 정찰드론이 비바람에 추락해 손실로 잡힌다
   assert.equal(e.hp, 10, '바로 떨어지지 않음'); T.rtRun(3.2); assert.ok(e.hp < 10 || !G.units.includes(e), '몇 초 뒤 폭격');
   const far = T.mkUnit(1, 'rifle', 15, 15); far.hold = true; G.over = null;
   T.__get('callGunship')(0, 6, 6); const g = G.units.find(u => u.type === 'gunship'); assert.ok(g);
