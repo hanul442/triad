@@ -58,7 +58,7 @@ test('약해진 분대 둘은 조용할 때 하나로 재편성된다', () => {
   thin(T, a, 4); thin(T, b, 3); G.time = 30;
   const loss0 = G.nats[0].losses;
   run(T, 30);
-  const left = G.units.filter(u => u.nat === 0);
+  const left = G.units.filter(u => u.nat === 0 && !u.kcUav);
   assert.equal(left.length, 1, '하나만 남음'); const d = left[0];
   assert.equal(able(T, d), 7); assert.ok(d.rg >= 1); assert.match(g(T, 'uNm')(d), /재편/);
   assert.equal(G.nats[0].losses, loss0);
@@ -69,7 +69,7 @@ test('총격을 받는 분대·멀쩡한 분대는 합치지 않는다', () => {
   const a = unit(T, 0, 'rifle', 8.5, 10.5), b = unit(T, 0, 'rifle', 10.5, 10.5), c = unit(T, 0, 'rifle', 12.5, 10.5);
   thin(T, a, 3); G.time = 30; b._hitT = 1e9; // b는 방금 맞음(계속)
   for (let i = 0; i < 100; i++) { b._hitT = G.time; T.rtTick(.1); }
-  assert.equal(G.units.filter(u => u.nat === 0).length, 3);
+  assert.equal(G.units.filter(u => u.nat === 0 && !u.kcUav).length, 3);
 });
 
 test('차를 버린 승무원은 낙오자가 되어 내린다', () => {

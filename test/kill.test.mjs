@@ -1,0 +1,130 @@
+// 묶음 K-2: 킬체인(06zf-kill) — 탐지 → 식별 → 지정 → 사격 → 피해 평가, 적 기지 시설 노리기
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { loadGame, seedRandom } from './harness.mjs';
+
+const F = (T, n) => T.__get(n) ?? T.__eval(n);
+function setup(T, cfg = {}) {
+  T.newGame({ slots: ['human', 'human', 'none', 'none'], size: 's', seed: 3, fog: false, ...cfg });
+  const G = T.G; G.nats[0].auto = false; G.nats[1].auto = false; G.wx = 'clear'; G.wxLock = true; seedRandom(T, 7);
+  T.rtTick(.1);   // 첫 틱에 기지 시설
+  G.units = []; G.kc = {}; T.bump();
+  return G;
+}
+const fort = (T, n, k) => F(T, 'baseF')(n, k);
+const put = (T, n, ty, x, z) => { const u = T.mkUnit(n, ty, Math.floor(z), Math.floor(x)); u.x = x; u.z = z; u.path = []; u.hold = true; return u; };
+const kcT = (T, n, f) => T.G.kc && T.G.kc[n] && T.G.kc[n].list.get('f' + f.id);
+function tick(T, sec) { for (let i = 0; i < sec * 10; i++) { T.rtTick(.1); } }
+// 적 시설에서 d칸 떨어진, 지도 안쪽 방향 자리
+function near(T, f, d) { const N = T.N; const vx = N / 2 - f.x, vz = N / 2 - f.z, L = Math.hypot(vx, vz) || 1; return [f.x + vx / L * d, f.z + vz / L * d]; }
+
+test('드론이 가까이 보면 적 시설을 식별하고, 멀리서는 모르고, 무엇으로 봤는지 남긴다', () => {
+  const T = loadGame(); const G = setup(T);
+  const toc = fort(T, 1, 'toc');
+  put(T, 0, 'rifle', ...near(T, toc, 12)); T.bump(); tick(T, 1);
+  assert.equal(kcT(T, 0, toc), undefined, '12칸 밖 소총분대는 모른다');
+  put(T, 0, 'drone', ...near(T, toc, 4)); T.bump(); tick(T, 1);
+  const K = kcT(T, 0, toc); assert.ok(K, '표적 목록에 오름'); assert.equal(K.lv, 3); assert.equal(K.src, 'drone'); assert.equal(K.ty, 'toc'); assert.equal(K.ph, 'nom');
+});
+
+test('전자전팀은 적 지휘소 전파 방향을 잡아 탐지(1단계, 오차 있음)만 한다', () => {
+  const T = loadGame(); const G = setup(T);
+  const toc = fort(T, 1, 'toc');
+  const ew = put(T, 0, 'ew', ...near(T, toc, 11)); T.bump(); tick(T, 1);
+  const K = kcT(T, 0, toc); assert.ok(K, 'DF 탐지'); assert.equal(K.lv, 1); assert.equal(K.src, 'ew');
+  assert.ok(Math.hypot(K.x - toc.x, K.z - toc.z) > .5, '좌표 오차');
+  assert.equal(F(T, 'kcAt')(0, Math.floor(K.z), Math.floor(K.x)), null, '식별 전에는 칠 수 없음');
+  void ew;
+});
+
+test('적 포병 진지가 쏜 포탄이 우리 곁에 떨어지면 대포병 레이더가 진지를 식별한다', () => {
+  const T = loadGame(); const G = setup(T);
+  const fb = fort(T, 1, 'fbat');
+  const me = put(T, 0, 'rifle', T.N / 2 + .5, T.N / 2 + .5); put(T, 1, 'drone', me.x, me.z); T.bump();
+  G.nats[1].cp = 99; G.nats[1].supT = 0;
+  assert.ok(T.support(1, 'arty', me.r, me.c));
+  tick(T, 2); assert.equal(kcT(T, 0, fb), undefined, '레이더 처리 시간');
+  tick(T, 4);
+  const K = kcT(T, 0, fb); assert.ok(K, '대포병 레이더 탐지'); assert.equal(K.lv, 3); assert.equal(K.src, 'cbr');
+  assert.ok(Math.hypot(K.x - fb.x, K.z - fb.z) < 1.3);
+});
+
+test('식별한 시설은 안 보여도 알고 있는 좌표로 화력 지원을 부를 수 있다', () => {
+  const T = loadGame(); const G = setup(T);
+  const asp = fort(T, 1, 'asp'); const r = Math.floor(asp.z), c = Math.floor(asp.x);
+  put(T, 0, 'rifle', T.N / 2 + .5, T.N / 2 + .5); T.bump();
+  G.nats[0].cp = 99; G.nats[0].supT = 0;
+  assert.equal(T.canSupport(0, 'arty', r, c), false, '모르는 시설');
+  const d = put(T, 0, 'drone', ...near(T, asp, 3)); T.bump(); tick(T, 1);
+  assert.equal(kcT(T, 0, asp).lv, 3);
+  T.G.units = T.G.units.filter(u => u !== d); T.bump(); tick(T, .5);
+  assert.equal(F(T, 'visSet')(0).has(F(T, 'key')(r, c)), false, '지금은 안 보임');
+  G.nats[0].supT = 0;
+  assert.equal(T.canSupport(0, 'arty', r, c), true, '알고 있는 좌표');
+  assert.equal(T.canSupport(0, 'heli', r, c), false, '헬기 투입은 해당 없음');
+  assert.equal(F(T, 'visSet')(0).has(F(T, 'key')(r, c)), false, '시야는 그대로');
+});
+
+test('AI(부관)는 식별한 적 기지 시설을 지휘점수 화력으로 치고, 탄착 뒤 관측자가 있으면 피해를 평가한다', () => {
+  const T = loadGame(); const G = setup(T);
+  const fb = fort(T, 1, 'fbat');
+  const d = put(T, 0, 'drone', ...near(T, fb, 3)); T.bump(); tick(T, 1);
+  const K = kcT(T, 0, fb); assert.equal(K.lv, 3);
+  G.nats[0].auto = true; G.nats[0].cp = 99; G.nats[0].supT = 0;
+  assert.ok(F(T, 'kcSupport')(0), '사격 요청');
+  assert.equal(K.ph, 'fire'); assert.equal(K.shots, 1); assert.ok(['air', 'arty', 'cruise', 'tbm'].includes(K.fire.kind));
+  // 시설을 부수고(맞았다고 치고) 평가 시간을 넘긴다
+  F(T, 'fortRemove')(fb, 'blast'); G.nats[0].auto = false;
+  tick(T, 16);
+  assert.equal(kcT(T, 0, fb), undefined, '파괴 확인 뒤 목록에서 지움');
+  assert.ok(G.kc[0].st.kill >= 1);
+  void d;
+});
+
+test('관측자가 없으면 평가 불가 → 드론을 보내 확인한다', () => {
+  const T = loadGame(); const G = setup(T);
+  const toc = fort(T, 1, 'toc');
+  const d = put(T, 0, 'drone', ...near(T, toc, 3)); T.bump(); tick(T, 1);
+  const K = kcT(T, 0, toc);
+  // 드론을 멀리 보낸 뒤 사격했다고 친다
+  const far = [T.N / 2 + .5, T.N / 2 + .5]; d.x = far[0]; d.z = far[1]; d.r = Math.floor(d.z); d.c = Math.floor(d.x); d.hold = false; T.bump();
+  F(T, 'kcFired')(0, G.kc[0], K, 'sup', 'arty'); K.fire.due = G.time;
+  tick(T, 1);
+  assert.equal(K.ph, 'bda'); assert.equal(K.res, '?');
+  tick(T, 2.5);
+  assert.ok(d._kcT && d._kcT.why === 'bda' && d.path.length, '쉬는 드론이 확인하러 간다');
+});
+
+test('쉬고 있는 곡사 화기는 사거리 안 식별된 시설을 스스로 쏜다(지휘점수 없이)', () => {
+  const T = loadGame(); const G = setup(T);
+  const toc = fort(T, 1, 'toc');
+  put(T, 0, 'drone', ...near(T, toc, 3));
+  const mv = put(T, 0, 'mortv', ...near(T, toc, 9)); mv.hold = false; mv.cd = 0; T.bump();
+  const cp = G.nats[0].cp; const L0 = (G.shells || []).length;
+  tick(T, 2.2);
+  assert.ok((G.shells || []).length > L0, '포탄 발사');
+  assert.ok(G.shells.some(s => s.src === mv.id && Math.hypot(s.x1 - toc.x, s.z1 - toc.z) < 2.5));
+  assert.equal(G.nats[0].cp >= cp, true, '지휘점수 안 씀');
+  assert.equal(kcT(T, 0, toc).ph, 'fire');
+});
+
+test('안개 속 적 기지 시설은 알 때만 보이고, 지휘소 무인기가 적 출발 지역을 정찰한다', () => {
+  const T = loadGame(); const G = setup(T, { fog: true });
+  const toc = fort(T, 1, 'toc'); const knows = F(T, 'kcvKnows');
+  put(T, 0, 'rifle', T.N / 2 + .5, T.N / 2 + .5); T.bump(); tick(T, .5);
+  assert.equal(knows(0, toc), false);
+  G.nats[0].auto = true; G.time = 200;
+  tick(T, 1);
+  const uav = G.units.find(u => u.nat === 0 && u.kcUav);
+  assert.ok(uav, '무인기 출격');
+  const to = uav.kcUav.to; assert.ok(T.inZone(1, Math.floor(to.z), Math.floor(to.x)) || Math.hypot(to.x - toc.x, to.z - toc.z) < T.N, '적 쪽으로');
+  // 시설 곁에서 보면 안다
+  G.nats[0].auto = false; put(T, 0, 'drone', ...near(T, toc, 3)); T.bump(); tick(T, 1);
+  assert.equal(knows(0, toc), true);
+});
+
+test('KC.off면 아무것도 하지 않는다', () => {
+  const T = loadGame(); T.__eval('KC.off=1'); const G = setup(T);
+  const toc = fort(T, 1, 'toc'); put(T, 0, 'drone', ...near(T, toc, 3)); T.bump(); tick(T, 1);
+  assert.equal(kcT(T, 0, toc), undefined);
+});
