@@ -4,7 +4,7 @@ import { loadGame, seedRandom } from './harness.mjs';
 
 const fn = (T, name) => T.__get(name);
 const start = (T, auto, seed = 5) => { seedRandom(T, seed); T.newGame({ slots: ['human', 'ai', 'none', 'none'], size: 's', seed, fog: true, speed: 0, auto }); };
-const mine = T => T.G.units.filter(u => u.nat === 0 && !u.sqd);   // 분대 드론(분대 장비)은 증원 부대가 아니다
+const mine = T => T.G.units.filter(u => u.nat === 0 && !u.sqd && !u.kcUav);   // 분대 드론(분대 장비)·지휘소 무인기(06zf 킬체인)는 증원 부대가 아니다
 
 test('부관: 기본은 꺼져 있고 cfg.auto로 켠다', () => {
   const T = loadGame();

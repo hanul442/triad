@@ -89,6 +89,7 @@ function aarCard(rec){const A=rec.aar;if(!A)return '';const S=rec.stats||{};cons
    ${row('보병 교전 거리',x=>{const t=aarTop(x.dInf);return t?`${AAR_BIN[t.i]} <small>${t.p}%</small>`:'—';},'보병이 가장 자주 쏜 거리 구간')}
    ${row('아군 오사',x=>x.ff?`<span class="bad">${x.ff}건</span>`:'0','같은 편이 준 피해')}
    ${row('사전 표적 사격',x=>`${x.trpFire}<small>회 · 표적 ${x.trp.length}</small>`,'조정 없이 바로 효력사한 포격')}
+   ${typeof kcvAarRow==='function'?row('킬체인',x=>kcvAarRow(x),'적 시설·고가치 장비를 탐지·식별해 치고 피해를 평가한 결과'):''}
    ${row('예비대 투입',x=>x.res.length?x.res.map(fmtT).slice(0,3).join(', '):'—','AI 예비 중대가 전투에 들어간 때')}
    ${row('거점 강화·재편성',x=>x.cons?`${x.cons}회`:'—','거점을 차지한 뒤 탄약 나눠 맞추기·LACE 보고')}
    ${row('중상자 후송',x=>x.hw?`${P(x.evR)} <small>${x.hw}명</small>`:'—','중상자 중 구급차로 후송된 비율(경상자는 제자리 처치)')}
