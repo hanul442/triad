@@ -80,7 +80,8 @@ function kcTick(){const t=kcNow();
 function kcDF(n,K){const ew=G.units.filter(u=>u.nat===n&&u.type==='ew'&&!u.pax&&!u.inV);if(!ew.length)return;
   for(const f of G.forts||[]){if(f.k!=='toc'&&f.k!=='cpost')continue;if(f.nat===n||!hostile(n,f.nat)||f.prog<1)continue;
     if(!ew.some(u=>Math.hypot(u.x-f.x,u.z-f.z)<=KC.df.R))continue;const T=K.list.get('f'+f.id);if(T&&T.lv>=2)continue;
-    const er=KC.df.err[0]+Math.random()*(KC.df.err[1]-KC.df.err[0]),a=Math.random()*6.283;
+    const er=KC.df.err[0]+Math.random()*(KC.df.err[1]-KC.df.err[0]);let a=Math.random()*6.283;
+    for(let i=0;i<8;i++){const qx=f.x+Math.cos(a)*er,qz=f.z+Math.sin(a)*er;if(qx>.1&&qx<N-.1&&qz>.1&&qz<N-.1)break;a+=.785;}   // 지도 끝에 잘려 오차가 사라지지 않게
     const x=Math.min(N-.1,Math.max(.1,f.x+Math.cos(a)*er)),z=Math.min(N-.1,Math.max(.1,f.z+Math.sin(a)*er));
     const R=kcSee(n,K,'f'+f.id,{k:'fort',id:f.id,ty:'?',nat:f.nat,x,z,err:er},1,'ew');R.err=er;if(typeof tacN==='function')tacN('kc_df');}}
 /* 대포병 레이더: 적 포병 화력진지에서 날아온 포탄이 우리 곁(6칸)에 떨어지면 몇 초 뒤 진지를 식별한다 */

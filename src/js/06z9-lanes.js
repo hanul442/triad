@@ -12,7 +12,7 @@
    - 구난차는 고장 차량을 회수하러 갈 때만 전방에 들어간다(적이 바로 곁이면 기다리는 06g-logi 규칙은 그대로). 일을 마치면 다시 전방 밖으로.
    - 후방·이동: 보급소·환자집결지·포병 자리는 원래 출발 지역(후방)이다. 명령의 행군/전술 방식은 02c-order가 구역으로 정한다.
    실측: node tools/lanes.mjs (AI 판에서 비전투 차량의 전방 체류·손실). */
-const LANE={types:{sup:1,amb:1,rec:1,spg:1,mlrs:1,rexton:1,tasman:1},dt:1,step:.5,lrpWait:30,come:.3,full:.9,comeMax:25,quiet:5,suppQ:.2,ordQuiet:20};
+const LANE={types:{sup:1,amb:1,rec:1,spg:1,mlrs:1,rexton:1,tasman:1},dt:1,step:.5,lrpWait:30,come:.3,full:.9,comeMax:25,quiet:5,suppQ:.2,ordQuiet:20,here:1.2};
 const lnFront=(n,x,z)=>typeof zoneAt==='function'&&zoneAt(n,x,z)==='front';
 /* (x,z)에서 (tx,tz) 쪽으로 걸으며 처음 나오는 전방 밖 자리. 끝까지 전방이면 null */
 function lnBack(u,x,z,tx,tz){const dx=tx-x,dz=tz-z,L=Math.hypot(dx,dz);if(L<.01)return lnFront(u.nat,x,z)?null:[x,z];
@@ -31,7 +31,10 @@ function lnGuard(u,t){const fresh=u.path!==u._lnP;if(!fresh&&(u._lnT||0)>t)retur
   if(lnFront(n,u.x,u.z)){
     // 이미 전방: 길 끝이 전방 밖이면 그대로 빠져나가게 두고, 아니면 보급소 쪽 첫 안전 자리로
     const P=u.path;if(P&&P.length){const e=P[P.length-1];if(!lnFront(n,e[0],e[1]))return;}
-    const h=lnHome(u);const p=lnBack(u,u.x,u.z,h.x,h.z)||[h.x,h.z];const Q=pathPts(u,p[0],p[1]);
+    const h=lnHome(u);const p=lnBack(u,u.x,u.z,h.x,h.z)||[h.x,h.z];
+    // 물러날 자리에 이미 와 있으면(보급소까지 전방에 들어감) 더 갈 데가 없다: 같은 길을 매 틱 다시 주면 제자리에서 영영 '가는 중'이 된다
+    if(Math.hypot(p[0]-u.x,p[1]-u.z)<LANE.here)return;const Q=pathPts(u,p[0],p[1]);
+    if(Q&&Q.length){const e=Q[Q.length-1];if(Math.hypot(e[0]-u.x,e[1]-u.z)<LANE.here)return;}   // 자리가 막혀 길이 바로 앞에서 끝나도 마찬가지(교통의 빈자리 찾기와 서로 길을 뒤집지 않게)
     if(Q&&Q.length){u.path=Q;u.dest=[p[0],p[1]];u.tgt=null;u.tgtTile=null;if(u.lj&&u.lj.k==='serve')u.lj=null;tacLn('out');}return;}
   const P=u.path;if(!P||!P.length)return;
   // 길을 따라 걸으며 전방에 처음 닿는 곳을 찾아 그 바로 앞에서 끊는다(곧은 길은 점 하나뿐이라 구간 안을 잰다)
@@ -39,7 +42,10 @@ function lnGuard(u,t){const fresh=u.path!==u._lnP;if(!fresh&&(u._lnT||0)>t)retur
   for(let i=0;i<P.length;i++){const [qx,qz]=P[i];const L=Math.hypot(qx-px,qz-pz);let hit=-1;
     for(let s=LANE.step;s<L+LANE.step;s+=LANE.step){const k=Math.min(1,s/(L||1));if(lnFront(n,px+(qx-px)*k,pz+(qz-pz)*k)){hit=Math.max(0,k-LANE.step/(L||1));break;}}
     if(hit>=0){const ex=px+(qx-px)*hit,ez=pz+(qz-pz)*hit;u.path=P.slice(0,i);if(Math.hypot(ex-px,ez-pz)>.2)u.path.push([ex,ez]);
-      const l=u.path.length?u.path[u.path.length-1]:[u.x,u.z];u.dest=[l[0],l[1]];tacLn('cut');return;}
+      const l=u.path.length?u.path[u.path.length-1]:[u.x,u.z];
+      // 끊은 자리가 바로 앞이면 선다(여러 대가 같은 끊긴 자리로 몰려 서로 비비며 '가는 중'으로 굳지 않게)
+      if(Math.hypot(l[0]-u.x,l[1]-u.z)<LANE.here){u.path=[];u.dest=null;tacLn('cut');return;}
+      u.dest=[l[0],l[1]];tacLn('cut');return;}
     px=qx;pz=qz;}}finally{u._lnP=u.path;}}
 const tacLn=k=>{if(typeof tacN==='function')tacN('lane_'+k);};
 
