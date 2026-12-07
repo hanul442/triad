@@ -62,6 +62,8 @@ const navWreckN=()=>{let n=0;for(const c of G.covers||[])if(c.kind==='wreck'&&c.
 function navStamp(cost,W,list,cls,mask){const cs=1/NAV_R,clr=NAV_CLR[cls];   // mask: 이 큰 칸들 안의 작은 칸만 찍는다(navBase 부분 갱신)
   for(const o of list){const rule=NAV_RULE[o.k];const v=rule?rule[cls==='mtn'?'inf':cls]:0;if(!v)continue;const R=Math.max(o.hl,o.hw)+clr+cs;
     const j0=Math.max(0,Math.floor((o.x-R)*NAV_R)),j1=Math.min(W-1,Math.floor((o.x+R)*NAV_R)),i0=Math.max(0,Math.floor((o.z-R)*NAV_R)),i1=Math.min(W-1,Math.floor((o.z+R)*NAV_R));
+    if(mask){// 표시된 큰 칸에 걸치지 않으면 건너뛴다(결과 같음, 빠름)
+      let hit=false;for(let r=(i0/NAV_R)|0;r<=((i1/NAV_R)|0)&&!hit;r++)for(let c=(j0/NAV_R)|0;c<=((j1/NAV_R)|0);c++)if(mask[r*N+c]){hit=true;break;}if(!hit)continue;}
     // inBox를 풀어 쓴다: cos·sin을 상자마다 한 번만 구한다(계산 순서가 같아 결과도 똑같다)
     const ox=o.x,oz=o.z,co=Math.cos(o.ry),sn=Math.sin(o.ry),hl=o.hl+clr,hw=o.hw+clr;
     for(let i=i0;i<=i1;i++){const dz=(i+.5)*cs-oz;
@@ -69,59 +71,95 @@ function navStamp(cost,W,list,cls,mask){const cs=1/NAV_R,clr=NAV_CLR[cls];   // 
         const dx=(j+.5)*cs-ox;if(!(Math.abs(dx*co-dz*sn)<=hl&&Math.abs(dx*sn+dz*co)<=hw))continue;
         if(v===2)cost[k]=0;else if(cost[k]<8)cost[k]+=4;}}}}
 /* navBase 기억: 지형(TC)이 그대로면 지형 층을 다시 쓰고, 장애물이 늘기만 했으면(잔해 차량 추가 등) 새 것만 더 찍는다.
-   찍기(navStamp)는 '0으로' 또는 '8 미만이면 +4'라서 순서와 상관없이 결과가 같다 */
+   찍기(navStamp)는 '0으로' 또는 '8 미만이면 +4'라서 순서와 상관없이 결과가 같다.
+   바뀐 큰 칸(C.dirty: 큰 칸 표시, null = 전부)을 남겨 navGrid가 그 둘레만 다시 계산하게 한다(광역 지도 성능) */
 const NAVB={};
+/* 장애물 목록 비교: navObstacles는 늘 같은 순서(소품 → 잔해 차량 → 방어물)로 만들므로, 지난 목록과 앞에서부터 맞춰 보며
+   빠진 것(gone)·생긴 것(add)만 고른다. 어긋나면 64개 앞까지 다시 맞는 곳을 찾는다. 결과는 언제나 '지난 − gone + add = 새 목록'(개수까지)이라
+   찍기 결과가 처음부터 찍은 것과 같다. 열쇠 문자열·Map이 필요 없어 광역 지도(장애물 수만 개)에서 빠르다 */
+const navObsEq=(a,b)=>a.k===b.k&&a.x===b.x&&a.z===b.z&&a.ry===b.ry&&a.hl===b.hl&&a.hw===b.hw;
+function navObsDiff(A,B){const gone=[],add=[];let i=0,j=0;const LA=64;
+  while(i<A.length&&j<B.length){if(navObsEq(A[i],B[j])){i++;j++;continue;}
+    let d=0;for(let q=1;q<=LA&&i+q<A.length;q++)if(navObsEq(A[i+q],B[j])){d=q;break;}
+    if(d){for(let q=0;q<d;q++)gone.push(A[i+q]);i+=d;continue;}
+    for(let q=1;q<=LA&&j+q<B.length;q++)if(navObsEq(A[i],B[j+q])){d=q;break;}
+    if(d){for(let q=0;q<d;q++)add.push(B[j+q]);j+=d;continue;}
+    gone.push(A[i++]);add.push(B[j++]);}
+  while(i<A.length)gone.push(A[i++]);while(j<B.length)add.push(B[j++]);return {gone,add};}
 const navObsKey=o=>o.k+'|'+o.x+'|'+o.z+'|'+o.ry+'|'+o.hl+'|'+o.hw;
+/* 장애물이 찍힐 수 있는 큰 칸들을 표시(navStamp와 같은 범위) */
+function navMarkObs(mask,list,cls){const cs=1/NAV_R,clr=NAV_CLR[cls],W=N*NAV_R;
+  for(const o of list){const R=Math.max(o.hl,o.hw)+clr+cs;
+    const c0=(Math.max(0,Math.floor((o.x-R)*NAV_R))/NAV_R)|0,c1=(Math.min(W-1,Math.floor((o.x+R)*NAV_R))/NAV_R)|0,r0=(Math.max(0,Math.floor((o.z-R)*NAV_R))/NAV_R)|0,r1=(Math.min(W-1,Math.floor((o.z+R)*NAV_R))/NAV_R)|0;
+    for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++)mask[r*N+c]=1;}}
 function navBase(cls){if(NAV.base[cls])return NAV.base[cls];
   const W=N*NAV_R,clr=NAV_CLR[cls];const ty=cls==='mtn'?'alp':cls==='inf'||cls==='eng'?'rifle':cls==='trk'||cls==='dz'?'tank':'ifv';   // 궤도 차량은 바퀴 차량이 못 가는 땅(상륙 절벽 숲)도 오른다
-  const TC=new Uint8Array(N*N);for(let r=0;r<N;r++)for(let c=0;c<N;c++){const m=mcost(ty,G.map[r][c]);TC[r*N+c]=m===Infinity?0:Math.min(250,m);}
   let C=NAVB[cls];
+  // 지형 비용(TC): 격자를 다시 만들 때마다 새로 읽는다(시험·임무가 navV를 안 올리고 칸을 고치는 일이 있다).
+  // 한 번 다시 만들 때(같은 NAV.obs) 같은 병종(ty)을 쓰는 부대 종류끼리는 나눠 쓴다(보병·공병은 rifle, 궤도·공병전차는 tank)
+  const TK=NAVB.tc&&NAVB.tc.obs===NAV.obs&&NAVB.tc.g===G?NAVB.tc:(NAVB.tc={obs:NAV.obs,g:G});let TC=TK[ty];
+  if(!TC||TC.length!==N*N){TC=new Uint8Array(N*N);for(let r=0;r<N;r++)for(let c=0;c<N;c++){const m=mcost(ty,G.map[r][c]);TC[r*N+c]=m===Infinity?0:Math.min(250,m);}TK[ty]=TC;}
+  if(C&&C.TC&&C.TC!==TC&&C.TC.length===TC.length){let same=true;for(let q=0;q<TC.length;q++)if(C.TC[q]!==TC[q]){same=false;break;}if(same)TC=C.TC;}
   const tc=(x,z)=>{if(x<0||z<0||x>=N||z>=N)return 0;return TC[(z|0)*N+(x|0)];};const d=clr+.08;
   const terrAt=(i,j)=>{const pz=(i+.5)/NAV_R,px=(j+.5)/NAV_R;let m=tc(px,pz);
     // 차량: 차폭만큼 건물·물 칸에서 떨어진다
     if(m&&clr>.05&&(!tc(px+d,pz)||!tc(px-d,pz)||!tc(px,pz+d)||!tc(px,pz-d)))m=0;return m;};
+  let dirty=new Uint8Array(N*N),full=false;
   if(!C||C.N!==N||C.W!==W||C.clr!==clr||C.TC.length!==TC.length){
     const terr=new Uint8Array(W*W);for(let i=0;i<W;i++)for(let j=0;j<W;j++)terr[i*W+j]=terrAt(i,j);
-    C=NAVB[cls]={N,W,clr,TC,terr,keys:null,cost:null,list:null};}
-  else{// 바뀐 칸(건물 붕괴 등)과 그 옆 칸만 다시 계산한다(작은 칸 값은 ±1칸 안의 지형만 본다)
+    C=NAVB[cls]={N,W,clr,TC,terr,keys:null,cost:null,list:null};full=true;}
+  else if(C.TC!==TC){// 바뀐 칸(건물 붕괴 등)과 그 옆 칸만 다시 계산한다(작은 칸 값은 ±1칸 안의 지형만 본다)
     const mask=new Uint8Array(N*N);let any=false;
     for(let r=0;r<N;r++)for(let c=0;c<N;c++)if(C.TC[r*N+c]!==TC[r*N+c]){any=true;for(let a=Math.max(0,r-1);a<=Math.min(N-1,r+1);a++)for(let b=Math.max(0,c-1);b<=Math.min(N-1,c+1);b++)mask[a*N+b]=1;}
     if(any){const terr=C.terr.slice();const R=NAV_R;
-      for(let r=0;r<N;r++)for(let c=0;c<N;c++){if(!mask[r*N+c])continue;for(let i=r*R;i<r*R+R;i++)for(let j=c*R;j<c*R+R;j++)terr[i*W+j]=terrAt(i,j);}
+      for(let r=0;r<N;r++)for(let c=0;c<N;c++){if(!mask[r*N+c])continue;dirty[r*N+c]=1;for(let i=r*R;i<r*R+R;i++)for(let j=c*R;j<c*R+R;j++)terr[i*W+j]=terrAt(i,j);}
       if(C.cost){const cost=C.cost.slice();for(let r=0;r<N;r++)for(let c=0;c<N;c++){if(!mask[r*N+c])continue;for(let i=r*R;i<r*R+R;i++)for(let j=c*R;j<c*R+R;j++)cost[i*W+j]=terr[i*W+j];}
         navStamp(cost,W,C.list,cls,mask);C.cost=cost;}
-      C.terr=terr;C.TC=TC;}}
-  // 장애물 열쇠는 NAV.obs 하나에 한 번만 만든다(네 부대 종류가 같이 쓴다)
-  if(NAVB.obs!==NAV.obs){NAVB.obs=NAV.obs;const L=NAV.obs.filter(o=>!o.fort),K=L.map(navObsKey),M=new Map();for(const k of K)M.set(k,(M.get(k)||0)+1);NAVB.ol={L,K,M};}
-  const list=NAVB.ol.L,keys=NAVB.ol.M;
+      C.terr=terr;}
+    C.TC=TC;}
+  // 바탕 장애물(방어물 제외)은 NAV.obs 하나에 한 번만 고른다(네 부대 종류가 같이 쓴다)
+  if(NAVB.obs!==NAV.obs){NAVB.obs=NAV.obs;NAVB.L=NAV.obs.filter(o=>!o.fort);}
+  const list=NAVB.L;
   let cost=null;
-  if(C.keys){let sub=true;for(const [k,n] of C.keys)if((keys.get(k)||0)<n){sub=false;break;}
-    if(sub){const left=new Map(C.keys);const extra=[],K=NAVB.ol.K;for(let q=0;q<list.length;q++){const k=K[q];const n=left.get(k)||0;if(n>0)left.set(k,n-1);else extra.push(list[q]);}
-      cost=C.cost.slice();navStamp(cost,W,extra,cls);}
-    else if(C.K&&C.list){// 장애물이 빠졌다(차가 밟혀 부서지는 등): 빠진 것 둘레 큰 칸만 지형부터 다시 찍는다. 나머지 칸에는 새로 생긴 것만 더 찍는다
-      const left=new Map(keys),gone=[];for(let q=0;q<C.list.length;q++){const k=C.K[q];const n=left.get(k)||0;if(n>0)left.set(k,n-1);else gone.push(C.list[q]);}
-      if(gone.length<=64){const mask=new Uint8Array(N*N),cs=1/NAV_R,R0=NAV_R;
-        for(const o of gone){const R=Math.max(o.hl,o.hw)+clr+cs;
-          const c0=(Math.max(0,Math.floor((o.x-R)*NAV_R))/R0)|0,c1=(Math.min(W-1,Math.floor((o.x+R)*NAV_R))/R0)|0,r0=(Math.max(0,Math.floor((o.z-R)*NAV_R))/R0)|0,r1=(Math.min(W-1,Math.floor((o.z+R)*NAV_R))/R0)|0;
-          for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++)mask[r*N+c]=1;}
-        const lo=new Map(C.keys),extra=[],K=NAVB.ol.K;for(let q=0;q<list.length;q++){const k=K[q];const n=lo.get(k)||0;if(n>0)lo.set(k,n-1);else extra.push(list[q]);}
-        cost=C.cost.slice();const terr=C.terr;
-        for(let r=0;r<N;r++)for(let c=0;c<N;c++){if(!mask[r*N+c])continue;for(let i=r*R0;i<r*R0+R0;i++)for(let j=c*R0;j<c*R0+R0;j++)cost[i*W+j]=terr[i*W+j];}
-        navStamp(cost,W,list,cls,mask);
-        if(extra.length){const inv=new Uint8Array(N*N);for(let q=0;q<N*N;q++)inv[q]=mask[q]?0:1;navStamp(cost,W,extra,cls,inv);}}}}
-  if(!cost){cost=C.terr.slice();navStamp(cost,W,list,cls);}
-  C.keys=keys;C.cost=cost;C.list=list;C.K=NAVB.ol.K;
-  return NAV.base[cls]={W,cost};}
+  if(C.list===list)cost=C.cost;
+  else if(C.list&&C.cost){const {gone,add}=navObsDiff(C.list,list);
+    if(!gone.length){cost=C.cost.slice();if(add.length){navStamp(cost,W,add,cls);navMarkObs(dirty,add,cls);}}
+    else if(gone.length<=64){// 장애물이 빠졌다(차가 밟혀 부서지는 등): 빠진 것 둘레 큰 칸만 지형부터 다시 찍는다. 나머지 칸에는 새로 생긴 것만 더 찍는다
+      const mask=new Uint8Array(N*N),R0=NAV_R;navMarkObs(mask,gone,cls);
+      cost=C.cost.slice();const terr=C.terr;
+      for(let r=0;r<N;r++)for(let c=0;c<N;c++){if(!mask[r*N+c])continue;dirty[r*N+c]=1;for(let i=r*R0;i<r*R0+R0;i++)for(let j=c*R0;j<c*R0+R0;j++)cost[i*W+j]=terr[i*W+j];}
+      navStamp(cost,W,list,cls,mask);
+      if(add.length){const inv=new Uint8Array(N*N);for(let q=0;q<N*N;q++)inv[q]=mask[q]?0:1;navStamp(cost,W,add,cls,inv);navMarkObs(dirty,add,cls);}}}
+  if(!cost){cost=C.terr.slice();navStamp(cost,W,list,cls);full=true;}
+  C.cost=cost;C.list=list;
+  return NAV.base[cls]={W,cost,dirty:full?null:dirty};}
+/* 이동 격자 = 바탕 + 방어물 층(+ 차량은 열림 연산). 지난 격자가 있으면 바뀐 큰 칸(바탕이 바뀐 곳·방어물이 생기거나 없어진 곳)
+   둘레만 다시 계산한다. 결과는 처음부터 만든 것과 같다(열림 연산은 ±2 작은 칸만 보므로 바뀐 칸 ±1 큰 칸만 다시 계산) */
+const NAVG={};
 function navGrid(cls){const q=NAV.grids[cls];
   if(q&&NAV.g===G&&NAV.nv===(G.navV||0)&&NAV.fv===(G.fortNV||0)&&NAV.cl===(G.covers?G.covers.length:0)&&NAV.pl===(G.props?G.props.length:0))return q;
   const wn=navWreckN(),pl=G.props?G.props.length:0;
-  if(NAV.g!==G||NAV.nv!==(G.navV||0)||NAV.wn!==wn||NAV.pl!==pl||NAV.n!==N){NAV.g=G;NAV.nv=G.navV||0;NAV.wn=wn;NAV.pl=pl;NAV.n=N;NAV.base={};NAV.grids={};NAV.fv=null;}
+  if(NAV.g!==G||NAV.nv!==(G.navV||0)||NAV.wn!==wn||NAV.pl!==pl||NAV.n!==N){if(NAV.g!==G||NAV.n!==N){for(const k in NAVG)delete NAVG[k];}NAV.g=G;NAV.nv=G.navV||0;NAV.wn=wn;NAV.pl=pl;NAV.n=N;NAV.base={};NAV.grids={};NAV.fv=null;}
   if(NAV.fv!==(G.fortNV||0)){NAV.fv=G.fortNV||0;NAV.grids={};}
   NAV.cl=G.covers?G.covers.length:0;
   if(NAV.grids[cls])return NAV.grids[cls];
-  NAV.obs=navObstacles();const b=navBase(cls);const cost=b.cost.slice();navStamp(cost,b.W,NAV.obs.filter(o=>o.fort),cls);
-  if(cls==='veh'||cls==='trk')navOpen(cost,b.W);
-  return NAV.grids[cls]={W:b.W,cost};}
+  NAV.obs=navObstacles();const b=navBase(cls),W=b.W;
+  const F=NAV.obs.filter(o=>o.fort);const open=cls==='veh'||cls==='trk';
+  const P=NAVG[cls];let pre,cost;
+  // 부분 갱신: 같은 판·같은 크기의 지난 격자가 있고, 바탕이 부분만 바뀌었을 때
+  let D=null;
+  if(P&&P.g===G&&P.W===W&&(P.base===b||b.dirty)){D=new Uint8Array(N*N);if(P.base!==b)D.set(b.dirty);
+    const {gone,add}=navObsDiff(P.F,F);const ch=gone.concat(add);
+    navMarkObs(D,ch,cls);let nd=0;for(let i=0;i<N*N;i++)nd+=D[i];if(nd>N*N/4)D=null;}
+  if(D){const R=NAV_R;pre=P.pre.slice();const bc=b.cost;
+    for(let r=0;r<N;r++)for(let c=0;c<N;c++){if(!D[r*N+c])continue;for(let i=r*R;i<r*R+R;i++){const o=i*W;for(let j=c*R;j<c*R+R;j++)pre[o+j]=bc[o+j];}}
+    navStamp(pre,W,F,cls,D);
+    if(open){const E=new Uint8Array(N*N);for(let r=0;r<N;r++)for(let c=0;c<N;c++){if(!D[r*N+c])continue;for(let a=Math.max(0,r-1);a<=Math.min(N-1,r+1);a++)for(let e=Math.max(0,c-1);e<=Math.min(N-1,c+1);e++)E[a*N+e]=1;}
+      cost=P.cost.slice();navOpenAt(pre,cost,W,E);}
+    else cost=pre;}
+  else{pre=b.cost.slice();navStamp(pre,W,F,cls);if(open){cost=pre.slice();navOpen(cost,W);}else cost=pre;}
+  NAVG[cls]={g:G,W,base:b,F,pre,cost};
+  return NAV.grids[cls]={W,cost};}
 /* 차량 격자 다듬기(열림 연산): 3×3 작은 칸(약 7m 네모)이 통째로 비어 있는 곳에 속한 칸만 남긴다.
    주차 차 사이 틈처럼 차 중심은 들어가도 차체(길이 7~8m)가 돌 수 없는 좁은 틈·외딴 칸으로 길을 내지 않게 한다 */
 function navOpen(cost,W){const ok=new Uint8Array(W*W);
@@ -129,6 +167,13 @@ function navOpen(cost,W){const ok=new Uint8Array(W*W);
   for(let i=0;i<W;i++)for(let j=0;j<W;j++){const k=i*W+j;if(!cost[k])continue;let keep=0;
     for(let a=-1;a<=1&&!keep;a++)for(let b=-1;b<=1;b++){const ii=i+a,jj=j+b;if(ii>=0&&jj>=0&&ii<W&&jj<W&&ok[ii*W+jj]){keep=1;break;}}
     if(!keep)cost[k]=0;}}
+/* navOpen을 큰 칸 표시(E) 안의 작은 칸에만: pre(열림 전)를 읽어 out에 쓴다. navOpen(pre 복사본)과 E 안의 값이 같다 */
+function navOpenAt(pre,out,W,E){const R=NAV_R;
+  const okAt=(i,j)=>{if(i<1||j<1||i>=W-1||j>=W-1)return 0;for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)if(!pre[(i+a)*W+j+b])return 0;return 1;};
+  for(let r=0;r<N;r++)for(let c=0;c<N;c++){if(!E[r*N+c])continue;
+    for(let i=r*R;i<r*R+R;i++)for(let j=c*R;j<c*R+R;j++){const k=i*W+j;const v=pre[k];if(!v){out[k]=0;continue;}let keep=0;
+      for(let a=-1;a<=1&&!keep;a++)for(let b=-1;b<=1;b++){const ii=i+a,jj=j+b;if(ii>=0&&jj>=0&&ii<W&&jj<W&&okAt(ii,jj)){keep=1;break;}}
+      out[k]=keep?v:0;}}}
 function navCost(cls,x,z){const g=navGrid(cls);const j=Math.floor(x*NAV_R),i=Math.floor(z*NAV_R);if(i<0||j<0||i>=g.W||j>=g.W)return 0;return g.cost[i*g.W+j];}
 /* walkable()가 부른다: 이 점에 서 있을 수 있나 */
 function navOk(u,x,z){const c=navCls(u);return !c||navCost(c,x,z)>0;}
@@ -172,10 +217,12 @@ function navPath(u,x,z){const cls=navCls(u);if(!cls)return null;const g=navGrid(
   const walls=(cls==='inf'||cls==='eng'||cls==='mtn')&&typeof edgePass==='function';
   // 칸 경계를 지날 수 있는지(navWallOk)는 이번 길찾기 동안 지도가 그대로라 칸 쌍마다 한 번만 계산한다
   const wok=walls?navWallMemo(S,gen):null;
+  // 통로 제한(04d2-hpa 계층 길찾기): NAV.mask가 있으면 표시된 큰 칸 안의 작은 칸만 훑는다
+  const M=NAV.mask,mg=NAV.mg;
   D[s]=0;P[s]=-1;st[s]=gen*2;push(s,H(s));let best=s,bh=H(s),n=0;
   while(hn&&n++<120000){const k=pop();if(st[k]===g3)continue;st[k]=g3;if(k===goal){best=k;break;}const h=H(k);if(h<bh){bh=h;best=k;}
     const i=(k/W)|0,j=k-i*W,dk=D[k];
-    for(let a=-1;a<=1;a++){const ni=i+a;if(ni<0||ni>=W)continue;for(let b=-1;b<=1;b++){if(!a&&!b)continue;const nj=j+b;if(nj<0||nj>=W)continue;const nk=ni*W+nj;const c=C[nk];if(!c||st[nk]===g3)continue;
+    for(let a=-1;a<=1;a++){const ni=i+a;if(ni<0||ni>=W)continue;for(let b=-1;b<=1;b++){if(!a&&!b)continue;const nj=j+b;if(nj<0||nj>=W)continue;const nk=ni*W+nj;const c=C[nk];if(!c||st[nk]===g3)continue;if(M&&M[((ni/NAV_R)|0)*N+((nj/NAV_R)|0)]!==mg)continue;
       if(a&&b&&(!C[i*W+nj]||!C[ni*W+j]))continue;
       if(walls&&!wok(i,j,ni,nj))continue;
       const nd=dk+c*(a&&b?1.414:1);if(nd<(st[nk]>=g2?D[nk]:Infinity)){D[nk]=nd;P[nk]=k;st[nk]=g2;push(nk,nd+H(nk));}}}}
@@ -190,7 +237,7 @@ function navPath(u,x,z){const cls=navCls(u);if(!cls)return null;const g=navGrid(
         if(out.length&&out[out.length-1][0]===A[0]&&out[out.length-1][1]===A[1])out.pop();out.push(A,B);pd=null;continue;}}
     if(q&&d!==pd&&pd!==null)out.push(pt(pv));pd=d;}
   if(cells.length){const L=pt(cells[cells.length-1]),e=out[out.length-1];if(!e||e[0]!==L[0]||e[1]!==L[1])out.push(L);}
-  out.reached=best===goal&&!cut;return out;}
+  out.reached=best===goal&&!cut;out.hit=best===goal;return out;}
 /* 목표 칸(gi,gj)이 시작 칸 s와 다른 덩어리면(navComp: 막힌 칸을 빼고 이어진 곳) s 덩어리에서 목표에 가장 가까운 칸, 아니면 -1.
    덩어리는 칸 경계 벽을 모르므로 보병은 같은 덩어리여도 못 갈 수 있다(그때는 예전처럼 A*가 찾는다) */
 function navNear(cls,W,s,gi,gj){if(typeof navComp!=='function')return -1;const K=navComp(cls);if(!K||K.W!==W)return -1;const lab=K.lab,L=lab[s];if(L<0||lab[gi*W+gj]===L)return -1;

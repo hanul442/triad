@@ -12,8 +12,10 @@ const SX={
   rounds:24,
 };
 /* 소품만 빼고(치울 수 있는 것만) 격자를 만든다: 그 격자에서도 막힌 칸은 지형이라 출구로 쓸 수 없다 */
-function sxGrids(cls){const P=G.props||[];const keep=P.filter(p=>!SX.kinds[p.k]);
-  NAV.g=null;G.props=keep;let terr;try{terr=navGrid(cls).cost.slice();}finally{G.props=P;NAV.g=null;}
+// 소품을 뺀 격자(terr)는 한 번 출구 열기(startExits) 동안 바뀌지 않는다(치우는 것은 소품뿐): 부대 종류마다 한 번만 만든다(광역 지도 성능)
+function sxGrids(cls){const P=G.props||[];let terr=SX._terr&&SX._terr[cls];
+  if(!terr){const keep=P.filter(p=>!SX.kinds[p.k]);NAV.g=null;G.props=keep;try{terr=navGrid(cls).cost.slice();}finally{G.props=P;NAV.g=null;}if(SX._terr)SX._terr[cls]=terr;}
+  else NAV.g=null;
   const g=navGrid(cls),K=navComp(cls);return {W:g.W,cost:g.cost,terr,K};}
 /* 이 부대 종류에게 출발점이 될 작은 칸들: 출발 부대 자리 + 살아 있는 세력의 출발 띠에서 넉넉한 빈 덩어리 */
 function sxSources(cls,S,zone){const W=S.W,K=S.K,src=new Set();
@@ -32,7 +34,7 @@ function sxLane(S,src){const W=S.W,C=S.cost,T=S.terr,K=S.K,D=new Float32Array(W*
     const i=(k/W)|0,j=k-i*W;
     for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){const ni=i+a,nj=j+b;if(ni<0||nj<0||ni>=W||nj>=W)continue;const q=ni*W+nj;if(!T[q])continue;
       const nd=D[k]+(C[q]?1:SX.blocked);if(nd<D[q]){D[q]=nd;P[q]=k;push(q,nd);}}}
-  if(end<0)return null;const out=[];for(let k=end;k>=0;k=P[k])if(!C[k])out.push(k);return out;}
+  if(end<0)return null;const out=[];let k0=end;for(let k=end;k>=0;k=P[k]){if(!C[k])out.push(k);k0=k;}out.src=k0;return out;}
 /* 막힌 칸을 덮는 소품(이 부대 종류를 완전히 막는 것)을 찾는다 */
 function sxPropsOn(cls,cells,W){const O=navObstacles(),clr=NAV_CLR[cls],cs=1/NAV_R,P=G.props||[],out=new Set();
   for(const o of O){const pk=SX.kinds[o.k];if(!pk)continue;const rule=NAV_RULE[o.k];if(!rule||!rule[cls])continue;
@@ -42,6 +44,11 @@ function sxPropsOn(cls,cells,W){const O=navObstacles(),clr=NAV_CLR[cls],cs=1/NAV
     let p=o.p;if(!p){let bd=.7;for(const q of P){if(q.k!==pk)continue;const d=Math.hypot(q.x-o.x,q.z-o.z);if(d<bd){bd=d;p=q;}}}
     if(p)out.add(p);}
   return out;}
+/* 광역 지도용: 방금 찾은 출구(cells)가 나온 덩어리의 출발점을 빼고, 남은 갇힌 덩어리마다 출구를 더 찾아 set에 더한다(최대 SX.batch개) */
+SX.batch=24;
+function sxMore(cls,S,src,cells,set){const lab=S.K.lab;let left=src,c=cells;
+  for(let q=0;q<SX.batch;q++){const L=c.src!=null?lab[c.src]:-1;if(L<0)break;left=left.filter(k=>lab[k]!==L);if(!left.length)break;
+    c=sxLane(S,left);if(!c||!c.length)break;for(const p of sxPropsOn(cls,c,S.W))set.add(p);}}
 /* 소품을 지도에서 뺀다: 엄폐 목록(propCovers가 만든 것)도 같이 뺀다 */
 function sxRemove(set){if(!set.size)return;const gone=[...set];
   G.props=G.props.filter(p=>!set.has(p));
@@ -50,10 +57,15 @@ function sxRemove(set){if(!set.size)return;const gone=[...set];
   G.navV=(G.navV||0)+1;G.propV=(G.propV||0)+1;NAV.g=null;
   (G.sxGone=G.sxGone||[]).push(...gone.map(p=>[p.k,+p.x.toFixed(2),+p.z.toFixed(2)]));}
 /* 출구 열기: 부대 종류마다 갇힌 출발점이 없어질 때까지(또는 SX.rounds 번) 소품을 치운다. 반환: 치운 소품 수 */
-function startExits(){if(!G||!G.map||!G.props||!G.props.length||typeof navGrid!=='function')return 0;let n=0;
+function startExits(){if(!G||!G.map||!G.props||!G.props.length||typeof navGrid!=='function')return 0;SX._terr={};try{return sxRun();}finally{SX._terr=null;}}
+function sxRun(){let n=0;
   // 먼저 출발 부대 자리, 다음에 출발 띠(나중에 부르는 부대가 놓일 곳)
+  const wide=typeof HPA==='object'&&N>HPA.minN;
   for(const cls of SX.cls)for(const zone of [false,true])for(let rd=0;rd<SX.rounds;rd++){const S=sxGrids(cls);const src=sxSources(cls,S,zone);if(!src.length)break;
-    const cells=sxLane(S,src);if(!cells||!cells.length)break;const set=sxPropsOn(cls,cells,S.W);if(!set.size)break;sxRemove(set);n+=set.size;}
+    const cells=sxLane(S,src);if(!cells||!cells.length)break;const set=sxPropsOn(cls,cells,S.W);if(!set.size)break;
+    // 광역 지도: 격자를 다시 만들기(한 번에 수백 ms) 전에 다른 갇힌 덩어리의 출구도 같이 찾아 한꺼번에 치운다
+    if(wide)sxMore(cls,S,src,cells,set);
+    sxRemove(set);n+=set.size;}
   // 치운 뒤 차량을 넓은 자리로 다시 옮긴다(05b2 vRoomyFix)
   if(n&&typeof vRoomyFix==='function')for(const u of G.units)vRoomyFix(u);
   return n;}

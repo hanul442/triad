@@ -48,12 +48,14 @@ const baseAlong=(n,r,c)=>(n<2?r:c)/Math.max(1,N-1);
 const baseBack=(n,r,c)=>[c,N-1-c,r,N-1-r][n]??0;
 function baseSpot(n,k,used){const sp=baseSpots(n);if(!sp.length)return null;const dp=typeof depotOf==='function'?depotOf(n):null;const cp=typeof ccpOf==='function'?ccpOf(n):null;
   const want={toc:.72,fbat:.2,farp:.5}[k];let best=null,bs=1e9;
+  // 칸 (r,c) 가운데에서 ±.5 안(칸 안쪽, 경계 제외)의 소품: 칸마다 묶는다
+  const PB=new Array(N*N);for(const q of G.props||[]){if(!(q.x>=0&&q.z>=0&&q.x<N&&q.z<N))continue;const k2=Math.floor(q.z)*N+Math.floor(q.x);(PB[k2]||(PB[k2]=[])).push(q);}
   for(const [r,c] of sp){const x=c+.5,z=r+.5,t=G.map[r][c].t;let s=0;
     if(used.some(p=>Math.hypot(p.x-x,p.z-z)<BASE.sep))s+=60;
     if(k==='asp'){if(!dp)continue;const d=Math.hypot(dp.x-x,dp.z-z);s+=d<.5?3:d;if(t==='road')s+=1.5;}   // 보급소 바로 곁(길은 비워 둔다)
     else{s+=Math.abs(baseAlong(n,r,c)-want)*N*.5+baseBack(n,r,c)*.8;if(t==='road')s+=2;if(k==='farp'&&!['plaza','park','grass','field','yard'].includes(t))s+=1.5;
       if(dp&&Math.hypot(dp.x-x,dp.z-z)<1.5)s+=8;if(cp&&Math.hypot(cp.x-x,cp.z-z)<1.5)s+=8;}
-    for(const q of G.props||[])if(Math.abs(q.x-x)<.5&&Math.abs(q.z-z)<.5)s+=1.2;   // 주차 차·나무가 적은 빈터를 고른다
+    {const L=PB[r*N+c];if(L)for(const q of L)if(Math.abs(q.x-x)<.5&&Math.abs(q.z-z)<.5)s+=1.2;}   // 주차 차·나무가 적은 빈터를 고른다(소품은 칸별로 묶어 둔 것만 본다: 결과는 전체를 훑을 때와 같다)
     s+=baseRnd()*.3;if(s<bs){bs=s;best={x,z};}}
   return best;}
 function baseMake(n,k,p,prog){const ry=typeof fortPose==='function'?fortPose(n,p.x,p.z).ry:0;const d=FORT[k];
