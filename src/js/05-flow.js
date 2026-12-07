@@ -1,7 +1,7 @@
 /* ===================== FLOW: 새 게임·승패·저장 ===================== */
 const START_FORCE=['rifle','rifle','rifle','mg','at','sniper','mortar','ifv'];
 // 특대형·초대형 지도는 넓은 땅을 맡을 부대를 조금 더 주고 시작한다
-const startForce=size=>size==='xxl'?START_FORCE.concat(['rifle','rifle','mg','ifv']):size==='xl'?START_FORCE.concat(['rifle','mg']):START_FORCE;
+const startForce=size=>size==='w240'?START_FORCE.concat(['rifle','rifle','rifle','mg','mg','at','ifv','ifv','tank','mortar']):size==='w200'?START_FORCE.concat(['rifle','rifle','rifle','mg','at','ifv','ifv','tank']):size==='w160'?START_FORCE.concat(['rifle','rifle','mg','at','ifv','tank']):size==='xxl'?START_FORCE.concat(['rifle','rifle','mg','ifv']):size==='xl'?START_FORCE.concat(['rifle','mg']):START_FORCE;
 function zoneSpots(n){const o=[];for(let r=0;r<N;r++)for(let c=0;c<N;c++)if(inZone(n,r,c))o.push([r,c]);
   const m=(N-1)/2;o.sort((a,b)=>(Math.abs(a[0]-m)+Math.abs(a[1]-m))-(Math.abs(b[0]-m)+Math.abs(b[1]-m)));return o;}
 function newGame(cfg){cfg=cfg||{};const size=SIZES[cfg.size||'m']?cfg.size||'m':'m';N=SIZES[size].c;

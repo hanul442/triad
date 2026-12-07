@@ -267,11 +267,17 @@ function vTurret(u,dt){const s=vSpec(u);if(!s.trav){u.tf=u.hd;return;}const now=
 /* ---------- 갇힌 자리에 차량을 내리지 않는다 ----------
    차량 이동 격자에서 이어진 구역(덩어리)을 나눠 두고, 작은 덩어리(주차장 차 사이 틈 등, 약 16칸 넓이 미만)에는 증원 차량을 내리지 않는다.
    이미 그런 칸을 골랐으면 같은 칸 안에서 큰 덩어리 쪽 자리로 옮겨 내린다. */
+const NAVCS={st:null};
 const vClsOf=type=>{const t=UT[type];if(!t||t.cls!=='veh'||t.fly)return null;return type==='tank'||type==='spg'?'trk':'veh';};
-function navComp(cls){const g=navGrid(cls);if(g.comp)return g.comp;const W=g.W,C=g.cost,lab=new Int32Array(W*W).fill(-1),size=[];const st=[];
-  for(let k0=0;k0<W*W;k0++){if(!C[k0]||lab[k0]>=0)continue;const id=size.length;let n=0;lab[k0]=id;st.push(k0);
-    while(st.length){const k=st.pop();n++;const i=(k/W)|0,j=k-i*W;
-      for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){const ni=i+a,nj=j+b;if(ni<0||nj<0||ni>=W||nj>=W)continue;const q=ni*W+nj;if(C[q]&&lab[q]<0){lab[q]=id;st.push(q);}}}
+function navComp(cls){const g=navGrid(cls);if(g.comp)return g.comp;const W=g.W,C=g.cost,lab=new Int32Array(W*W).fill(-1),size=[];
+  // 네 방향 이웃을 풀어 쓰고 쌓기 배열을 타입 배열로(광역 지도 성능). 번호 매기는 순서는 그대로라 결과가 같다
+  const st=NAVCS.st&&NAVCS.st.length>=W*W?NAVCS.st:(NAVCS.st=new Int32Array(W*W));
+  for(let k0=0;k0<W*W;k0++){if(!C[k0]||lab[k0]>=0)continue;const id=size.length;let n=0,sp=0;lab[k0]=id;st[sp++]=k0;
+    while(sp){const k=st[--sp];n++;const i=(k/W)|0,j=k-i*W;let q;
+      if(i+1<W){q=k+W;if(C[q]&&lab[q]<0){lab[q]=id;st[sp++]=q;}}
+      if(i>0){q=k-W;if(C[q]&&lab[q]<0){lab[q]=id;st[sp++]=q;}}
+      if(j+1<W){q=k+1;if(C[q]&&lab[q]<0){lab[q]=id;st[sp++]=q;}}
+      if(j>0){q=k-1;if(C[q]&&lab[q]<0){lab[q]=id;st[sp++]=q;}}}
     size.push(n);}
   let big=0;for(const n of size)big=Math.max(big,n);return g.comp={lab,size,big,W};}
 const VCOMP_MIN=400;   // 작은 칸 400개 ≈ 16칸 넓이
