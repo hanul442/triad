@@ -115,7 +115,7 @@ function squadRocket(u){if((u.rk??CMB.rk)<=0||u.climb||(u.path&&u.path.length)||
       if(a.type==='rifle'&&G.units.includes(d)&&UT[d.type].cls==='inf'){const ar=kitAble(a,'ar');if(ar)d.supp=Math.min(3,(d.supp||0)+.12*ar);squadGL(a,d);}}}
     catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}return r;};}
 {const _f=rtFight;rtFight=function(u){if(u.type==='rifle'&&(u.cd||0)<=0&&squadRocket(u))return;return _f(u);};}
-{const _tick=rtTick;rtTick=function(dt){_tick(dt);if(!G||G.over||!G.units)return;const t=G.time||0;
+regHook('rtTick',28,'tick:05k-combat',function(dt){if(!G||G.over||!G.units)return;const t=G.time||0;
   if((G._memT||0)<=t){G._memT=t+.5;try{memTick();}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}
     // 출발 지역에 들어온 소총분대는 쓴 로켓을 다시 받는다(20초에 한 발)
-    for(const u of G.units)if(u.type==='rifle'&&(u.rk??CMB.rk)<CMB.rk&&inZone(u.nat,u.r,u.c)){u._rkT=(u._rkT||0)+.5;if(u._rkT>=20){u._rkT=0;u.rk++;}}}};}
+    for(const u of G.units)if(u.type==='rifle'&&(u.rk??CMB.rk)<CMB.rk&&inZone(u.nat,u.r,u.c)){u._rkT=(u._rkT||0)+.5;if(u._rkT>=20){u._rkT=0;u.rk++;}}}});

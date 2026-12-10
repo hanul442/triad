@@ -25,4 +25,4 @@ function holdTick(n){const t=G.time||0;const N2=G.nats[n];if((N2._hdT||0)>t)retu
     for(const p of tacPl())if(p.nat===n&&p.mem.includes(best.id))p.mem=p.mem.filter(id=>id!==best.id);
     const q={id:TACID++,nat:n,mem:[best.id],mode:'defend',st:'move',stT:t,ph:0,phT:t,obj:[o.r,o.c],objT:t,_hold:1};tacPl().push(q);best.pl=q.id;held++;
     if(typeof tacN==='function')tacN('holdObj');}}
-{const _ai=aiThink;aiThink=function(n){const r=_ai.apply(this,arguments);try{if(G&&!G.over&&aiRun(n))holdTick(n);}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}return r;};}
+regWrap('aiThink',260,'order:06z3-hold',function(_ai,n){const r=_ai(n);try{if(G&&!G.over&&aiRun(n))holdTick(n);}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}return r;});

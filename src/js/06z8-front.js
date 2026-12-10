@@ -48,9 +48,9 @@ function frIso(n){const t=G.time||0;const F=frOf(n);if(!F)return;const mine=G.un
     if(x0&&x0.k==='atk'&&x0.go&&Math.hypot(u.x-x0.x,u.z-x0.z)<FRA.isoGo)continue;   // 돌격 중
     u._frBk=t+FRA.isoT;const h=frHome(n,n,u.x,u.z);if(!h)continue;
     if(frGo(u,h[0],h[1])){u._frIso=t;if(typeof tacN==='function')tacN('frIsolated');}}}
-{const _ai=aiThink;aiThink=function(n){const r=_ai.apply(this,arguments);
+regWrap('aiThink',290,'order:06z8-front',function(_ai,n){const r=_ai(n);
    try{if(G&&!G.over&&typeof frOf==='function'){const t=G.time||0;G._frAi=G._frAi||{};if(t-(G._frAi[n]??-99)>=FRA.dt||t<(G._frAi[n]??0)){G._frAi[n]=t;
-       if(aiRun(n)&&G._supOnly!==n)frIso(n);frSupBack(n);}}}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}return r;};}
+       if(aiRun(n)&&G._supOnly!==n)frIso(n);frSupBack(n);}}}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}return r;});
 /* ---------- 3) 전선 빈틈 메우기 ---------- */
 function frGap(n,K){const F=frOf(n);if(!F||!K||!K.length)return null;const mine=G.units.filter(u=>u.nat===n&&frFighter(u));
   const P=planOf(n);let best=null;const front=frFront(n).filter(p=>p[2]===n);

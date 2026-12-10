@@ -52,10 +52,10 @@ if(typeof woundMan==='function'){const _wm=woundMan;woundMan=function(u,m,kind,c
     _k(u,by);
     if(by){by.rank=r0;if(by.nat!==u.nat)giveXp(by,VET.xp[cls]||0);if(cls!=='inf')creditMan(by);}};}   // kill()의 옛 전과식 계급을 경험치 계급으로 되돌린다
 {const _am=afterMove;afterMove=function(u){const x=cell(u.r,u.c);const was=x.obj!=null?x.owner:undefined;_am(u);if(was!==undefined&&G.units.includes(u)&&cell(u.r,u.c).owner===u.nat&&was!==u.nat)giveXp(u,VET.xp.cap);};}
-{const _t=rtTick;rtTick=function(dt){const over0=!!(G&&G.over);_t(dt);if(!G||!G.units)return;
+regWrap('rtTick',26,'tick:05j-vet',function(_t,dt){const over0=!!(G&&G.over);_t(dt);if(!G||!G.units)return;
     for(const u of G.units){const r=u.rank||0;vetWatch(u);if((u.supp||0)>.3&&!UT[u.type].fly)giveXp(u,VET.xp.fire*dt);
       if(r){u.cd=(u.cd||0)-dt*VET.cdK*r;if(u.supp>0)u.supp=Math.max(0,u.supp-dt/3*VET.suppK*r);}}
-    if(!over0&&G.over)vetEnd();};}
+    if(!over0&&G.over)vetEnd();});
 
 /* ---------- 고참 명부 ---------- */
 const vetStore={get(){try{if(typeof localStorage==='undefined')return [];const a=JSON.parse(localStorage.getItem(VET.key)||'{}');return Array.isArray(a.roster)?a:{roster:[],fallen:[]};}catch(e){return {roster:[],fallen:[]};}},

@@ -68,11 +68,11 @@ function vbAI(n){for(const u of G.units){if(u.nat!==n||u.type!=='vbied')continue
     const s=(UT[e.type].cls==='veh'?3:0)+(e.type==='tank'?2:0)+near*2+(cell(e.r,e.c).t==='bldg'?1.5:0)-d*.35;if(s>bs){bs=s;best=e;}}
   if(best){const B=cell(best.r,best.c);if(B.t==='bldg'&&UT[best.type].cls==='inf'){u.tgtTile=key(best.r,best.c);u.tgt=null;u.path=pathPts(u,best.c+.5,best.r+.5);}else{u.tgt=best.id;u.tgtTile=null;u.path=pathPts(u,best.x,best.z);}}}}
 function vbDet(u){if(u&&u.type==='vbied'){u.det=1;return true;}return false;}
-{const _t=rtTick;rtTick=function(dt){_t(dt);if(!G||!G.units||G.over)return;try{const t=G.time||0;
+regHook('rtTick',44,'tick:05n-demo',function(dt){if(!G||!G.units||G.over)return;try{const t=G.time||0;
   for(const u of G.units.slice()){if(u.demo)demoPlantTick(u,dt);if(u.type==='vbied'&&G.units.includes(u))vbTick(u);}
   demoTick(dt);
   if(t>=(G._dmAI||0)){G._dmAI=t+1.5;for(const n of G.order||[])if(G.nats[n].alive&&aiRun(n)){vbAI(n);demoAI(n);}}}
-  catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}};}
+  catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}});
 /* AI: 지키는 거점 둘레 건물에 폭약을 심어 둔다(나라당 셋까지) */
 function demoAI(n){const N2=G.nats[n];if(N2.cp<DEMO.cost||(G.demo||[]).filter(d=>!d.gone&&d.nat===n).length>=3||Math.random()>.3)return;
   for(const u of G.units){if(u.nat!==n||(u.type!=='eng'&&u.type!=='rifle')||u.job||u.demo||u.tunDig||u.mh)continue;

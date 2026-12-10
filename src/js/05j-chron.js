@@ -50,7 +50,7 @@ if(typeof shellBoom==='function'){const _b=shellBoom;shellBoom=function(s,x,z,h,
   if(C.hits.length<CHRON.maxHits)C.hits.push([Math.round(x*50)/50,Math.round(z*50)/50,r!=null?1:0,Math.round(G.time||0)]);};}
 {const _sh=rtShoot;rtShoot=function(a,d){const r=_sh(a,d);if(chronOn()&&d){chronHeat(d.x,d.z,.08);const j=G.order.indexOf(a.nat);if(j>=0)G.chron.shots[j]++;}return r;};}
 if(typeof crashAt==='function'){const _c=crashAt;crashAt=function(cr){_c(cr);if(chronOn()&&cr&&cr.big)chronEv('crash',cr.x??0,cr.z??0,{ty:cr.kind});};}
-{const _t=rtTick;rtTick=function(dt){_t(dt);if(!G||!G.chron)return;if(chronOn()&&(G.time||0)>=G.chron.nx)chronSample();if(G.over&&!G.chron.end)chronEnd();};}
+regHook('rtTick',18,'tick:05j-chron',function(dt){if(!G||!G.chron)return;if(chronOn()&&(G.time||0)>=G.chron.nx)chronSample();if(G.over&&!G.chron.end)chronEnd();});
 
 /* ---------- 전투가 끝나면: 통계 ---------- */
 function chronStats(){const C=G.chron;const B=C.base.t,F=chronMap();let b0=0,fl0=0,fallen=0,flLost=0,dmg=0,burnt=0;

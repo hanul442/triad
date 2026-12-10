@@ -32,10 +32,10 @@ function autoManual(u){if(u.man==null)return false;const t=G.time||0;if(u.hold||
 // 플레이어 명령을 받은 부대는 직접 지휘로
 {const _rs=radioSend;radioSend=function(n,us,k,a){if(k!=='mis'&&k!=='ai'){const on=autoOn(n);for(const u of us||[])if(u&&u.nat===n&&(on||SELF_RUN[u.type]))u.man=G.time||0;}return _rs.apply(this,arguments);};}
 // 부관 세력: 직접 지휘 부대를 숨기고 생각한다. 자동 증원이 꺼져 있으면 사지 않는다
-{const _ai=aiThink;aiThink=function(n){if(!autoOn(n))return _ai(n);const hid=[];
+regWrap('aiThink',180,'guard:06f-auto',function(_ai,n){if(!autoOn(n))return _ai(n);const hid=[];
   for(const u of G.units)if(u.nat===n&&!u.job&&autoManual(u)){u.job=AUTO_HIDE;hid.push(u);}
   const prev=G._adj;G._adj=n;
-  try{return _ai(n);}finally{G._adj=prev;for(const u of hid)if(u.job===AUTO_HIDE)u.job=null;}};}
+  try{return _ai(n);}finally{G._adj=prev;for(const u of hid)if(u.job===AUTO_HIDE)u.job=null;}});
 // 임무 지휘(06d)의 소대 판단은 부관 세력이면 aiThink 안에서 이미 한다(두 번 하면 직접 지휘 부대까지 소대로 끌려간다)
 {const _m=msnThink;msnThink=function(n){if(!autoOn(n))return _m(n);for(const p of tacPl())if(p.nat===n&&p.human)msnCas(p);for(const u of G.units)if(u.nat===n&&u.msn)msnFollow(u);};}
 {const _b=buy;buy=function(n){if(G._adj===n&&G.nats[n]&&G.nats[n].autoBuy===false)return null;return _b.apply(this,arguments);};}
@@ -57,14 +57,14 @@ function autoManual(u){if(u.man==null)return false;const t=G.time||0;if(u.hold||
   return r;};}
 /* ---------- 직접 지휘 세력의 지원 부대: AI 두뇌를 지원 부대에만 돌린다 ----------
    G._supOnly=n 인 동안: 전투 부대·직접 명령 받은 부대는 숨기고, 증원 구매·화력 지원·진지 공사(지휘점수가 드는 일)는 하지 않는다. */
-{const _ai=aiThink;aiThink=function(n){if(G._supOnly!==n)return _ai(n);const hid=[];
+regWrap('aiThink',190,'guard:06f-auto-2',function(_ai,n){if(G._supOnly!==n)return _ai(n);const hid=[];
   for(const u of G.units)if(u.nat===n&&!u.job&&(!selfRun(u)||u.msn||u.pl)){u.job=AUTO_HIDE;hid.push(u);}
-  try{return _ai(n);}finally{for(const u of hid)if(u.job===AUTO_HIDE)u.job=null;}};}
+  try{return _ai(n);}finally{for(const u of hid)if(u.job===AUTO_HIDE)u.job=null;}});
 {const _s=support;support=function(n){if(G._supOnly===n)return false;return _s.apply(this,arguments);};}
 {const _b=buy;buy=function(n){if(G._supOnly===n)return null;return _b.apply(this,arguments);};}
 if(typeof aiFort==='function'){const _f=aiFort;aiFort=function(n){if(G._supOnly===n)return;return _f.apply(this,arguments);};}
 if(typeof polMortar==='function'){const _pm=polMortar;polMortar=function(u){if(u.man!=null&&autoManual(u))return;return _pm.apply(this,arguments);};}
-{const _t=rtTick;rtTick=function(dt){_t(dt);if(!G||G.over)return;
+regHook('rtTick',80,'tick:06f-auto',function(dt){if(!G||G.over)return;
   for(const n of G.order){const N2=G.nats[n];if(aiRun(n)||!N2.alive)continue;N2.sT=(N2.sT??1)-dt;if(N2.sT>0)continue;N2.sT=2+Math.random()*.8;
     if(!G.units.some(u=>u.nat===n&&SELF_RUN[u.type]))continue;const p=G._supOnly;G._supOnly=n;
-    try{aiThink(n);}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}finally{G._supOnly=p;}}};}
+    try{aiThink(n);}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}finally{G._supOnly=p;}}});

@@ -59,6 +59,6 @@ function msnThink(n){tacThink(n);for(const p of tacPl())if(p.nat===n&&p.human)ms
   if(k==='mis'){if(!us.length)return;const n=us[0].nat;if(a[0]==='off'){us.forEach(msnLeave);msnLog(n,`${us.length}개 부대 임무 해제, 직접 지휘`);}else msnAssign(n,us,a[0],a[1],a[2],a[3]);for(const g of us)g._ack=G.time||0;return;}
   if(k!=='hold'&&k!=='floor')for(const u of us)if((u.pl||u.msn)&&!isAI(u.nat))msnLeave(u);   // 직접 명령을 받으면 임무에서 빠진다
   return _re(k,a,us);};}
-{const _tick=rtTick;rtTick=function(dt){_tick(dt);if(!G||G.over||!G.units||!G.plat)return;const t=G.time||0;
+regHook('rtTick',74,'tick:06d-mission',function(dt){if(!G||G.over||!G.units||!G.plat)return;const t=G.time||0;
   for(const n of G.order){if(isAI(n)||!G.nats[n].alive)continue;const N2=G.nats[n];if((N2.msnT||0)>t)continue;N2.msnT=t+TAC.think;
-    if(!G.plat.some(p=>p.nat===n)&&!G.units.some(u=>u.nat===n&&u.msn))continue;try{msnThink(n);}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}}};}
+    if(!G.plat.some(p=>p.nat===n)&&!G.units.some(u=>u.nat===n&&u.msn))continue;try{msnThink(n);}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}}});

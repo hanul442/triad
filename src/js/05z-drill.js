@@ -69,4 +69,4 @@ function drillTick(u,dt){const M=u._men;if(!M)return;const t=G.time||0;const dr=
     else m.pose=thr?'prone':t-dr.stop>DRILL.kneelT?'kneel':null;   // 맨땅: 위협을 받으면 엎드리고, 조용하면 한쪽 무릎을 꿇고 경계
     // 경계: 조용할 때 가끔 고개를 크게 돌려 둘러본다(병사마다 때가 다르다)
     if(!thr&&!firing){const P=4+menHash(u.id,m.i+90)*3,ph2=(t+menHash(u.id,m.i)*P)%P;if(ph2<DRILL.glanceT){const s=Math.sin(ph2/DRILL.glanceT*Math.PI);const k=Math.floor((t+menHash(u.id,m.i)*P)/P);m.f+=(menHash(u.id*3+k,m.i)-.5)*2*DRILL.glanceA*s;}}}}
-{const _tick=rtTick;rtTick=function(dt){_tick(dt);if(!G||!G.units)return;for(const u of G.units)if(u._men&&UT[u.type].cls==='inf')try{drillTick(u,dt);}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}};}
+regHook('rtTick',60,'tick:05z-drill',function(dt){if(!G||!G.units)return;for(const u of G.units)if(u._men&&UT[u.type].cls==='inf')try{drillTick(u,dt);}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}});

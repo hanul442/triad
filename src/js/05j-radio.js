@@ -47,5 +47,5 @@ function radioTick(){if(!G.rq||!G.rq.length)return;const now=G.time||0;const kee
   G.rq=keep;}
 /* 원래 함수 감싸기: 새 판 설정, 매 틱 교신 */
 {const _n=newGame;newGame=function(cfg){const r=_n(cfg);G.radio=false;G.rq=[];G.rnet={};G.hq={};return r;};}
-{const _t=rtTick;rtTick=function(dt){_t(dt);if(G&&!G.over)radioTick();};}
+regHook('rtTick',20,'tick:05j-radio',function(dt){if(G&&!G.over)radioTick();});
 /* AI 명령의 무전(재밍 포함)은 06z-radio-ai가 같은 대기열로 다룬다. */

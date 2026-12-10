@@ -38,3 +38,9 @@ function hookOn(name){const S=_hookSlot(name);if(S.on)return;const g=typeof glob
   S.base=g[name];S.on=true;S.chain=null;
   const disp=function(){return (S.chain||_hookBuild(name)).apply(this,arguments);};disp._hookBase=S.base;g[name]=disp;}
 function runHooks(name,...a){const S=HOOKS[name];if(!S)return;for(const h of S.list.slice())try{h.fn(...a);}catch(e){hookErr(name,h.id,e);}}
+
+/* AI·틱 파이프라인 단계별 조회 유틸리티 */
+function aiPipeline(){const list=hookList('aiThink');const stages={plan:[],order:[],micro:[],support:[],guard:[],other:[]};
+  for(const h of list){const p=String(h.id||'').split(':')[0];(stages[p]||stages.other).push(h);}
+  return {count:list.length,stages,list};}
+function tickPipeline(){const list=hookList('rtTick');return {count:list.length,list};}

@@ -157,7 +157,7 @@ function voxFoe(u){let b=null,bd=1e9;for(const e of G.units){if(e.nat===u.nat||!
   // 돌입·소탕
   if(typeof cqbEnd==='function'){const _ce=cqbEnd;cqbEnd=function(u,done){const r=_ce.apply(this,arguments);try{if(done&&voxGap('clr'+u.nat,8))voxEv('clear',{u});}catch(e){}return r;};}
   // 매 틱(1초마다): 사상자 묶음, 제압·후퇴·탄약·도착, 적 차량·항공 발견, 예약 교신
-  const _tk=rtTick;rtTick=function(dt){const r=_tk.apply(this,arguments);try{if(VOX.mode!=='off'&&typeof document!=='undefined'&&G&&!G.over&&(G.time||0)-(VOX.scanT??-9)>=1){VOX.scanT=G.time;voxScan();}}catch(e){}return r;};
+  regWrap('rtTick',7950,'tick:07z-vox',function(_tk,dt){const r=_tk(dt);try{if(VOX.mode!=='off'&&typeof document!=='undefined'&&G&&!G.over&&(G.time||0)-(VOX.scanT??-9)>=1){VOX.scanT=G.time;voxScan();}}catch(e){}return r;});
   const _b=buy;buy=function(n,t,r,c){const u=_b.apply(this,arguments);try{if(u&&!isAI(n)&&!UT[t].fly)voxEv('arr',{u});}catch(e){}return u;};
   // 무전 음성을 쓰는 동안 예전 무전 소리 연결(07z-sound)은 쉰다. 음량 시험은 점검 교신으로.
   if(typeof sndRadio==='function'){_voxRadio=sndRadio;sndRadio=function(kind){if(VOX.mode==='off'||VOX.inner)return _voxRadio.apply(this,arguments);

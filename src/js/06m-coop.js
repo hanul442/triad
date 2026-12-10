@@ -55,7 +55,7 @@ function coopTick(){if(!COOP.on)return;const t=G.time||0;if((G._coopT||0)>t)retu
       for(const k of [COOP.loneMin+.4,COOP.loneMin+1,COOP.loneMin+1.8]){const x=best.x+dx/m*k,z=best.z+dz/m*k;
         if(x<.3||z<.3||x>N-.3||z>N-.3||!walkable(u,x,z))continue;tx=x;tz=z;break;}
       if(tx==null)continue;const P=pathPts(u,tx,tz);if(P.length){u.path=P;u.dest=[tx,tz];if(typeof tacN==='function')tacN('coopJoin');}}}}
-{const _t=rtTick;rtTick=function(dt){_t(dt);if(!G||G.over||!G.units)return;try{coopTick();coopSead();}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}};}
+regHook('rtTick',96,'tick:06m-coop',function(dt){if(!G||G.over||!G.units)return;try{coopTick();coopSead();}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}});
 
 /* ---------- 3) 헬기 착륙장 ---------- */
 /* 세력 n이 아는 적 지상 위치(보이는 것 + 8초 안 기억) */

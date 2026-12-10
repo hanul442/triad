@@ -25,5 +25,5 @@ function zoneCalc(n){const F=typeof frOf==='function'?frOf(n):null;if(!F)return 
   const S=zoneStore();return S[n]={B,W,z,t:G.time||0};}
 function zoneOf(n){if(!G||!G.map)return null;const S=zoneStore();const Z=S[n];if(Z&&Z.W===Math.ceil(N/ZONE.B))return Z;return zoneCalc(n);}
 function zoneAt(n,x,z){const Z=zoneOf(n);if(!Z)return 'rear';const r=Math.floor(z/Z.B),c=Math.floor(x/Z.B);if(r<0||c<0||r>=Z.W||c>=Z.W)return 'rear';return ZONE.names[Z.z[r*Z.W+c]];}
-{const _t=rtTick;rtTick=function(dt){_t(dt);if(!G||G.over||!G.units||typeof frOf!=='function')return;const t=G.time||0;const S=zoneStore();
-  try{for(const n of G.order||[]){if(!G.nats[n]||G.nats[n].alive===false)continue;const Z=S[n];if(!Z||t-Z.t>=ZONE.dt||t<Z.t)zoneCalc(n);}}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}};}
+regHook('rtTick',58,'tick:05p2-zone',function(dt){if(!G||G.over||!G.units||typeof frOf!=='function')return;const t=G.time||0;const S=zoneStore();
+  try{for(const n of G.order||[]){if(!G.nats[n]||G.nats[n].alive===false)continue;const Z=S[n];if(!Z||t-Z.t>=ZONE.dt||t<Z.t)zoneCalc(n);}}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}});

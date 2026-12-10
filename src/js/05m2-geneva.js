@@ -49,7 +49,7 @@ function genTick(){if(!genOn())return;const t=G.time||0;
   for(const f of G.forts||[]){if(f.k!=='aid'||f.prog<1)continue;if((f._genOff||0)>t)continue;
     const u=G.units.find(o=>o.nat===f.nat&&UT[o.type].rng&&UT[o.type].rng[1]&&t-(o.firedT??-99)<1&&Math.hypot(o.x-f.x,o.z-f.z)<GEN.loseR);
     if(u){f._genOff=t+GEN.lose;if(!isAI(f.nat)||!G.fog||f.nat===G.viewer)L(`${natName(f.nat)} 구호소 곁에서 사격: 30초 동안 협약 보호를 잃음`);}}}
-{const _t=rtTick;rtTick=function(dt){_t(dt);if(!G||!G.units||G.over)return;try{genTick();}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}};}
+regHook('rtTick',42,'tick:05m2-geneva',function(dt){if(!G||!G.units||G.over)return;try{genTick();}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}});
 /* 새 게임 설정 */
 {const _n=newGame;newGame=function(cfg){const g=_n(cfg);let m=cfg&&cfg.geneva;
   if(!m){try{const el=typeof document!=='undefined'&&document.getElementById('opt-geneva');m=el?el.value:null;}catch(e){m=null;}}

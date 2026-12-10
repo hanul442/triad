@@ -12,10 +12,10 @@
 const POL={vcommit:6,vsettle:8,vturn:1.05,truckHot:3.2,truckFlee:30,truckIdle:25,lastBy:90,ffR:{arty:3.2,air:3.2,tbm:4,cruise:3.4}};
 /* ---------- 차량 명령 고정 ---------- */
 const polEnd=u=>u.path&&u.path.length?u.path[u.path.length-1]:null;
-{const _ai=aiThink;aiThink=function(n){const t=G.time||0;const snap=new Map();
+regWrap('aiThink',160,'micro:06e-polish',function(_ai,n){const t=G.time||0;const snap=new Map();
   for(const u of G.units){if(u.nat!==n)continue;const ty=UT[u.type];if(ty.cls!=='veh'||ty.fly||ty.logi)continue;snap.set(u,{p:u.path?u.path.slice():[],e:polEnd(u),d:u.dest});}
   _ai(n);
-  for(const [u,s] of snap)if(G.units.includes(u))polVeh(u,s,t);};}
+  for(const [u,s] of snap)if(G.units.includes(u))polVeh(u,s,t);});
 /* 한 차량: s = aiThink 전 {p 길, e 끝, d 목적지} */
 function polVeh(u,s,t){const e=polEnd(u);const c=u._cmE;
     if(!s.e&&c&&Math.hypot(c[0]-u.x,c[1]-u.z)<=.8&&u._arT==null)u._arT=t;          // 도착
@@ -58,8 +58,8 @@ if(UT.gunship){UT.gunship.atk={...UT.gunship.atk,inf:6,veh:6};}
 {const _h=harm;harm=function(u,amt,by,o){if(u&&amt>0){const t=G.time||0;u._hitT=t;if(by&&by!==u)u._lb={by,t};else if(!by&&G._supN)u._lc={k:G._supN.kind,n:G._supN.n,t};}return _h(u,amt,by,o);};}
 {const _k=kill;kill=function(u,by){if(!by&&u){const t=G.time||0;if(u._lb&&t-u._lb.t<POL.lastBy)by=u._lb.by;else if(u._lc&&t-u._lc.t<POL.lastBy)u._cause=u._lc.k;}return _k(u,by);};}
 /* ---------- 매 틱 ---------- */
-{const _t=rtTick;rtTick=function(dt){_t(dt);if(!G||G.over||!G.units)return;const t=G.time||0;if((G._polT||0)>t)return;G._polT=t+1;
-  try{polFloors();}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}};}
+regHook('rtTick',76,'tick:06e-polish',function(dt){if(!G||G.over||!G.units)return;const t=G.time||0;if((G._polT||0)>t)return;G._polT=t+1;
+  try{polFloors();}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}});
 /* ---------- 곡사·폭발물 근접 아군 확인 ---------- */
 // 곡사는 표적 둘레(박격포 1.2칸, 자주포 1.8칸, 다연장 2.4칸)에 아군 지상 부대가 있으면, 직접 쏘는 폭발물은 표적 0.7칸 안에 아군이 있으면 쏘지 않는다
 const POL_DC={mortar:1.6,spg:2.4,mlrs:2.4};   // 05na-pen 구경별 반경
@@ -115,7 +115,7 @@ function polMortar(u){const n=u.nat,t=G.time||0;if(u.path&&u.path.length||t-(u.f
   if(!tg)return;const dp=depotOf(n);const dx=dp.x-tg[0],dz=dp.z-tg[1],L=Math.hypot(dx,dz)||1;const want=Math.min(UT[u.type].rng[1]-1.5,18);   // 사거리가 지도만큼 길어도 적에게서 약 220m 뒤
   const x=tg[0]+dx/L*Math.min(want,L),z=tg[1]+dz/L*Math.min(want,L);if(Math.hypot(x-u.x,z-u.z)<1.5||hotAt(n,x,z,2.5))return;
   const tl=tileAt(x,z);if(!tl||tl.t==='bldg'||mcost(u.type,tl)===Infinity)return;const P=pathPts(u,x,z);if(P.length){u.path=P;u.dest=[x,z];if(typeof tacN==='function')tacN('mortarMove');}}
-{const _ai=aiThink;aiThink=function(n){_ai(n);if(G.over)return;for(const u of G.units)if(u.nat===n&&u.type==='mortar')try{polMortar(u);}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}};}
+regHook('aiThink',170,'micro:06e-polish-2',function(n){if(G.over)return;for(const u of G.units)if(u.nat===n&&u.type==='mortar')try{polMortar(u);}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}});
 // 구급차 구매 상한: 한 판에 세력마다 작은·중간 지도 2대, 큰 지도 3대까지(살아 있는 수 상한은 05m-med가 따로 둔다)
 if(typeof aiMedBuy==='function'){const _mb=aiMedBuy;aiMedBuy=function(n){G.ambN=G.ambN||{};const c0=G.units.filter(u=>u.nat===n&&u.type==='amb').length;
   if((G.ambN[n]||0)>=(sizeBig(G.size)?3:2))return;_mb(n);const c1=G.units.filter(u=>u.nat===n&&u.type==='amb').length;if(c1>c0)G.ambN[n]=(G.ambN[n]||0)+c1-c0;};}
@@ -125,4 +125,4 @@ function polStuck(){const t=G.time||0;for(const u of G.units){const ty=UT[u.type
   if(u._psT==null||Math.hypot(u.x-u._psX,u.z-u._psZ)>.3){u._psT=t;u._psX=u.x;u._psZ=u.z;continue;}
   if(t-u._psT<8)continue;u._psT=null;const id=u.lj&&u.lj.id!=null?u.lj.id:u.mj&&u.mj.id!=null?u.mj.id:null;
   if(id!=null){(u.nog=u.nog||{})[id]=t+40;if(u.type==='amb'){G.ambNog=G.ambNog||{};(G.ambNog[u.nat]=G.ambNog[u.nat]||{})[id]=t+40;}}u.path=[];u.dest=null;if(u.type!=='amb'||!(u.load&&u.load.length))u.lj=null;if(u.mj&&u.mj.k!=='flee')u.mj=null;u._auT=t+3;u._idleT=null;if(typeof tacN==='function')tacN('logiStuck');}}
-{const _t=rtTick;rtTick=function(dt){_t(dt);if(!G||G.over||!G.units)return;const t=G.time||0;if((G._pstT||0)>t)return;G._pstT=t+1;try{polStuck();}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}};}
+regHook('rtTick',78,'tick:06e-polish-2',function(dt){if(!G||G.over||!G.units)return;const t=G.time||0;if((G._pstT||0)>t)return;G._pstT=t+1;try{polStuck();}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}});

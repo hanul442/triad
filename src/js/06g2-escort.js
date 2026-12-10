@@ -86,11 +86,11 @@ function escTick(){if(!ESC.on)return;const t=G.time||0;if((G._escT||0)>t)return;
     u.esc={s:s.id,t0:t,home:[u.x,u.z]};s.escBy=u.id;u.tgt=null;if(typeof tacN==='function')tacN('esc');
     if(s.nat===G.viewer&&!isAI(s.nat)&&typeof L==='function')L(`${UT[u.type].n} → ${UT[s.type].n} 호위`);}
   for(const s of G.units)if(s.escBy!=null){const e=uById(s.escBy);if(!e||!e.esc||e.esc.s!==s.id)s.escBy=null;}}
-{const _t=rtTick;rtTick=function(dt){_t(dt);if(!G||G.over||!G.units)return;try{escTick();}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}};}
+regHook('rtTick',82,'tick:06g2-escort',function(dt){if(!G||G.over||!G.units)return;try{escTick();}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}});
 // 호위 중인 부대는 다른 AI 판단(기동·제병협동·부관)이 데려가지 않는다
-{const _ai=aiThink;aiThink=function(n){const hid=[];
+regWrap('aiThink',200,'guard:06g2-escort',function(_ai,n){const hid=[];
   for(const u of G.units)if(u.nat===n&&u.esc&&!u.job){u.job=ESC_HIDE;hid.push(u);}
-  try{return _ai(n);}finally{for(const u of hid)if(u.job===ESC_HIDE)u.job=null;}};}
+  try{return _ai(n);}finally{for(const u of hid)if(u.job===ESC_HIDE)u.job=null;}});
 // 사람이 직접 명령하면 호위를 푼다
 {const man=f=>function(u){if(u&&u.esc)escRelease(u,'man');return f.apply(null,arguments);};orderMoveTo=man(orderMoveTo);orderStop=man(orderStop);}
 // 호송 걸음: 호위가 뒤처지면 앞으로 가는 지원 차량이 늦춘다
@@ -160,5 +160,5 @@ function hideTick(u,t){if(!selfRun(u)||u.tow!=null||u.towBy!=null||(u.path&&u.pa
   if((u._hideT||-99)+HIDE.cd>t)return;u._hideT=t;
   const sp=hideSpot(u,escKnown(u.nat,ESC.mem));if(!sp)return;const P=pathPts(u,sp[0],sp[1]);if(!P.length)return;
   u.path=P;u._idleT=null;if(u.type==='sup'&&u.lj)u.lj=null;if(typeof tacN==='function')tacN('hide');}
-{const _t=rtTick;rtTick=function(dt){_t(dt);if(!G||G.over||!G.units||!ESC.on)return;const t=G.time||0;
-  try{for(const u of G.units)if(ESC_SUP[u.type])hideTick(u,t);}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}};}
+regHook('rtTick',84,'tick:06g2-escort-2',function(dt){if(!G||G.over||!G.units||!ESC.on)return;const t=G.time||0;
+  try{for(const u of G.units)if(ESC_SUP[u.type])hideTick(u,t);}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}});

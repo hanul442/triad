@@ -579,10 +579,11 @@ function v3FxCollapse(r,c,f){if(!V3.on)return;const T=V3.T;const [x,z]=v3x(r,c);
     const m=new T.Mesh(geo,mat);m.castShadow=true;const y0=.06+i*FLOOR_H+FLOOR_H/2,yEnd=.03+Math.min(i,nf)*.035+.03;piv.add(m);m.position.y=y0;
     const below=i<fail?0:i-fail;const dl=i<fail?99999:120+below*110+Math.random()*60;const dur=380+Math.sqrt(Math.max(0,y0-yEnd))*260;const tx=(Math.random()-.5)*(ds>=0?.25:.6),tz=(Math.random()-.5)*(ds>=0?.25:.6),sh=(i/nf)*(ds>=0?.6:.35);
     let hit=false;m.userData.keepMat=1;m.userData.keepGeo=1;const TOT=4200;
-    V3.fx.push({o:m,t0,dur:TOT,upd:(o,k)=>{const ms=k*TOT;if(i<fail){const q=Math.min(1,ms/900);o.scale.y=1-q*.75;o.position.y=.06+i*FLOOR_H*(1-q*.75)+FLOOR_H*(1-q*.75)/2;return;}
-      if(ms<dl)return;const e=Math.min(1,(ms-dl)/dur);const g=e*e;o.position.y=y0+(yEnd-y0)*g;o.position.x=lx*sh*g;o.position.z=lz*sh*g;o.rotation.x=tz*g;o.rotation.z=tx*g;o.scale.y=1-g*.7;
+    V3.fx.push({o:m,t0,dur:TOT,upd:(o,k)=>{const ms=k*TOT;if(i<fail){const q=Math.min(1,ms/900);o.scale.y=1-q*.28;o.position.y=.06+i*FLOOR_H*(1-q*.28)+FLOOR_H*(1-q*.28)/2;return;}
+      if(ms<dl)return;const e=Math.min(1,(ms-dl)/dur);const g=e*e;o.position.y=y0+(yEnd-y0)*g*.55;o.position.x=lx*sh*g*1.25;o.position.z=lz*sh*g*1.25;o.rotation.x=tz*g;o.rotation.z=tx*g;o.scale.y=1-g*.18;
       if(e>=1&&!hit){hit=true;const wx=x+lx*sh,wz=z+lz*sh;v3Burst(wx,yEnd+.1,wz,.7,'#cbb79a',2,0);if(i%2===0)v3Debris(wx,yEnd+.1,wz,6,.7);V3.shake=Math.max(V3.shake,.08+.03*i);}}});}
-  setTimeout(()=>{V3.G.fx.remove(piv.parent&&piv.parent!==V3.G.fx?piv.parent:piv);for(const g of geos)g.dispose();mat.dispose();},4400);
+  // 쓰러진 건물 슬래브를 삭제하지 않고 영구 잔해로 고정(최대 45개 유지)
+  setTimeout(()=>{const root=piv.parent&&piv.parent!==V3.G.fx?piv.parent:piv;if(V3.G&&V3.G.world){V3.G.fx.remove(root);V3.G.world.add(root);V3._ruins=V3._ruins||[];V3._ruins.push({root,geos,mat});if(V3._ruins.length>45){const old=V3._ruins.shift();V3.G.world.remove(old.root);for(const g of old.geos)g.dispose();old.mat.dispose();}}},4400);
   // 분진 구름: 크게 퍼지며 천천히 가라앉는다
   for(let i=0;i<28;i++){const s=new T.Sprite(new T.SpriteMaterial({map:V3.puffD||V3.puff,color:i%3?'#a99a83':'#6c635a',transparent:true,depthWrite:false,opacity:0,rotation:Math.random()*6.28}));const a=Math.random()*6.283,sp=1.2+Math.random()*3.2,y0=.2+Math.random()*h*.6;s.position.set(x,y0,z);V3.G.fx.add(s);
     V3.fx.push({o:s,t0:performance.now()+300+i*30,dur:12000,upd:(o,k)=>{const e=1-Math.pow(1-k,2.6);o.position.set(x+Math.cos(a)*sp*e+DS.wind[0]*k*12,y0+e*1.4,z+Math.sin(a)*sp*e);o.scale.setScalar(.8+e*3.6);o.material.opacity=.6*(1-k)*(k<.06?k/.06:1);}});}

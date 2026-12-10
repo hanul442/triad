@@ -19,7 +19,7 @@
    8) 사격 중 처치: 분대가 심한 사격을 받는 동안(제압 1.2 이상 또는 2초 안에 맞음)에는 응급처치가 지혈대만큼(속도 30%)
       나아가고, 사격이 잦아들면 제대로 처치한다.
    AI와 부관(자동) 세력만. 사람이 직접 찍은 명령·고수·건물 소탕·호송 중인 부대는 건드리지 않는다. 1칸 ≈ 12m. */
-const D3={init:{k:.5,max:25,quiet:10,nb:3,nbT:3},fpf:{r:2.5,mg:7},alt:{t:15,loss:.25,cd:30,r:[.8,1.2,1.6]},
+const D3={init:{k:.85,max:3,quiet:10,nb:3,nbT:3},fpf:{r:2.5,mg:7},alt:{t:15,loss:.25,cd:30,r:[.8,1.2,1.6]},
   snp:{mem:30,r:10},gren:{r:2.4,n:3,cd:12,amt:.6,rad:.45,pk:.5,cov:.35},tank:{r:4},cuf:{supp:1.2,hit:2,k:.3}};
 const D3_GREN={rifle:1,eng:1,alp:1};
 const d3Now=()=>G.time||0;
@@ -100,8 +100,8 @@ function d3Gren(u){const t=d3Now();if(!D3_GREN[u.type]||!aiRun(u.nat)||u.cqb||u.
   e.supp=Math.min(3,(e.supp||0)+1);e._thr=[u.x,u.z,t];e._hitT=t;
   harm(e,D3.gren.amt,u,{kind:'frag',x,z,rad:D3.gren.rad,pk:D3.gren.pk});if(e.hp<=0&&G.units.includes(e))kill(e,u);
   d3N('gren');}
-{const _tick=rtTick;rtTick=function(dt){_tick(dt);if(!G||G.over||!G.units)return;
-  for(const u of G.units.slice()){if(!G.units.includes(u))continue;try{d3Alt(u);d3Gren(u);}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}}};}
+regHook('rtTick',70,'tick:06c4-drills3',function(dt){if(!G||G.over||!G.units)return;
+  for(const u of G.units.slice()){if(!G.units.includes(u))continue;try{d3Alt(u);d3Gren(u);}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}}});
 /* ---------- 8) 사격 중 처치 ---------- */
 if(typeof casTick==='function'){const _ct=casTick;casTick=function(u,dt){const M=u._men;const t=d3Now();
   const fire=aiRun(u.nat)&&((u.supp||0)>=D3.cuf.supp||t-(u._hitT??-99)<D3.cuf.hit);

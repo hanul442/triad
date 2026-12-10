@@ -35,4 +35,4 @@ function grpLost(){const t=G.time||0;for(const u of G.units){const E=u._grpEnd;i
   if(Math.hypot(u.x-E.e[0],u.z-E.e[1])<1.2){u._grpEnd=null;continue;}
   if(t-E.t<GRP.lostWait*(1+E.n))continue;E.t=t;if(++E.n>4)u._grpEnd=null;   // 길이 안 나오면(다른 부대가 막음) 조금씩 더 기다렸다 다시, 네 번까지
   const P=pathPts(u,E.e[0],E.e[1]);const e=P[P.length-1];if(P.length&&Math.hypot(e[0]-u.x,e[1]-u.z)>.7){u.path=P;u.dest=E.e;}}}
-{const _t=rtTick;rtTick=function(dt){_t(dt);if(!G||G.over||!G.units)return;try{grpLost();}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}};}
+regHook('rtTick',90,'tick:06i5-group',function(dt){if(!G||G.over||!G.units)return;try{grpLost();}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}});

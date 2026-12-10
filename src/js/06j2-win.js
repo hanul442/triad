@@ -10,7 +10,7 @@
         싸울 힘이 없는 쪽이 구석 거점에 기대 버티며 판을 끌지 않게 한다(실제로도 전투력을 잃은 부대는 전투 불능 판정).
    승점은 그대로 쌓이지만(거점 하나당 30초마다 +1) 기준을 채워도 끝나지 않는다. 제한 시간(16분)이 끝나면 승점이 많은 쪽이 이긴다.
    적을 모두 없애도 이긴다. 시나리오·캠페인·최후 생존은 원래 규칙 그대로. */
-const VICT={hold:{frac:2/3,t:90},col:{r:.3,t:60,k:.5,min:180,obj:1/3}};
+const VICT={hold:{frac:2/3,t:90,off:1},front:{share:.75,t:60},col:{r:.3,t:60,k:.5,min:180,obj:1/3}};
 const winOn=()=>!!(G&&!G.scn&&!G.camp&&G.win!=='lts');
 const winNeed=()=>Math.max(1,Math.ceil((G.objs||[]).length*VICT.hold.frac));
 /* 세력의 전투력: 싸우는 지상 부대 값×체력 + 다시 부를 지휘점수 절반 */
@@ -19,10 +19,12 @@ function winPow(n){return (typeof ltsPower==='function'?ltsPower(n):0)+VICT.col.
 function winTick(){if(!winOn()||G.over)return;const t=G.time||0;const W=G.winS||(G.winS={hold:{},col:{}});
   const al=G.order.filter(i=>G.nats[i].alive);if(al.length<2)return;
   const cnt={};for(const i of al)cnt[i]=objCount(i);const need=winNeed();
-  for(const i of al){const more=al.every(j=>j===i||cnt[i]>cnt[j]);
-    if(cnt[i]>=need&&more){if(W.hold[i]==null){W.hold[i]=t;L(`${NATS[i].full} 거점 ${cnt[i]}/${G.objs.length} 장악 — ${VICT.hold.t}초 지키면 승리`);}}
-    else if(W.hold[i]!=null){delete W.hold[i];L(`${NATS[i].full} 거점 장악 풀림`);}
-    if(W.hold[i]!=null&&t-W.hold[i]>=VICT.hold.t){G.over={win:i,why:`거점 ${cnt[i]}/${G.objs.length} 장악`};return;}}
+  // 거점 점령 즉시 승리 폐지 -> 전선 영역(FLOT) 75% 이상 압도 장악 시 승리
+  const sh=typeof frShare==='function'?frShare(null):null;
+  if(sh){for(const i of al){const pct=sh[i]||0;
+    if(pct>=VICT.front.share){if(W.hold[i]==null){W.hold[i]=t;L(`${NATS[i].full} 전선 영역 ${Math.round(pct*100)}% 장악 — ${VICT.front.t}초 유지 시 작전 승리`);}}
+    else if(W.hold[i]!=null){delete W.hold[i];}
+    if(W.hold[i]!=null&&t-W.hold[i]>=VICT.front.t){G.over={win:i,why:`전선 영역 ${Math.round(pct*100)}% 확보`};return;}}}
   if(t<VICT.col.min){W.col={};return;}
   const P={};for(const i of al)P[i]=winPow(i);
   for(const i of al){const top=Math.max(...al.filter(j=>j!==i).map(j=>P[j]));
@@ -37,7 +39,7 @@ function winFold(n,t){if(typeof ltsSurrender==='function')ltsSurrender(n);else G
   const N2=G.nats[n];N2.alive=false;N2.out=t;G.winOut=(G.winOut||[]).concat([{n,t}]);delete G.winS.col[n];delete G.winS.hold[n];
   L(`${NATS[n].full} 전선 붕괴 — 남은 병력이 항복`);if(typeof ltsOutFx==='function'){G.ltsOut=(G.ltsOut||[]).concat([{n,t,why:'전선 붕괴(항복)'}]);ltsOutFx(n);}
   if(typeof bump==='function')bump();}
-{const _t=rtTick;rtTick=function(dt){_t(dt);if(!G||G.over||!winOn())return;const s=Math.floor(G.time||0);if(G._winT===s)return;G._winT=s;try{winTick();}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}};}
+regHook('rtTick',92,'tick:06j2-win',function(dt){if(!G||G.over||!winOn())return;const s=Math.floor(G.time||0);if(G._winT===s)return;G._winT=s;try{winTick();}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}});
 /* 승점 기준으로는 끝나지 않는다(06j 앞섬 규칙 대신). 시간이 다 되면 승점으로 */
 {const _c=checkOver;checkOver=function(){const was=G&&G.over;const o=_c.apply(this,arguments);if(!o||was||!winOn())return o;
    if(o.why!==`승점 ${G.vpWin} 달성`)return o;

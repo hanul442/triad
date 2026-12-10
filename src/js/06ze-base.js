@@ -23,10 +23,10 @@ const BASE={off:0,kinds:['toc','asp','fbat','farp'],
   aspBoom:[1.4,6],                                // 탄약 보급소 유폭: 반경(칸), 연쇄 횟수
 };
 Object.assign(FORT,{
-  toc:{n:'지휘소(TOC)',len:.5,w:.34,cov:0,h:.12,hp:90,bt:40,cost:0,base:1,desc:'출발 지역의 주 지휘소. 화력 지원을 협조함. 잃으면 화력 지원 재정비가 길어지고 결심이 느려짐(대체 지휘소가 있으면 덜함)'},
-  asp:{n:'탄약 보급소(ASP)',len:.5,w:.4,cov:0,h:.08,hp:60,bt:45,cost:0,base:1,desc:'보급소. 출발 지역 탄약 보충·보급 트럭 재적재·차량 정비가 여기서 됨. 맞아서 부서지면 쌓인 탄약이 연쇄 유폭'},
-  fbat:{n:'포병 화력진지',len:.62,w:.46,cov:0,h:.1,hp:80,bt:40,cost:0,base:1,desc:'곡사포 두 문. 지휘점수로 부르는 포병 사격이 여기서 날아감. 잃거나 진지 변환 중이면 포병 사격을 못 부름'},
-  farp:{n:'헬기 전진기지(FARP)',len:.56,w:.56,cov:0,h:.02,hp:50,bt:35,cost:0,base:1,desc:'헬기 착륙장·연료. 헬기 투입·공격헬기가 여기서 뜸. 잃으면 헬기를 못 부름'},
+  toc:{n:'지휘소(TOC)',len:.9,w:.64,cov:0,h:.12,hp:90,bt:40,cost:0,base:1,desc:'출발 지역의 주 지휘소. 화력 지원을 협조함. 잃으면 화력 지원 재정비가 길어지고 결심이 느려짐(대체 지휘소가 있으면 덜함)'},
+  asp:{n:'탄약 보급소(ASP)',len:.95,w:.72,cov:0,h:.08,hp:60,bt:45,cost:0,base:1,desc:'보급소. 출발 지역 탄약 보충·보급 트럭 재적재·차량 정비가 여기서 됨. 맞아서 부서지면 쌓인 탄약이 연쇄 유폭'},
+  fbat:{n:'포병 화력진지',len:1.1,w:.82,cov:0,h:.1,hp:80,bt:40,cost:0,base:1,desc:'곡사포 두 문. 지휘점수로 부르는 포병 사격이 여기서 날아감. 잃거나 진지 변환 중이면 포병 사격을 못 부름'},
+  farp:{n:'헬기 전진기지(FARP)',len:1.3,w:1.3,cov:0,h:.02,hp:50,bt:35,cost:0,base:1,desc:'헬기 착륙장·연료. 헬기 투입·공격헬기가 여기서 뜸. 잃으면 헬기를 못 부름'},
 });
 for(const k of BASE.kinds)NAV_RULE[k]={inf:0,eng:0,veh:0,trk:0};   // 길을 막지 않는다(06j navObstacles 거르기에 걸림)
 const BASE_SUP={arty:'fbat',heli:'farp',gunship:'farp'};
@@ -53,7 +53,7 @@ function baseSpot(n,k,used){const sp=baseSpots(n);if(!sp.length)return null;cons
   for(const [r,c] of sp){const x=c+.5,z=r+.5,t=G.map[r][c].t;let s=0;
     if(used.some(p=>Math.hypot(p.x-x,p.z-z)<BASE.sep))s+=60;
     if(k==='asp'){if(!dp)continue;const d=Math.hypot(dp.x-x,dp.z-z);s+=d<.5?3:d;if(t==='road')s+=1.5;}   // 보급소 바로 곁(길은 비워 둔다)
-    else{s+=Math.abs(baseAlong(n,r,c)-want)*N*.5+baseBack(n,r,c)*.8;if(t==='road')s+=2;if(k==='farp'&&!['plaza','park','grass','field','yard'].includes(t))s+=1.5;
+    else{const backW=k==="fbat"?.25:k==="toc"?.45:.65;s+=Math.abs(baseAlong(n,r,c)-want)*N*.45+baseBack(n,r,c)*backW;if(t==='road')s+=2;if(k==='farp'&&!['plaza','park','grass','field','yard'].includes(t))s+=1.5;
       if(dp&&Math.hypot(dp.x-x,dp.z-z)<1.5)s+=8;if(cp&&Math.hypot(cp.x-x,cp.z-z)<1.5)s+=8;}
     {const L=PB[r*N+c];if(L)for(const q of L)if(Math.abs(q.x-x)<.5&&Math.abs(q.z-z)<.5)s+=1.2;}   // 주차 차·나무가 적은 빈터를 고른다(소품은 칸별로 묶어 둔 것만 본다: 결과는 전체를 훑을 때와 같다)
     s+=baseRnd()*.3;if(s<bs){bs=s;best={x,z};}}

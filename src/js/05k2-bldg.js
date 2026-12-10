@@ -9,9 +9,9 @@
    - 돌입 다시 해 보기: 문 앞에서 막혀(헛걸음·문을 못 찾음·진입 실패) 돌입을 그만두기 전에 한 번 더 길을 찾는다. */
 const BLD={settle:2,dwell:15,win:.2,door:.25,pad:.03};
 /* 마지막으로 걷던 때: 멈춘 지 얼마나 됐는지 잰다(05k2·06c9) */
-{const _bt0=rtTick;rtTick=function(dt){_bt0(dt);if(!G||!G.units||G.over)return;const t=G.time||0;
+regHook('rtTick',34,'tick:05k2-bldg',function(dt){if(!G||!G.units||G.over)return;const t=G.time||0;
   for(const u of G.units){if(UT[u.type].cls!=='inf'||UT[u.type].fly)continue;if(u.path&&u.path.length)u._mvT=t;}
-  try{bldMenFix();}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}};}
+  try{bldMenFix();}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}});
 /* 같은 칸에서 이 층을 이미 차지한 다른 아군 분대가 있는가 */
 function bldFlTaken(u,f){for(const v of G.units){if(v===u||v.nat!==u.nat||v.r!==u.r||v.c!==u.c||UT[v.type].cls!=='inf'||v.climb)continue;if(v.path&&v.path.length)continue;if(flOf(v)===f)return true;}return false;}
 {const _fw0=flWant;flWant=function(u,x){const f=_fw0(u,x);if(u.cqb||u.demo||u.flT!=null||u.fol)return f;   // 차량을 따라 걷는 동행 보병은 예전대로(06i5 무리 이동)

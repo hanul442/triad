@@ -119,7 +119,7 @@ function cvPose(u){const M=u._men;const moving=!!(u.path&&u.path.length)&&!u.cli
     if(thr&&!m.task&&!m.down&&m.spd<.05&&(m.pose==null||CV_STAND[m.pose])&&typeof drCover==='function'&&drCover(u,m,th).k==='open')m.pose='prone';
     m.lay=m.pose==='prone'||m.pose==='crawl'?1:0;}}
 /* ---------- 엔진에 끼우기(05z-drill 뒤: 자세를 보고 엎드림을 정한다) ---------- */
-{const _tick=rtTick;rtTick=function(dt){_tick(dt);if(!G||!G.units||G.over)return;
+regHook('rtTick',62,'tick:05zc-cover',function(dt){if(!G||!G.units||G.over)return;
   try{for(const u of G.units)if(u._men&&UT[u.type].cls==='inf')cvPose(u);
     cvDuck();
     const t=cvNow();if((G._cvT||0)>t)return;G._cvT=t+CV.q;
@@ -128,4 +128,4 @@ function cvPose(u){const M=u._men;const moving=!!(u.path&&u.path.length)&&!u.cli
     for(const u of G.units.slice()){const tu=UT[u.type];if(tu.fly||(tu.cls!=='inf'&&tu.cls!=='veh'))continue;if(!objs)objs=coverObjs();
       cvHideTick(u,objs);if(!cvIdle(u))continue;
       cvDodge(u,objs);if(!(u.path&&u.path.length))cvSeek(u,objs);}
-  }catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}};}
+  }catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}});

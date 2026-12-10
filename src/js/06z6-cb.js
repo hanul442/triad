@@ -43,8 +43,8 @@ function cbScoot(n){const t=G.time||0;
     for(let k=0;k<6;k++){const ang=Math.random()*6.283,L=CB.scootD[0]+Math.random()*(CB.scootD[1]-CB.scootD[0]);const x=a.x+Math.cos(ang)*L,z=a.z+Math.sin(ang)*L;
       const tl=tileAt(x,z);if(!tl||tl.t==='bldg'||tl.t==='water'||!navOk(a,x,z))continue;if(typeof hotAt==='function'&&hotAt(n,x,z,3))continue;
       const P=pathPts(a,x,z);if(P&&P.length){a.path=P;a.tgt=null;a._cbS=[];if(typeof tacN==='function')tacN('scoot');break;}}}}
-{const _ai=aiThink;aiThink=function(n){const r=_ai.apply(this,arguments);try{if(G&&!G.over&&aiRun(n))cbScoot(n);}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}return r;};}
-{const _t=rtTick;rtTick=function(dt){_t(dt);if(!G||!G.units||G.over)return;try{cbTick();}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}};}
+regWrap('aiThink',280,'micro:06z6-cb',function(_ai,n){const r=_ai(n);try{if(G&&!G.over&&aiRun(n))cbScoot(n);}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}return r;});
+regHook('rtTick',102,'tick:06z6-cb',function(dt){if(!G||!G.units||G.over)return;try{cbTick();}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}});
 
 /* ---------- 4) 쏜 부대 없는 포격·폭격·유폭의 전과 ---------- */
 let CB_SRC=null;   // 지금 터지는 포탄·폭탄을 부른 세력과 종류

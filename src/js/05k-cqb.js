@@ -104,8 +104,7 @@ function stairClear(dt){for(const u of G.units){if(UT[u.type].cls!=='inf'||u.cli
   const [sx,sz]=stairPos(u.r,u.c);if(Math.hypot(u.x-sx,u.z-sz)>.2)continue;const [tx,tz]=stairAway(u);
   const dx=tx-u.x,dz=tz-u.z,d=Math.hypot(dx,dz);if(d<.02)continue;const k=Math.min(1,UT[u.type].mv*SPD_K*.5*dt/d);u.x+=dx*k;u.z+=dz*k;}}
 function cqbTick(){const t=G.time||0;stairClear(TICK);for(const u of G.units.slice())if(u.cqb&&G.units.includes(u))cqbStep(u,t);cqbStairs(t);}
-const _cqbTick0=rtTick;
-rtTick=function(dt){_cqbTick0(dt);if(G&&!G.over)try{cqbTick();}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}};
+regHook('rtTick',30,'tick:05k-cqb',function(dt){if(G&&!G.over)try{cqbTick();}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}});
 /* 다른 명령을 받으면 돌입을 멈춘다 */
 const _cqbMv0=orderMoveTo,_cqbAt0=orderAttack,_cqbBd0=orderBldg,_cqbSt0=orderStop;
 orderMoveTo=function(u,x,z){if(u.cqb)cqbEnd(u);return _cqbMv0(u,x,z);};

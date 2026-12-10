@@ -48,5 +48,5 @@ function obsReady(a,e){const t=G.time||0;if(spots(a,e))return true;
   if(fromR!=null)return obsNat(a.nat,d)>=0;           // AI가 자리를 따져 볼 때는 관측자가 있는지만 본다
   return obsReady(a,d);};}
 /* 움직인 시각 기록 */
-{const _t=rtTick;rtTick=function(dt){_t(dt);if(!G||!G.units)return;const t=G.time||0;for(const u of G.units){const px=u._opx,pz=u._opz;
-  if(px==null||Math.abs(u.x-px)+Math.abs(u.z-pz)>.02){u._movT=t;u._opx=u.x;u._opz=u.z;}}};}
+regHook('rtTick',32,'tick:05k-optics',function(dt){if(!G||!G.units)return;const t=G.time||0;for(const u of G.units){const px=u._opx,pz=u._opz;
+  if(px==null||Math.abs(u.x-px)+Math.abs(u.z-pz)>.02){u._movT=t;u._opx=u.x;u._opz=u.z;}}});

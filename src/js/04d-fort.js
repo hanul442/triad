@@ -11,10 +11,10 @@
    G.forts: [{id,k,nat,x,z,ry,hp,prog}]  (x,z = unit 좌표, ry = 길이 방향 회전, 길이 축은 로컬 x) */
 const NAV_R=5;
 const FORT={
-  sandbag:{n:'모래주머니',len:.3,w:.08,cov:.4,h:.09,hp:30,bt:6,cost:1,desc:'보병 엄폐 40%. 바퀴 차량을 막고 전차는 짓밟음'},
+  sandbag:{n:'모래주머니',len:.22,w:.06,cov:.4,h:.08,hp:30,bt:6,cost:1,desc:'보병 엄폐 40%. 바퀴 차량을 막고 전차는 짓밟음'},
   wire:{n:'철조망',len:.42,w:.09,cov:0,h:.08,hp:14,bt:5,cost:1,desc:'보병을 막음(공병은 끊고 통과). 차량은 깔고 지나감'},
   jersey:{n:'콘크리트 방벽',len:.3,w:.07,cov:.35,h:.07,hp:70,bt:9,cost:2,desc:'모든 차량을 막는 저지 블록. 엄폐 35%'},
-  hedgehog:{n:'대전차 장애물',len:.15,w:.15,cov:.1,h:.12,hp:55,bt:7,cost:2,desc:'철골 고슴도치. 모든 차량을 막고 보병은 지나감'},
+  hedgehog:{n:'대전차 장애물',len:.11,w:.11,cov:.1,h:.1,hp:55,bt:7,cost:2,desc:'철골 고슴도치. 모든 차량을 막고 보병은 지나감'},
   trench:{n:'참호',len:.5,w:.11,cov:0,h:0,hp:90,bt:12,cost:1,desc:'땅을 파 들어가 앉는 호. 안의 보병은 사방 엄폐 50%(포격에도). 바퀴 차량은 못 건넘',inside:1},
   nest:{n:'기관총 진지',len:.28,w:.28,cov:.45,h:.1,hp:45,bt:9,cost:2,desc:'반원형 모래주머니 진지. 앞쪽 엄폐 45%. 바퀴 차량을 막음',inside:1},
 };

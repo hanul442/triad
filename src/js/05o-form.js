@@ -109,7 +109,7 @@ function formTick(){formLead.clear();const t=G.time||0;
   if(!formLead.size)return;
   for(const id of formLead.keys()){const L=formUnit(id);if(L)formTrailRec(L);}
   for(const f of G.units.slice())if(f.fol&&G.units.includes(f))formFollow(f,t);}
-{const _t=rtTick;rtTick=function(dt){_t(dt);if(!G||G.over||!G.units)return;try{formTick();}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}};}
+regHook('rtTick',50,'tick:05o-form',function(dt){if(!G||G.over||!G.units)return;try{formTick();}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}});
 
 /* ---------- 대형 짜기 ---------- */
 /* 선두 L 뒤에 부대들을 붙인다. 차량이 선두면 보병 둘은 차체 뒤(동행), 나머지는 그 뒤로 */

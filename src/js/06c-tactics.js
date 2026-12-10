@@ -183,8 +183,8 @@ function tacStall(u){const t=G.time||0;if(tacIdle(u)||u.climb){u._tst=null;retur
   if(!p||Math.hypot(p[0]-u.x,p[1]-u.z)>.12){u._tst=[u.x,u.z,t];return;}
   if(t-p[2]>6){u._tst=null;u.path=[];u.dest=null;u.tk.at=-99;tacN('unstick');}}
 /* ---------- 엔진에 끼우기 ---------- */
-{const _ai=aiThink;aiThink=function(n){let hid=[];try{tacThink(n);hid=G.units.filter(u=>u.nat===n&&u.tk&&tacUnit(u)&&u.pl&&!u.job);for(const u of hid)u.job=TAC_HIDE;}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}
-  try{_ai(n);}finally{for(const u of hid)if(u.job===TAC_HIDE)u.job=null;}};}
+regWrap('aiThink',130,'plan:06c-tactics',function(_ai,n){let hid=[];try{tacThink(n);hid=G.units.filter(u=>u.nat===n&&u.tk&&tacUnit(u)&&u.pl&&!u.job);for(const u of hid)u.job=TAC_HIDE;}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}
+  try{_ai(n);}finally{for(const u of hid)if(u.job===TAC_HIDE)u.job=null;}});
 /* 사격 군기: 움직이는 중에는 함부로 쏘지 않고 멈춰서 쏜다. 엄호는 멈춰 있는 쪽이 한다.
    다만 접촉하면(ATP 3-21.8 2024 BD1 '직사 접적 대응') 바로 응사한다: 방금 총에 맞았거나 눌렸고, 보이는 적이 사거리 안에 있을 때,
    또는 보이는 적이 4칸(약 50m) 안에 있을 때. 돌격조는 쏘며 나아간다(사격과 기동). */
@@ -194,5 +194,5 @@ const TAC_QUIET={flank:1,ret:1,move:1,bound:1,bof:1,hold:1,cap:1,assault:1};
 {const _f=rtFight;rtFight=function(u){if(u.tk&&u.pl&&TAC_QUIET[u.tk.role]&&u.path&&u.path.length&&!u.climb){
     if(!tacHot(u))return;}
   return _f(u);};}
-{const _tick=rtTick;rtTick=function(dt){_tick(dt);if(!G||G.over||!G.units)return;
-  for(const u of G.units)if(u.tk&&u.pl)try{tacReact(u);tacStall(u);}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}};}
+regHook('rtTick',66,'tick:06c-tactics',function(dt){if(!G||G.over||!G.units)return;
+  for(const u of G.units)if(u.tk&&u.pl)try{tacReact(u);tacStall(u);}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}});

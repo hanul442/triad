@@ -19,5 +19,4 @@ function aiCqb(n){const N2=G.nats[n];if(!N2||!N2.alive)return;const t=G.time||0;
     if(go.reduce((s,u)=>s+u.hp,0)<o.hp*1.2)continue;
     let any=false;for(const u of go)if(orderClear(u,o.r,o.c))any=true;
     if(any){busy.set(o.blk,(busy.get(o.blk)||0)+go.length);G.cqbN=(G.cqbN||0)+1;}}}
-const _cqbAi0=aiThink;
-aiThink=function(n){_cqbAi0(n);try{aiCqb(n);}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}};
+regHook('aiThink',150,'micro:06d-cqb-ai',function(n){try{aiCqb(n);}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}});

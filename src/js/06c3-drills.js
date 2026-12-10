@@ -21,7 +21,7 @@
       보병 앞으로 나가지 않고, 알려진 대전차 화기에서 4칸 넘게 떨어진, 초점 적이 보이는 엄폐 자리에서 초점 적을 먼저 쏜다.
    9) 대전차 진지 변환: 대전차 로켓을 쏜 분대는 후폭풍·섬광으로 들켰으니 곧 0.6~1.4칸 옆 다른 엄폐로 옮긴다.
    AI와 부관(자동) 세력만. 사람이 직접 찍은 명령·고수·건물 소탕·호송 중인 부대는 건드리지 않는다. 1칸 ≈ 12m. */
-const DR={sbfWait:10,sbfFire:4,resT:40,shift:2.5,lift:1.5,line:1.0,art:{r:1.6,lift:1.2,win:10},
+const DR={sbfWait:2.5,sbfFire:4,resT:18,shift:2.5,lift:1.5,line:1.0,art:{r:1.6,lift:1.2,win:10},
   brk:{leg:3,max:30,n:3,turn:12},halt:{r:6},veh:{r:6,stand:4,max:2,rel:10,life:70},scoot:{d:.6,r:[.6,1,1.4]}};
 const drNow=()=>G.time||0;
 function drN(k){if(typeof tacN==='function')tacN('dr_'+k);}
@@ -146,12 +146,12 @@ function drVehPos(v,p,F,n){const t=drNow();v._sbf.f=F.id;if(v.path&&v.path.lengt
 {const _p=rtPick;rtPick=function(u){if(!u._sbf)return _p(u);const F=G.units.find(e=>e.id===u._sbf.f);const b=_p(u);
   if(!F||!b||b===F)return b;if(Math.hypot(b.x-u.x,b.z-u.z)<2.5)return b;
   const alt=typeof docPickOnly==='function'?docPickOnly(_p,u,z=>z===F||z.nat===u.nat):null;return alt===F?F:b;};}
-{const _ai=aiThink;aiThink=function(n){let hid=[];if(aiRun(n)){hid=G.units.filter(v=>v.nat===n&&v._sbf&&!v.job);for(const v of hid)v.job=DR_HIDE;}
+regWrap('aiThink',140,'micro:06c3-drills',function(_ai,n){let hid=[];if(aiRun(n)){hid=G.units.filter(v=>v.nat===n&&v._sbf&&!v.job);for(const v of hid)v.job=DR_HIDE;}
   try{_ai(n);}finally{for(const v of hid)if(v.job===DR_HIDE)v.job=null;}
-  try{if(aiRun(n))drVehThink(n);}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}};}
+  try{if(aiRun(n))drVehThink(n);}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}});
 /* ---------- 9) 대전차 진지 변환 ---------- */
 {const _s=rtShoot;rtShoot=function(a,d){const r=_s(a,d);try{if(a.type==='at'&&UT[d.type].cls==='veh'&&aiRun(a.nat)&&drFree(a)&&!a.job&&!(a.path&&a.path.length))a._scoot={t:drNow()+DR.scoot.d,x:d.x,z:d.z};}catch(e){}return r;};}
 function drScoot(u){const s0=u._scoot;if(!s0||drNow()<s0.t)return;u._scoot=null;if(!G.units.includes(u)||(u.path&&u.path.length)||!drFree(u)||u.job)return;
   const objs=coverObjs(u);const s=tacSpot(u,u.x,u.z,DR.scoot.r,(x,z)=>{const d=Math.hypot(x-u.x,z-u.z);if(d<.5)return -1e9;return tacCov(x,z,s0.x,s0.z,objs)*5-d*.8+(Math.hypot(x-s0.x,z-s0.z)<=(UT[u.type].rng[1]||8)?.5:0);});
   if(!s)return;const P=pathPts(u,s[0],s[1]);if(!P.length)return;u.path=P;u.dest=[s[0],s[1]];if(u.tk)u.tk.at=drNow();drN('scoot');}
-{const _tick=rtTick;rtTick=function(dt){_tick(dt);if(!G||G.over||!G.units)return;for(const u of G.units)if(u._scoot)try{drScoot(u);}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}};}
+regHook('rtTick',68,'tick:06c3-drills',function(dt){if(!G||G.over||!G.units)return;for(const u of G.units)if(u._scoot)try{drScoot(u);}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}});

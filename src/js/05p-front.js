@@ -54,7 +54,7 @@ function frTick(){if(!frOn())return;const S=frStore();const t=G.time||0;
   if(due('T',FRONT.dtT))frCalc(null);
   for(const n of G.order||[]){const N2=G.nats[n];if(!N2||N2.alive===false)continue;
     const ai=typeof aiRun==='function'?aiRun(n):N2.ctrl!=='human';if(due(n,ai?FRONT.dtA:FRONT.dtH))frCalc(n);}}
-{const _t=rtTick;rtTick=function(dt){_t(dt);if(!G||G.over)return;try{frTick();}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}};}
+regHook('rtTick',56,'tick:05p-front',function(dt){if(!G||G.over)return;try{frTick();}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}});
 /* ---------- 읽기 ---------- */
 function frOf(v){if(!frOn())return null;const S=frStore();const k=v==null?'T':v;const F=S.v[k];if(F&&F.ok)return F;return frCalc(v);}
 function frIdx(x,z){const r=Math.floor(z),c=Math.floor(x);return r>=0&&c>=0&&r<N&&c<N?r*N+c:-1;}

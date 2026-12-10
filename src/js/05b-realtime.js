@@ -7,7 +7,7 @@ const COOL={rifle:2.2,mg:1.1,at:3.2,sniper:3.6,eng:2.6,mortar:4.6,ifv:1.6,tank:3
 const DPS_K=.12;           // 초당 피해 = 공격력 × DPS_K (엄폐·체력 보정 전)
 const SUP_CD=20;           // 화력 지원 재사용 대기(초)
 /* 자유 이동: 부대는 칸에 묶이지 않고 실수 좌표(x=열, z=행)를 가진다. r·c는 지금 서 있는 칸(지형·엄폐·시야 계산용). */
-const SPD_K=.2;            // 초당 이동 거리(칸) = 이동력 × SPD_K ÷ 지형 비용
+const SPD_K=.28;            // 초당 이동 거리(칸) = 이동력 × SPD_K ÷ 지형 비용
 const tileAt=(x,z)=>{const r=Math.floor(z),c=Math.floor(x);return inb(r,c)?G.map[r][c]:null;};
 function walkable(u,x,z){const t=tileAt(x,z);return !!t&&mcost(u.type,t)<Infinity&&(typeof navOk!=='function'||navOk(u,x,z));}
 /* 두 점 사이를 곧게 걸어갈 수 있는가: 지나는 칸이 모두 갈 수 있고, 양 끝보다 더 느린 지형을 지나지 않는다 */
@@ -158,7 +158,7 @@ function rtTick(dt){if(!G||G.over)return;G.time=(G.time||0)+dt;
   for(const u of G.units.slice()){if(!G.units.includes(u))continue;if(u.supp>0)u.supp=Math.max(0,u.supp-dt/3);u.cd=(u.cd||0)-dt;if(!flTick(u,dt))rtMove(u,dt);if(G.units.includes(u))rtFight(u);}
   rtSeparate(dt);
   for(const n of G.order){if(!aiRun(n)||!G.nats[n].alive)continue;const N2=G.nats[n];N2.aiT=(N2.aiT??Math.random()*1.5)-dt;
-    if(N2.aiT<=0){N2.aiT=1.6+Math.random()*1.2;try{aiThink(n);}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}}}
+    if(N2.aiT<=0){N2.aiT=.75+Math.random()*.45;try{aiThink(n);}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}}}
   if(typeof scnAfterAct==='function'&&G.scn==='tut')scnAfterAct();
   if(G.camp&&typeof campTick==='function')campTick(dt);
   checkOver();}

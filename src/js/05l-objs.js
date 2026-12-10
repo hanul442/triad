@@ -169,8 +169,8 @@ function objIsoTick(){const t=G.time||0;const S=G._iso||(G._iso={t:-9,v:{}});if(
    return out;};}
 
 /* ---------- 매 틱: 차지 바뀜, 보급 거점 ---------- */
-function objCapture(o,n,was){const k=objKind(o);if(!k)return;const d=OBJK[k];
-  if(!isAI(n)||!G.fog||n===G.viewer)L(`${natName(n)} ${objLabel(o)} 장악 · ${d.n}: ${d.fn}`);}
+function objCapture(o,n,was){const k=objKind(o);if(!k)return;const d=OBJK[k];const util=['hosp','comm','power','rail','supply','air'].includes(k);
+  if(!isAI(n)||!G.fog||n===G.viewer)L(util?`${natName(n)} ${objLabel(o)} 확보 (${d.n} 기능 가동)`:`${natName(n)} ${objLabel(o)} 확보`);}
 function objTick(dt){if(!objOn()||!G.objs)return;
   const ow=G.objs.map(o=>G.map[o.r][o.c].owner);const prev=G._objOw;G._objOw=ow;
   if(prev&&prev.length===ow.length)for(let i=0;i<ow.length;i++)if(ow[i]!=null&&ow[i]!==prev[i])objCapture(G.objs[i],ow[i],prev[i]);
@@ -179,7 +179,7 @@ function objTick(dt){if(!objOn()||!G.objs)return;
       if(typeof amMax==='function'){const M=amMax(u);if(M&&amOf(u)<M)u.am=Math.min(M,u.am+M*.05*dt);}
       if(u.type==='sup'&&u.cargo!=null)u.cargo=Math.min(typeof CARGO!=='undefined'?CARGO:100,u.cargo+6*dt);
       if(UT[u.type].cls==='veh'&&typeof fixVeh==='function'&&!(u.path&&u.path.length)&&u.towBy==null)fixVeh(u,dt,.5);}}}
-{const _t=rtTick;rtTick=function(dt){_t(dt);if(!G||!G.units||G.over)return;try{objTick(dt);}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}};}
+regHook('rtTick',36,'tick:05l-objs',function(dt){if(!G||!G.units||G.over)return;try{objTick(dt);}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}});
 
 /* ---------- AI: 쓸모 있는 거점, 고립된 적 거점을 조금 더 노린다 ---------- */
 // 거점 점수에 종류별 가치를 얹는다(이미 가진 종류는 덜). 핵심 지형 블록(관공서)은 여전히 크게 친다

@@ -5,7 +5,7 @@
    - 4×4 디더링과 단계가 줄어든 색(거친 픽셀 화면)
    을 입힌다. 화면 질감은 [화면 질감] 버튼이나 P 키로 거칠게 → 보통 → 선명(끔) 순으로 바꾼다.
    외벽 무늬는 벽돌·돌 창틀로 다시 그리고, 옥상 물탱크와 길 위 잔해를 덧붙인다(규칙에는 영향 없음). */
-const GRADE={lv:1,levels:[{n:'거칠게',pr:.34},{n:'보통',pr:.5},{n:'선명',pr:0}],rt:null,q:null,raw:null,key:'triad-look'};
+const GRADE={lv:2,levels:[{n:'거칠게',pr:.34},{n:'보통',pr:.5},{n:'선명',pr:0}],rt:null,q:null,raw:null,key:'triad-look'};
 try{if(typeof localStorage!=='undefined'){const v=+localStorage.getItem(GRADE.key);if(v>=0&&v<3&&localStorage.getItem(GRADE.key)!==null)GRADE.lv=v;}}catch(e){}
 const grOn=()=>GRADE.levels[GRADE.lv].pr>0;
 

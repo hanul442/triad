@@ -109,12 +109,7 @@ function towTick(){for(const u of G.units){if(u.type!=='rec'||u.tow==null)contin
     v.face=Math.atan2(u.z-v.z,u.x-v.x)*180/Math.PI;if(typeof rtCell==='function')rtCell(v);}}}
 
 /* ---------- 엔진에 끼우기 ---------- */
-{const _tick=rtTick;rtTick=function(dt){_tick(dt);if(!G||!G.units||G.over)return;try{lgTick(dt);}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}};
- // 견인 중인 구난차는 느리다. 끌려가는 차는 스스로 움직이지 않는다
- const _mv=rtMove;rtMove=function(u,dt){if(u.towBy!=null){u.path=[];return;}if(u.tow!=null)return _mv(u,dt*.55);return _mv(u,dt);};
- // 사람이 직접 이동 명령을 내리면 맡은 보급·수리 일을 내려놓는다(견인은 유지)
- const man=f=>function(u){if(u&&UT[u.type]&&UT[u.type].logi){u.lj=null;u._hk=0;}if(u&&u.towBy!=null)return;return f.apply(null,arguments);};
- orderMoveTo=man(orderMoveTo);orderStop=man(orderStop);}
+regHook('rtTick',24,'tick:05j-supply',function(dt){if(!G||!G.units||G.over)return;try{lgTick(dt);}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}});
 /* 플레이어 명령 */
 function lgRearm(u){let best=null,bd=1e9;for(const s of G.units){if(s.type!=='sup'||s.nat!==u.nat||s.cargo<5)continue;const d=Math.hypot(s.x-u.x,s.z-u.z);if(d<bd){bd=d;best=s;}}
   if(!best)return '보급 트럭이 없습니다. 증원에서 보급 트럭을 부르세요';supSend(best,u);best.hold=false;return best;}
@@ -123,12 +118,12 @@ function lgDrop(u){const v=u.tow!=null?uById(u.tow):null;if(v)v.towBy=null;u.tow
 
 /* ---------- AI ---------- */
 const LJ_HIDE={logi:1};
-{const _ai=aiThink;aiThink=function(n){
+regWrap('aiThink',100,'support:05j-supply',function(_ai,n){
    // 보급 차량과 재보급하러 돌아가는 부대는 일반 AI가 움직이지 않게 잠시 가린다
    if(!G.over)aiLogiBuy(n);   // 증원보다 먼저: 일반 AI가 지휘점수를 다 쓰기 전에
    const hid=G.units.filter(u=>u.nat===n&&!u.job&&(UT[u.type].logi||u.rearm||u.towBy!=null));for(const u of hid)u.job=LJ_HIDE;
    try{_ai(n);}finally{for(const u of hid)if(u.job===LJ_HIDE)u.job=null;}
-   if(!G.over)aiLogi(n);};}
+   if(!G.over)aiLogi(n);});
 /* 보급 차량은 부대 수 상한과 따로 센다(많아야 트럭 2·구난차 1) */
 function aiLogiBuy(n){const N2=G.nats[n];const mine=G.units.filter(u=>u.nat===n);const cnt=t=>mine.filter(u=>u.type===t).length;
   const armed=mine.filter(u=>amMax(u));const low=armed.filter(u=>amFrac(u)<.5).length;const broke=mine.filter(u=>vNeed(u)>=2).length;

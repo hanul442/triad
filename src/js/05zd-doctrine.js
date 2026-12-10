@@ -113,7 +113,7 @@ function docLeadTick(u,t){const M=u._men;if(!M||typeof drLead!=='function')retur
     if(lost&&li>=0&&!(old&&old.task)){const lap=Math.max(DOC.lead.min,DOC.lead.lapse-DOC.lead.perRank*(u.rank||0));u._lapse=t+lap;u._succ=(u._succ||0)+1;
       if(u._ldI!==0)u.mor=Math.max(0,(u.mor??80)-DOC.lead.mor);docN('succession');if(typeof docSuccFx==='function')try{docSuccFx(u,li);}catch(e){}}
     u._ldI=li;}}
-{const _t=rtTick;rtTick=function(dt){_t(dt);if(!G||!G.units||G.over)return;const t=docNow();
+regHook('rtTick',64,'tick:05zd-doctrine',function(dt){if(!G||!G.units||G.over)return;const t=docNow();
   for(const u of G.units){try{
     const px=u._px,pz=u._pz;if(px==null||Math.abs(px-u.x)>.02||Math.abs(pz-u.z)>.02||(u.path&&u.path.length)){u._stillT=t;}
     if(u._stillT==null)u._stillT=t;u._px=u.x;u._pz=u.z;
@@ -121,7 +121,7 @@ function docLeadTick(u,t){const M=u._men;if(!M||typeof drLead!=='function')retur
     if(u._men)docLeadTick(u,t);
     const mv=!!(u.path&&u.path.length)&&px!=null&&Math.hypot(px-u.x,pz-u.z)>.001;
     const f=u.fat||0;u.fat=Math.max(0,Math.min(1,f+(u._rushing?DOC.rush.gain:mv?-DOC.rush.walk:-DOC.rush.rest)*dt));if(!u.fat)delete u.fat;
-  }catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}}};}
+  }catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}}});
 const docOpen=u=>{const x=tileAt(u.x,u.z);return !!x&&(x.t==='road'||x.t==='plaza'||x.t==='park'||x.t==='grass'||x.t==='field'||(TT[x.t]&&!TT[x.t].cov&&x.t!=='bldg'));};
 {const _m=rtMove;rtMove=function(u,dt){if(!docInf(u))return _m(u,dt);const t=docNow();let k=1;
   if((u._lapse||0)>t)k*=DOC.lead.slow;

@@ -142,7 +142,7 @@ function wrkRerouteRun(){const Q=G._wrr;if(!Q||!Q.length)return;G._wrr=[];
     for(const p of u.path){for(const [x,z,R] of Q){if(segDist(px,pz,p[0],p[1],x,z)<=R){near=true;break;}}if(near)break;px=p[0];pz=p[1];}
     if(!near)continue;const np=pathPts(u,u.dest[0],u.dest[1]);if(np&&np.length)u.path=np;}}
 function segDist(x1,z1,x2,z2,px,pz){const dx=x2-x1,dz=z2-z1,L=dx*dx+dz*dz;let t=L?((px-x1)*dx+(pz-z1)*dz)/L:0;t=Math.max(0,Math.min(1,t));return Math.hypot(x1+dx*t-px,z1+dz*t-pz);}
-{const _t=rtTick;rtTick=function(dt){_t(dt);if(G&&G._wrr&&G._wrr.length)wrkRerouteRun();};}
+regHook('rtTick',52,'tick:05o-wreck',function(dt){if(G&&G._wrr&&G._wrr.length)wrkRerouteRun();});
 /* ---------- 폭발 소식 받기: 탄약마다 폭약량 ---------- */
 const wrkShellKg=s=>s.type==='mortar'?(s.pw>1.2?2.5:.9):s.type==='spg'?(s.pw>=1.6?9:7):WRK_KG[s.type]||1.5;
 {const _s=rtShoot;rtShoot=function(a,d){const t=UT[a.type],x=d.x,z=d.z;const v=_s(a,d);

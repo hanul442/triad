@@ -28,7 +28,7 @@ function aiRadioSend(n,list){if(!list.length)return;const now=G.time||0;G.rq=G.r
 /* 새 명령 상태를 무전용으로 떼어 낸다: 경로는 끝점만 */
 function aiOrdPack(u){const p=u.path&&u.path.length?u.path[u.path.length-1]:null;
   return {end:p?[p[0],p[1]]:null,tgt:u.tgt??null,tt:u.tgtTile??null,d:u.dest?u.dest.slice():null,h:u.hold};}
-{const _a=aiThink;aiThink=function(n){if(!radioOn())return _a(n);
+regWrap('aiThink',240,'order:06z-radio-ai',function(_a,n){if(!radioOn())return _a(n);
    const before=new Map();for(const u of G.units)if(u.nat===n)before.set(u,aiOrdState(u));
    const r=_a(n);const send=[];
    for(const [u,s] of before){if(!G.units.includes(u)||!aiOrdChanged(u,s))continue;
@@ -36,4 +36,4 @@ function aiOrdPack(u){const p=u.path&&u.path.length?u.path[u.path.length-1]:null
      // 원래 명령으로 되돌린다(새 명령은 무전이 닿은 뒤에)
      u.path=s.p;u.tgt=s.tgt;u.tgtTile=s.tt;u.dest=s.d;u.hold=s.h;
      if(radioPend(u))continue;send.push([u,pk]);}
-   aiRadioSend(n,send);G.aiRadioN=(G.aiRadioN||0)+send.length;return r;};}
+   aiRadioSend(n,send);G.aiRadioN=(G.aiRadioN||0)+send.length;return r;});

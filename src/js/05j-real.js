@@ -67,9 +67,9 @@ function squadSmoke(u){const t=UT[u.type];if(t.cls!=='inf'||!u.path||!u.path.len
     if(Math.random()<.08)harm(a,.6,null,{kind:'blast'});}
   return r;};}
 /* 매 틱: 연막 유지, 분대 연막 판단 */
-{const _tick=rtTick;rtTick=function(dt){_tick(dt);if(!G||G.over)return;
+regHook('rtTick',22,'tick:05j-real',function(dt){if(!G||G.over)return;
   if(G.smk&&G.smk.length){const now=G.time||0;G.smk=G.smk.filter(s=>{if(s.t<=now)return false;const x=G.map[s.r][s.c];if(!(x.smoke>0)){x.smoke=1;bump();}return true;});}
-  for(const u of G.units)if(UT[u.type].cls==='inf')squadSmoke(u);};}
+  for(const u of G.units)if(UT[u.type].cls==='inf')squadSmoke(u);});
 /* 병종 설명에 새 규칙을 덧붙인다 */
 UT.tank.desc+='. 주포 앙각 20°: 바로 앞 위층은 못 쏨. 측면·후면·위(상부)에 약하고 연막탄 2발';
 UT.ifv.desc+='. 기관포는 위층도 쏨. 연막탄 2발';

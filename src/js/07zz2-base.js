@@ -24,7 +24,7 @@ function v3BaseMesh(f){const T=V3.T,M=v3FortMats(),S=v3SgMats();const g=new T.Gr
     add(new T.BoxGeometry(.025,.002,.16),B.paint,-.05,.007,0);add(new T.BoxGeometry(.025,.002,.16),B.paint,.05,.007,0);add(new T.BoxGeometry(.1,.002,.025),B.paint,0,.007,0);
     for(const s of [-1,1]){const b=add(new T.SphereGeometry(.07,10,6),B.fuel,s*.12,.02,.32);b.scale.set(1,.28,.7);}
     add(new T.CylinderGeometry(.002,.002,.12,4),M.post,.3,.06,-.2);add(new T.ConeGeometry(.012,.05,6),B.sock,.32,.11,-.2,0,0,Math.PI/2);}
-  g.position.set(f.x,0,f.z);g.rotation.y=f.ry||0;return g;}
+  const bsc=f.k==='farp'?1.85:f.k==='fbat'?1.55:1.45;g.scale.set(bsc,Math.min(1.25,bsc),bsc);g.position.set(f.x,0,f.z);g.rotation.y=f.ry||0;return g;}
 regWrap('v3FortMesh',7920,'base-mesh',(next,f)=>FORT[f.k]&&FORT[f.k].base?v3BaseMesh(f):next(f));
 // 진지 변환: 새 자리로 옮기면 모형도 따라가고, 옮기는 동안은 흐리게
 regHook('v3FortFrame',7920,'base-move',()=>{if(!G||!G.base||!V3.fortObj)return;const t=G.time||0;

@@ -88,7 +88,7 @@ if(typeof memFlash==='function'){const _mf=memFlash;memFlash=function(a){_mf(a);
 function hearTick(dt){G._hrT=(G._hrT||0)-dt;if(G._hrT>0)return;G._hrT=2;const W=SEE.hearWx[wxKind()]??1;
   for(const e of G.units){const R0=SEE.engine[e.type];if(!R0||UT[e.type].fly||!(e.path&&e.path.length))continue;
     for(const n of G.order){if(n===e.nat||!G.nats[n]||!G.nats[n].alive)continue;if(seen(e,n))continue;hearPut(n,e,e.x,e.z,R0*W,'hear');}}}
-{const _t=rtTick;rtTick=function(dt){_t(dt);if(!G||!G.units||G.over||!G.fog||typeof memOf!=='function')return;try{hearTick(dt);}catch(err){(G.errs=G.errs||[]).push(String(err&&err.stack||err));}};}
+regHook('rtTick',98,'tick:06y2-sight',function(dt){if(!G||!G.units||G.over||!G.fog||typeof memOf!=='function')return;try{hearTick(dt);}catch(err){(G.errs=G.errs||[]).push(String(err&&err.stack||err));}});
 
 /* ---------- 발견과 식별 ---------- */
 /* 세력 n이 e가 무슨 부대인지 아는가: 보이는 부대 중 하나라도 시야 거리 × SEE.idK 안에 있으면 안다(쌍안경·조준경 보너스 포함) */

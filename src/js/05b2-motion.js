@@ -255,12 +255,12 @@ function vAimPt(u){let tg=null;
 /* 포탑 선회: 겨눌 곳이 있으면 그쪽으로, 한동안 없으면 차체 앞으로 돌아온다 */
 function vTurret(u,dt){const s=vSpec(u);if(!s.trav){u.tf=u.hd;return;}const now=G.time||0;
   const want=u._aim!=null&&now-(u._aimT||-99)<VM.aimHold?u._aim:u.hd;u.tf=vTurn(u.tf,want,s.trav*dt);}
-{const _t=rtTick;rtTick=function(dt){_t(dt);if(!G||!G.units)return;
+regHook('rtTick',12,'tick:05b2-motion',function(dt){if(!G||!G.units)return;
   for(const u of G.units.slice()){if(!isGV(u)||!G.units.includes(u))continue;vInit(u);
     if(u.towBy!=null){u.hd=vTurn(u.hd,u.face||0,40*dt);u.face=u.hd;u.vs=0;}         // 끌려가는 차는 구난차 쪽으로 천천히 돈다
     else if(u.face!==u.hd)u.face=u.hd;   // 다른 규칙이 방향을 바로 바꿔도 차체는 천천히 돈다
     if(!(u.path&&u.path.length)&&u.towBy==null&&!(u.vd&&u.vd.mob))vSettle(u);
-    vTurret(u,dt);}};}
+    vTurret(u,dt);}});
 /* 겹친 부대 밀어내기가 차체를 벽 속으로 밀지 않게 */
 {const _sep=rtSeparate;rtSeparate=function(dt){const keep=[];for(const u of G.units)if(isGV(u)){vInit(u);keep.push([u,u.x,u.z,hullPen(u,u.x,u.z,u.hd)]);}
   _sep(dt);for(const [u,x,z,p] of keep)if((u.x!==x||u.z!==z)&&hullPen(u,u.x,u.z,u.hd)>p){u.x=x;u.z=z;rtCell(u);}};}

@@ -23,4 +23,4 @@ const ALP_MIX={alp:.2,rifle:.5,mortar:1.5,sniper:1.4,tank:.35,ifv:.45,bmp:.5,hmv
 /* 헬기 착륙지 */
 {const _hc=heliCanLand;heliCanLand=function(n,r,c){if(!_hc(n,r,c))return false;if(!alpOn())return true;const x=G.map[r][c];return !(x.cliff||x.scree||(x.sl||0)>.12);};}
 /* 실시간 틱 */
-{const _t=rtTick;rtTick=function(dt){_t(dt);if(!G||!G.units||G.over||!alpOn())return;try{alpRopeTick(dt);}catch(err){(G.errs=G.errs||[]).push(String(err&&err.stack||err));}};}
+regHook('rtTick',94,'tick:06k-alpine',function(dt){if(!G||!G.units||G.over||!alpOn())return;try{alpRopeTick(dt);}catch(err){(G.errs=G.errs||[]).push(String(err&&err.stack||err));}});

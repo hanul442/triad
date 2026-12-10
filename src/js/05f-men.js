@@ -171,11 +171,4 @@ function menTick(u,dt){let M=u._men;if(!M)M=menInit(u);const t=G.time||0;
     const vok=(x,z)=>typeof vegIn!=='function'||!vegIn(x,z);   // 서로 비켜서다 나무 속으로 들어가지 않게
     if(menClear(u,a.x,a.z,a.x-nx*p,a.z-nz*p)&&vok(a.x-nx*p,a.z-nz*p)){a.x-=nx*p;a.z-=nz*p;}if(menClear(u,b.x,b.z,b.x+nx*p,b.z+nz*p)&&vok(b.x+nx*p,b.z+nz*p)){b.x+=nx*p;b.z+=nz*p;}}}
 /* 엔진에 끼우기: 틱 끝에 병사 갱신, 사격 때 실제로 쏜 병사·맞은 쪽 위협 방향 기록 */
-{const _tick=rtTick;rtTick=function(dt){_tick(dt);if(!G||!G.units)return;for(const u of G.units)if(UT[u.type].cls==='inf')try{menTick(u,dt);}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}};
- const _shoot=rtShoot;rtShoot=function(a,d){if(UT[a.type].cls==='inf'){if(!a._men)menInit(a);
-     // 표적이 보이는 병사만 쏜다. 아무도 안 보이면 한 명이 보이는 자리(분대 위치·창가)로 가고 이번에는 쏘지 않는다.
-     const see=UT[a.type].ind?null:menSees(a,d);
-     if(see&&!a._men.some(m=>menAct(m)&&see(m))){menToLos(a,d);a._sh=[];return 0;}
-     const sh=menShooters(a,VOLLEY[a.type]||1,see);for(const m of sh)m.aim=[d.x,d.z];a._sh=sh.map(m=>m.i);}
-   d._thr=[a.x,a.z,G.time||0];d._hitT=G.time||0;return _shoot(a,d);};
- const _sb=rtShootBldg;rtShootBldg=function(a,r,c){if(UT[a.type].cls==='inf'){if(!a._men)menInit(a);const sh=menShooters(a,Math.min(3,VOLLEY[a.type]||1));for(const m of sh)m.aim=[c+.5,r+.5];a._sh=sh.map(m=>m.i);}return _sb(a,r,c);};}
+regHook('rtTick',14,'tick:05f-men',function(dt){if(!G||!G.units)return;for(const u of G.units)if(UT[u.type].cls==='inf')try{menTick(u,dt);}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}});

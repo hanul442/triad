@@ -67,7 +67,7 @@ function stzTick(u,dt){const t=stzNow();if(!stzInf(u))return;const s0=u.stz||0;
   // 탄약
   if(u.am!=null&&typeof amFrac==='function'){const f=amFrac(u);if(f<.2&&!u._amS){u._amS=1;stzSay(u,'ammo');}else if(f>=.4)u._amS=0;}}
 const stzFrozen=u=>(u._frz||0)>stzNow();
-{const _tick=rtTick;rtTick=function(dt){_tick(dt);if(!G||G.over||!G.units)return;for(const u of G.units)try{stzTick(u,dt);}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}};}
+regHook('rtTick',72,'tick:06c5-stress',function(dt){if(!G||G.over||!G.units)return;for(const u of G.units)try{stzTick(u,dt);}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}});
 /* ---------- 손떨림 조준·마구 쏘기 ---------- */
 {const _h=hitP;hitP=function(a,d){const r=_h(a,d);if(r&&a&&a.stz>0&&stzInf(a)){r.p*=1-STZ.aim*a.stz/100;if(a._wild)r.p*=STZ.wild.hit;}return r;};}
 {const _f=rtFight;rtFight=function(u){if(stzFrozen(u))return;const cd0=u.cd;_f(u);if(u._wild&&u.cd>cd0+.01)u.cd*=STZ.wild.cd;};}

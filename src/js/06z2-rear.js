@@ -61,5 +61,5 @@ function rearBack(n){const t=G.time||0;const dp=depotOf(n);
     const R=u.type==='sniper'&&inside(u)?REAR.backIn:R0;if(!rearKnown(n,u.x,u.z,R))continue;
     const dx=dp.x-u.x,dz=dp.z-u.z,d=Math.hypot(dx,dz);if(d<2)continue;u._rbT=t+8;
     const k=Math.min(REAR.backD,d)/d;const x=u.x+dx*k,z=u.z+dz*k;const P=pathPts(u,x,z);if(P&&P.length){u.path=P;u.tgt=null;u.tgtTile=null;u.dest=[x,z];if(typeof tacN==='function')tacN('rearBack');}}}
-{const _ai=aiThink;aiThink=function(n){const r=_ai.apply(this,arguments);try{if(G&&!G.over&&aiRun(n))rearBack(n);}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}return r;};}
-{const _t=rtTick;rtTick=function(dt){_t(dt);if(!G||!G.units||G.over)return;try{rearCookFlee();}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}};}
+regWrap('aiThink',250,'micro:06z2-rear',function(_ai,n){const r=_ai(n);try{if(G&&!G.over&&aiRun(n))rearBack(n);}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}return r;});
+regHook('rtTick',100,'tick:06z2-rear',function(dt){if(!G||!G.units||G.over)return;try{rearCookFlee();}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}});

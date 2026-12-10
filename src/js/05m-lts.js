@@ -67,5 +67,5 @@ function ltsCheck(){const t=G.time||0;const cheap=ltsCheapest();
    const left=G.order.filter(i=>G.nats[i].alive).map(i=>`<span style="color:${mapCol(i)}">${NATS[i].name} ${ltsCount(i)}</span>`).join(' · ');
    return {t:'최후 생존',m:'',html:`<span>남은 부대 ${left} · ${t<LTS.cut?`증원 중단까지 ${fmtT(LTS.cut-t)}`:`증원 끊김 · 제한 ${fmtT(LTS.max-t)}`}</span>`};};}}
 /* 증원 중단 알림(한 번) */
-{const _t=rtTick;rtTick=function(dt){_t(dt);if(G&&!G.over&&ltsOn()&&!G.ltsCutSaid&&(G.time||0)>=LTS.cut){G.ltsCutSaid=1;L('증원 중단 — 이제부터 남은 병력만으로 싸운다. 서로의 위치가 감청으로 드러남');
-   if(typeof toast==='function'&&typeof document!=='undefined')toast('증원 중단: 남은 병력으로 끝까지');}};}
+regHook('rtTick',38,'tick:05m-lts',function(dt){if(G&&!G.over&&ltsOn()&&!G.ltsCutSaid&&(G.time||0)>=LTS.cut){G.ltsCutSaid=1;L('증원 중단 — 이제부터 남은 병력만으로 싸운다. 서로의 위치가 감청으로 드러남');
+   if(typeof toast==='function'&&typeof document!=='undefined')toast('증원 중단: 남은 병력으로 끝까지');}});

@@ -49,5 +49,5 @@ function snpAI(n){const t=G.time||0;
     let best=null,bs=-1e9;for(let r=u.r-3;r<=u.r+3;r++)for(let c=u.c-3;c<=u.c+3;c++){if(!inb(r,c)||(r===u.r&&c===u.c))continue;const X=G.map[r][c];if(X.t!=='bldg'||X.f<2)continue;
       if(G.units.some(e=>e.nat!==n&&Math.hypot(e.x-(c+.5),e.z-(r+.5))<2))continue;const s=X.f-Math.hypot(r-u.r,c-u.c)*.5+Math.random();if(s>bs){bs=s;best=[r,c];}}
     if(best){orderMove(u,best[0],best[1]);u._snpN=0;u.job='ug';u._ugT=t+12;}}}
-{const _t=rtTick;rtTick=function(dt){_t(dt);if(!G||!G.units||G.over)return;const t=G.time||0;if(t<(G._snpAI||0))return;G._snpAI=t+1;
-  try{for(const n of G.order||[])if(G.nats[n].alive&&aiRun(n))snpAI(n);}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}};}
+regHook('rtTick',46,'tick:05n-snipe',function(dt){if(!G||!G.units||G.over)return;const t=G.time||0;if(t<(G._snpAI||0))return;G._snpAI=t+1;
+  try{for(const n of G.order||[])if(G.nats[n].alive&&aiRun(n))snpAI(n);}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}});

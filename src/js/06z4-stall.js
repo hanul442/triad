@@ -24,4 +24,4 @@ function stallTick(n){const N2=G.nats[n];const t=G.time||0;if((N2._slT||0)>t)ret
   if(typeof planLog==='function')planLog(n,`공격 돈좌: 멈춰 엄폐${fired?(fired==='arty'?', 포병 준비 사격':', 연막'):''} 뒤 다시 공격`);
   if(typeof tacN==='function')tacN('stall');}
 {const _tp=tacPlatoon;tacPlatoon=function(p,K,objs){if(p._stallT&&(G.time||0)<p._stallT)return;return _tp(p,K,objs);};}
-{const _ai=aiThink;aiThink=function(n){const r=_ai.apply(this,arguments);try{if(G&&!G.over&&stallOn()&&aiRun(n))stallTick(n);}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}return r;};}
+regWrap('aiThink',270,'plan:06z4-stall',function(_ai,n){const r=_ai(n);try{if(G&&!G.over&&stallOn()&&aiRun(n))stallTick(n);}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}return r;});

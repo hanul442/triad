@@ -139,8 +139,8 @@ function ugAI(n){const t=G.time||0;const N2=G.nats[n];
       if((X.t==='bldg'||X.t==='rubble')&&N2.cp>=1&&(G.tun||[]).filter(T=>!T.dead&&T.nat===n).length<UG.aiTunMax&&Math.random()<.25){
         let best=null,bd=UG.tunMax;for(const o of G.objs){const Y=G.map[o.r][o.c];if(Y.owner===n)continue;const d=Math.hypot(o.c+.5-u.x,o.r+.5-u.z);if(d>2&&d<bd){bd=d;best=o;}}
         if(best&&!tunOrder(u,best.c+.5,best.r+.5)){u.job='ug';u._ugT=t+90;}}}}}
-{const _t=rtTick;rtTick=function(dt){_t(dt);if(!G||!G.units||G.over)return;try{const t=G.time||0;
+regHook('rtTick',48,'tick:05n-under',function(dt){if(!G||!G.units||G.over)return;try{const t=G.time||0;
   for(const u of G.units.slice()){if(UT[u.type].cls!=='inf')continue;if(u.mh)mhTick(u,dt);if(u.bsm||u.bsmGo)bsmTick(u,dt);if(u.tun)tunTravel(u);}
   tunWatch(dt);
   if(t>=(G._ugAI||0)){G._ugAI=t+2;for(const n of G.order||[])if(G.nats[n].alive&&aiRun(n))ugAI(n);}}
-  catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}};}
+  catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}});

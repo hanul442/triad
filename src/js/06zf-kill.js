@@ -16,7 +16,7 @@
    쏘고 옮기는 포병 진지(06ze 진지 변환)는 옮긴 뒤에는 옛 좌표로 쏜 포탄이 빗나간다 — 실제 대포병전처럼.
    끄기: KC.off=1 (tools/tac.mjs K_OFF=kc). 화면(작은 지도 표적, 안개 속 적 시설 숨김, AAR)은 08y8-kill-ui.js. */
 const KC={off:0,dt:.5,
-  hpt:{fbat:10,toc:9,asp:8,farp:7,cpost:6,mlrs:7,spg:6,mortv:5,spaa:5,tasman:5,rexton:4,mortar:3},   // 고가치 표적 목록(높을수록 먼저)
+  hpt:{mlrs:9,spg:8,spaa:7,mortv:6,fbat:6,cpost:5,toc:5,asp:5,farp:4,tasman:5,rexton:4,mortar:4},   // 고가치 표적 목록(높을수록 먼저)
   nm:{fbat:'포병 화력진지',toc:'지휘소',asp:'탄약 보급소',farp:'헬기 전진기지',cpost:'야전 지휘소'},
   forts:{toc:1,asp:1,fbat:1,farp:1,cpost:1},
   idR:6,idAir:10,           // 시설을 식별하는 거리(칸): 맨눈·조준경 / 드론·항공기
@@ -130,7 +130,8 @@ function kcOrganic(n){const K=kcOf(n);const R=kcReady(n);if(!R.length)return 0;l
 // 2) 지휘점수 화력 지원(AI·부관): 수단 고르기
 function kcSupKinds(n,T){const N2=G.nats[n];const noAir=WX[G.wx]&&WX[G.wx].noAir;const o=[];const aaNear=G.units.some(e=>e.nat!==n&&AA_T[e.type]&&Math.hypot(e.x-T.x,e.z-T.z)<7&&seen(e,n));
   const fort=T.k==='fort',v=KC.hpt[T.ty]||3;
-  if(!noAir&&SUP.air&&!aaNear&&(fort||v>=5))o.push('air');
+  if(fort&&(T.lv<3||(kcNow()-(T.seenT||0))>20))return [];
+  if(!noAir&&SUP.air&&!aaNear&&(!fort?v>=6:v>=6))o.push('air');
   if(SUP.arty)o.push('arty');
   if(fort&&SUP.cruise&&v>=8&&N2.cp>=SUP.cruise.cost+6)o.push('cruise');
   if(fort&&SUP.tbm&&v>=9&&N2.cp>=SUP.tbm.cost+8)o.push('tbm');

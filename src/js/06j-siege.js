@@ -218,10 +218,10 @@ function sgVpos(n){const V=(G.forts||[]).filter(f=>f.k==='vpos'&&f.nat===n&&f.pr
 /* (지휘점수를 잠깐 깎아 두면 aiThink 끝의 checkOver가 '점수 없음'으로 보고 세력을 없앨 수 있어, 증원 구매만 막는다) */
 {const _b=buy;buy=function(n,type){const K=G&&G._sgKeep;if(K&&K.n===n&&UT[type]&&G.nats[n].cp-UT[type].cost<K.keep)return null;return _b.apply(this,arguments);};}
 /* 증원보다 먼저 축성 몫을 떼어 둔다: 진지 계획에 빈 자리가 있고 쉬는 보병이 있으면 이번 생각에서 증원에 쓸 점수를 줄인다 */
-{const _ai=aiThink;aiThink=function(n){const N2=G.nats&&G.nats[n];if(!N2||G._supOnly===n)return _ai(n);
+regWrap('aiThink',230,'plan:06j-siege',function(_ai,n){const N2=G.nats&&G.nats[n];if(!N2||G._supOnly===n)return _ai(n);
    const hot=G.objs.some(o=>G.map[o.r][o.c].owner===n&&hotAt(n,o.c+.5,o.r+.5,6));const keep=Math.min(N2.cp,hot?SG.fortRes.hot:SG.fortRes.calm);
    const was=G._sgKeep;G._sgKeep={n,keep};let out;try{out=_ai(n);}finally{G._sgKeep=was;}
-   try{aiSiege(n);}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}return out;};}
+   try{aiSiege(n);}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}return out;});
 /* ---------- 공성이 이어지게: 승점만 먼저 채운다고 끝나지 않는다 ----------
    예전에는 승점이 기준(거점×6+12)에 닿으면 바로 끝나, 거점을 반씩 나눠 쥔 팽팽한 싸움도 7~9분이면 끝났다.
    이제 기준에 닿아도 2위보다 거점 수만큼(최소 8) 앞서야 이긴다. 비등하면 시간 끝까지 싸운다(기본 24 → 32라운드, 16분). */

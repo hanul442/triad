@@ -156,8 +156,8 @@ function orgEch(u){if(!u||!G||!G.org||!G.org[u.nat])return null;const n=u.nat;
 /* "1대대 2중대 1소대 3분대" */
 function orgEchName(u){const e=orgEch(u);if(!e)return '';if(!e.co)return `${e.bn}대대 본부`;return `${e.bn}대대 ${e.co}중대 ${e.pl}소대 ${e.sq}${e.kind}`;}
 /* ---------- 엔진에 끼우기 ---------- */
-{const _t=rtTick;rtTick=function(dt){_t(dt);if(!G||G.over||!G.units)return;const t=G.time||0;if((G.orgT||0)>t)return;G.orgT=t+ORG.tick;
-  for(const n of G.order){if(!G.nats[n].alive)continue;try{orgTick(n);}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}}};}
+regHook('rtTick',86,'tick:06h-org',function(dt){if(!G||G.over||!G.units)return;const t=G.time||0;if((G.orgT||0)>t)return;G.orgT=t+ORG.tick;
+  for(const n of G.order){if(!G.nats[n].alive)continue;try{orgTick(n);}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}}});
 // 산 부대는 바로 소대에 넣는다
 {const _b=buy;buy=function(n){const u=_b.apply(this,arguments);if(u&&G.org&&G.org[n]&&!orgHQ(u)&&u.pq==null){const p=orgPlace(n,u);if(n===G.viewer&&!isAI(n))L(`${UT[u.type].n} → ${p.name}(${ORG_KN[orgPqKind(n,p)]}) 배속`);if((G.time||0)>3)orgJoin(n,u,p);}return u;};}
 // 부관 지휘: 전술 소대(06c)는 편성 소대 안에서만 짠다

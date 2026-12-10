@@ -182,4 +182,4 @@ function planThink(n){if(!planOn(n))return null;const P=planOf(n);const t=G.time
   const pts=P.T.filter(x=>P.want.includes(x.id)&&x.k!=='res').map(x=>[x.x,x.z]);const near=E.filter(e=>pts.some(([x,z])=>Math.hypot(e.x-x,e.z-z)<5));
   if(near.length&&near.length<E.length&&_s(n,near))return true;return _s(n,E);};}
 // aiThink: 먼저 작전을 짜고(소대 목표가 계획을 따르게), 일을 맡은 부대는 u.job으로 예전 두뇌에서 빠진다
-{const _ai=aiThink;aiThink=function(n){if(G._supOnly===n)return _ai(n);try{planThink(n);}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}return _ai(n);};}
+regWrap('aiThink',220,'plan:06i-plan',function(_ai,n){if(G._supOnly===n)return _ai(n);try{planThink(n);}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}return _ai(n);});

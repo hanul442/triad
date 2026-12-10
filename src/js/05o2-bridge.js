@@ -107,9 +107,9 @@ function brAuto(){for(const u of G.units){if(u.type!=='eng'||u.brFix||u.demo||u.
   let best=null,bd=BRG.auto+.01;for(let a=u.r-3;a<=u.r+3;a++)for(let b=u.c-3;b<=u.c+3;b++){if(!inb(a,b)||!brBroken(G.map[a][b])||!brFixFrom(a,b))continue;
     if(G.units.some(o=>o.brFix&&o.brFix.r===a&&o.brFix.c===b))continue;const d=Math.hypot(b+.5-u.x,a+.5-u.z);if(d<bd){bd=d;best=[a,b];}}
   if(best)brFixOrder(u,best[0],best[1]);}}
-{const _t=rtTick;rtTick=function(dt){_t(dt);if(!G||!G.units||G.over)return;try{
+regHook('rtTick',54,'tick:05o2-bridge',function(dt){if(!G||!G.units||G.over)return;try{
   for(const u of G.units.slice())if(u.brFix)brFixTick(u,dt);
   const t=G.time||0;if(t>=(G._brT||0)){G._brT=t+2;brAuto();for(const n of G.order||[])if(G.nats[n].alive&&aiRun(n))brAI(n);}}
-  catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}};}
+  catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}});
 /* 다른 명령을 받으면 복구를 그만둔다 */
 {const _m=orderMoveTo;orderMoveTo=function(u){if(u&&u.brFix)u.brFix=null;return _m.apply(this,arguments);};}

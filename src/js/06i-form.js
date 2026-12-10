@@ -54,9 +54,9 @@ function formConvoy(n,u,goal){const gx=goal[1]+.5,gz=goal[0]+.5;const my=Math.hy
   for(let x=tail,g=0;x&&g<10;g++){if(x===u)return;x=x.fol?formUnit(x.fol.L):null;}
   u.fol={L:tail.id,k:'col',i:1,d0:FORM.gapV,gap:FORM.gapV,end:end.slice(),by:'arm'};formP(u,u.path);u._fT=null;}
 // 행군 대형의 차량·따르는 차량은 예전 AI가 건드리지 않는다
-{const _ai=aiThink;aiThink=function(n){const t=G.time||0;const hid=[];
+regWrap('aiThink',210,'guard:06i-form',function(_ai,n){const t=G.time||0;const hid=[];
   for(const u of G.units)if(u.nat===n&&!u.job&&(u.fesc!=null&&t-(u.fescT||-99)<5||u.fol&&u.fol.by==='arm')){u.job=FORM_HIDE;hid.push(u);}
-  try{return _ai(n);}finally{for(const u of hid)if(u.job===FORM_HIDE)u.job=null;}};}
+  try{return _ai(n);}finally{for(const u of hid)if(u.job===FORM_HIDE)u.job=null;}});
 // 오래된 차량 붙임은 푼다(소대가 사라졌거나 판단이 끊김)
-{const _t=rtTick;rtTick=function(dt){_t(dt);if(!G||G.over||!G.units)return;const t=G.time||0;if((G._fvT||0)>t)return;G._fvT=t+1;
-  for(const v of G.units)if(v.fesc!=null&&t-(v.fescT||-99)>=5){v.fesc=null;}};}
+regHook('rtTick',88,'tick:06i-form',function(dt){if(!G||G.over||!G.units)return;const t=G.time||0;if((G._fvT||0)>t)return;G._fvT=t+1;
+  for(const v of G.units)if(v.fesc!=null&&t-(v.fescT||-99)>=5){v.fesc=null;}});
