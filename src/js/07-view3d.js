@@ -26,11 +26,11 @@ function v3Init(){const T=V3.T;const cv=$('#v3d');if(typeof v3TerrInstall==='fun
   const ren=new T.WebGLRenderer({canvas:cv,antialias:false,powerPreference:'high-performance'});
   // 레퍼런스처럼 살짝 거친 픽셀 화면: 화면 픽셀보다 낮은 해상도로 그리고 확대한다
   ren.setPixelRatio(v3PixelRatio());ren.shadowMap.enabled=true;ren.shadowMap.type=T.PCFSoftShadowMap;
-  ren.toneMapping=T.ACESFilmicToneMapping;ren.toneMappingExposure=.92;ren.outputColorSpace=T.SRGBColorSpace;
+  ren.toneMapping=T.ACESFilmicToneMapping;ren.toneMappingExposure=1.05;ren.outputColorSpace=T.SRGBColorSpace;
   const scene=new T.Scene();const cam=new T.PerspectiveCamera(38,1,.1,400);
-  const hemi=new T.HemisphereLight('#c9cccb','#6b6458',1.2);scene.add(hemi);
-  const sun=new T.DirectionalLight('#f3e6d0',2.4);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0004;sun.shadow.normalBias=.03;sun.shadow.radius=3;
-  const sc=sun.shadow.camera;sc.near=1;sc.far=90;scene.add(sun);scene.add(sun.target);scene.fog=new T.Fog('#6f6a62',30,90);
+  const hemi=new T.HemisphereLight('#d6e2ee','#6b6458',1.18);scene.add(hemi);
+  const sun=new T.DirectionalLight('#fff2db',2.55);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0004;sun.shadow.normalBias=.03;sun.shadow.radius=3;
+  const sc=sun.shadow.camera;sc.near=1;sc.far=90;scene.add(sun);scene.add(sun.target);scene.fog=new T.Fog('#9aa8b4',44,120);
   const flash=new T.PointLight('#ffaa55',0,10,1.6);scene.add(flash);
   // 판상형 아파트 외벽: 8열×8층, 칸마다 창 하나
   const WIN=[];const fr=mulberry(7);

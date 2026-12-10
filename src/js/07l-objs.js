@@ -5,7 +5,7 @@
      대성당: 뾰족 첨탑과 십자가 · 관공서: 돔과 기둥 현관, 국기 · 거래소: 기둥 현관과 금빛 박공 · 도서관: 넓은 계단과 청동 지붕
      경찰청: 경광등과 안테나, 바리케이드 · 공항: 관제탑과 바람자루 · 스타디움: 둥근 관중석과 조명탑
    건물이 반 넘게 부서지면 옥상 장식은 사라지고, 무너지면 다 사라진다. */
-function v3LmMats(){if(V3.lmM)return V3.lmM;const T=V3.T;const S=(c,o)=>{const m=new T.MeshStandardMaterial(Object.assign({color:c,roughness:.8,flatShading:true},o||{}));if(typeof v3FowMat==='function'&&V3.fowU)v3FowMat(m);return m;};
+function v3LmMats(){if(V3.lmM)return V3.lmM;const T=V3.T;const maps=typeof pbrMakeMaps==='function'?pbrMakeMaps(T):null;const S=(c,o)=>{const opt=Object.assign({color:c,roughness:.82,flatShading:true},o||{});if(maps&&maps.concN&&!opt.normalMap){opt.normalMap=maps.concN;if(T.Vector2)opt.normalScale=new T.Vector2(0.38,0.38);opt.roughnessMap=maps.concR;}const m=new T.MeshStandardMaterial(opt);if(typeof v3FowMat==='function'&&V3.fowU)v3FowMat(m);return m;};
   return V3.lmM={white:S('#ecebe6'),red:S('#c8322c'),steel:S('#77797a',{metalness:.5,roughness:.5}),dark:S('#2a2b2c'),glass:S('#5d7380',{metalness:.3,roughness:.25}),
     conc:S('#a8a49b'),stone:S('#d6cdb8'),gold:S('#c6a24a',{metalness:.5,roughness:.4}),copper:S('#5f8f7c'),blue:S('#2f5fb0'),awnA:S('#b83a32'),awnB:S('#e4dccb'),awnC:S('#2f6f5a'),
     cont:[S('#a3462c'),S('#2f5f8a'),S('#5e6f3a'),S('#b88a2a')],pad:S('#3a3c3d'),

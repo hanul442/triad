@@ -105,3 +105,25 @@ if(typeof window!=='undefined'&&typeof document!=='undefined'){
   // 조각 목록은 첫 조작(소리가 켜지는 때)에 받는다
   const go=()=>{vox4Load();};document.addEventListener('pointerdown',go,{passive:true,once:true});document.addEventListener('keydown',go,{once:true});
   setTimeout(()=>{try{voxSync();}catch(e){}},0);}
+
+/* file:// CORS 등으로 녹음 무전 로드 실패 시 Web Audio 합성 무전기 스퀠치(칙- + 로저 비프) 폴백 */
+function vox4RadioBeep(urgent){
+  try{
+    const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+    const ac=VOX4._ac||(VOX4._ac=new AC());if(ac.state==='suspended')ac.resume().catch(()=>{});
+    const now=ac.currentTime;
+    // 짧은 대역통과 화이트노이즈(무전기 스퀠치)
+    const buf=ac.createBuffer(1,Math.floor(ac.sampleRate*0.09),ac.sampleRate);
+    const ch=buf.getChannelData(0);for(let i=0;i<ch.length;i++)ch[i]=(Math.random()*2-1)*0.22*(1-i/ch.length);
+    const src=ac.createBufferSource();src.buffer=buf;
+    const bp=ac.createBiquadFilter();bp.type='bandpass';bp.frequency.value=1650;bp.Q.value=2.4;
+    const gn=ac.createGain();gn.gain.setValueAtTime(0.18,now);gn.gain.exponentialRampToValueAtTime(0.001,now+0.09);
+    src.connect(bp).connect(gn).connect(ac.destination);src.start(now);
+    // 짧은 전술 로저 비프
+    const osc=ac.createOscillator(),og=ac.createGain();
+    osc.type='sine';osc.frequency.setValueAtTime(urgent?1240:960,now+0.05);
+    og.gain.setValueAtTime(0.06,now+0.05);og.gain.exponentialRampToValueAtTime(0.001,now+0.13);
+    osc.connect(og).connect(ac.destination);osc.start(now+0.05);osc.stop(now+0.14);
+  }catch(e){}
+}
+if(typeof voxEv==='function'){const _ve=voxEv;voxEv=function(k,o){const r=_ve.apply(this,arguments);if(VOX4.st===-1&&typeof window!=='undefined')vox4RadioBeep(k==='baseLost'||k==='cas'||k==='contact');return r;};}

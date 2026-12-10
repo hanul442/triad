@@ -18,8 +18,7 @@ function frScore(n){if(typeof frOf!=='function'||!G||!G.objs)return 0;const F=fr
    try{const al=G.order.filter(i=>G.nats[i].alive);
      const sc=n=>(G.nats[n].vp+frScore(n))*1000+objCount(n)*100+G.units.filter(u=>u.nat===n).length;al.sort((a,b)=>sc(b)-sc(a));
      G.over={win:al[0],why:`${fmtT(G.maxR*ROUND_S)} 종료, 승점+영역 우세`,fr:Object.fromEntries(al.map(n=>[n,frScore(n)]))};return G.over;}catch(e){return o;}};}
-if(typeof winLine==='function'){const _w=winLine;winLine=function(){const s=_w.apply(this,arguments);try{const al=G.order.filter(i=>G.nats[i].alive);
-   return s+` · 영역 ${al.map(n=>`<span style="color:${mapCol(n)}">+${frScore(n)}</span>`).join(' ')}`;}catch(e){return s;}};}
+/* 구식 승점 영역 보너스(+14) 표시는 새 전선 % HUD(06j2-win)로 통합됨 */
 /* ---------- 1) 지원 부대는 제 땅 안쪽 ---------- */
 const frBad=(n,x,z)=>{const o=frOwn(n,x,z);return o===-2||o>=0&&o!==n&&frFoe(o,n);};
 function frGo(u,x,z){const P=pathPts(u,x,z);if(P&&P.length){u.path=P;u.dest=[x,z];u.tgt=null;u.tgtTile=null;return true;}return false;}

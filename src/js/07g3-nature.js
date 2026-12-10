@@ -85,17 +85,50 @@ function natMerge(parts){const T=V3.T;let n=0;const ps=parts.map(g=>g.index?g.to
   let top=0;for(let i=1;i<P.length;i+=3)top=Math.max(top,P[i]);const C=new Float32Array(P.length);for(let i=0;i<P.length;i+=3){const v=.62+.55*Math.pow(P[i+1]/(top||1),1.3);C[i]=v;C[i+1]=v;C[i+2]=v*.96;}
   geo.setAttribute('color',new T.BufferAttribute(C,3));return geo;}
 function natGeos(){if(NAT.geo)return NAT.geo;const T=V3.T;const G3={};
-  // 가문비: 높이 1(=12m 기준 크기 s), 층층이 좁아지는 원뿔 네 겹. 바닥이 안 보이는 시점이 대부분이라 원뿔 밑면은 뺀다
-  {const p=[new T.CylinderGeometry(.012,.018,.22,4,1,true).translate(0,.11,0)];const tiers=[[.15,.12,.34],[.36,.105,.3],[.56,.08,.26],[.74,.05,.26]];
-    for(const [y,rad,h] of tiers)p.push(new T.ConeGeometry(rad,h,6,1,true).translate(0,y+h/2,0));G3.spruce=natMerge(p);}
-  // 소나무: 곧고 긴 줄기, 위쪽에 납작한 수관 두세 덩어리 (참고 사진의 산 숲)
-  {const p=[new T.CylinderGeometry(.01,.017,.62,4,1,true).translate(0,.31,0)];
-    p.push(new T.OctahedronGeometry(.1,0).scale(1,.75,1).translate(0,.66,0),new T.OctahedronGeometry(.08,0).scale(1,.8,1).translate(.05,.78,.02),new T.OctahedronGeometry(.065,0).scale(1,.9,1).translate(-.03,.86,-.03),
-      new T.ConeGeometry(.085,.3,6,1,true).translate(0,.52,0));G3.pine=natMerge(p);}
-  // 덤불: 납작한 팔면체 두 개
-  G3.bush=natMerge([new T.OctahedronGeometry(.05,0).scale(1.2,.6,1).translate(0,.025,0),new T.OctahedronGeometry(.035,0).scale(1,.7,1.1).translate(.035,.02,.015)]);
-  // 지도 밖 먼 나무: 아주 단순한 원뿔
-  G3.far=new T.ConeGeometry(.16,.85,5,1,true).translate(0,.425,0);
+  const lump=(rad,sx,sy,sz,ox,oy,oz,seed)=>{
+    const g=new T.IcosahedronGeometry(rad,1);const pos=g.attributes.position;
+    for(let i=0;i<pos.count;i++){
+      const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);
+      const n=1+.22*Math.sin(x*27+seed)+.18*Math.cos(z*31-seed)+.14*Math.sin(y*23+seed*2);
+      pos.setXYZ(i,x*sx*n+ox,y*sy*n+oy,z*sz*n+oz);
+    }
+    return g;
+  };
+  const bough=(rad,h,y,rot,seed)=>{
+    const g=new T.ConeGeometry(rad,h,8,2,true);const pos=g.attributes.position;
+    for(let i=0;i<pos.count;i++){
+      let x=pos.getX(i),py=pos.getY(i),z=pos.getZ(i);
+      const low=py<0?1:0;
+      const a=Math.atan2(z,x);
+      const jag=1+low*(.24*Math.sin(a*4+seed)+.12*Math.cos(a*3-seed));
+      const droop=low*(-.035*(.5+.5*Math.sin(a*4+seed)));
+      pos.setXYZ(i,x*jag,py+droop,z*jag);
+    }
+    g.rotateY(rot);g.translate(0,y+h/2,0);return g;
+  };
+  // 가문비: 들쭉날쭉 처진 6단 가지 실루엣(장난감 원뿔 느낌 제거)
+  {const p=[new T.CylinderGeometry(.012,.022,.28,5,1,true).translate(0,.14,0)];
+    const tiers=[[.13,.135,.26,0,1.1],[.28,.12,.25,.4,2.3],[.43,.105,.24,.8,3.7],[.57,.088,.22,1.2,4.9],[.70,.068,.2,1.7,6.1],[.82,.044,.18,2.1,7.3]];
+    for(const [y,rad,h,rot,sd] of tiers)p.push(bough(rad,h,y,rot,sd));
+    G3.spruce=natMerge(p);}
+  // 활엽·소나무: 굽은 줄기 + 가지 + 울퉁불퉁한 5덩어리 유기적 수관
+  {const p=[
+      new T.CylinderGeometry(.012,.022,.36,5,1,true).translate(0,.18,0),
+      new T.CylinderGeometry(.009,.013,.3,5,1,true).rotateZ(.14).translate(.02,.46,0),
+      lump(.095,1.15,.72,1.05,0,.64,0,1.5),
+      lump(.082,1.1,.78,1.0,.065,.72,.03,3.2),
+      lump(.078,1.05,.76,1.1,-.055,.70,-.035,5.1),
+      lump(.072,1.0,.82,1.0,.01,.83,-.02,7.4),
+      lump(.068,1.1,.68,1.1,-.02,.56,.05,9.2)
+    ];G3.pine=natMerge(p);}
+  // 덤불: 울퉁불퉁한 유기적 관목 3덩어리
+  G3.bush=natMerge([
+    lump(.048,1.25,.65,1.1,0,.028,0,2.1),
+    lump(.036,1.1,.72,1.15,.038,.022,.018,4.7),
+    lump(.034,1.15,.68,1.05,-.032,.02,-.02,8.3)
+  ]);
+  // 지도 밖 먼 나무
+  G3.far=bough(.16,.85,0,0,1.7);
   NAT.geo=G3;return G3;}
 function natMats(){if(NAT.mat)return NAT.mat;const T=V3.T;
   const M={tree:new T.MeshStandardMaterial({color:'#ffffff',roughness:1,flatShading:true,vertexColors:true}),bush:new T.MeshStandardMaterial({color:'#ffffff',roughness:1,flatShading:true,vertexColors:true}),

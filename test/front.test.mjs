@@ -43,7 +43,7 @@ test('내 영역은 내가 아는 적만 반영한다(안 보이는 적은 실�
   assert.equal(fn(T, 'frOwn')(0, c + .5, r + .5), -1, '블루는 모른다');
 });
 
-test('16분이 끝나면 승점에 영역 점수를 더해 가린다', () => {
+test('16분이 끝나면 전선 장악률과 남은 전투력을 함께 따져 가린다(v8)', () => {
   const T = loadGame(); const G = start(T);
   G.nats[0].vp = 40; G.nats[1].vp = 30;
   const F = fn(T, 'frCalc')(null); const nn = G.nats.length;
@@ -53,7 +53,7 @@ test('16분이 끝나면 승점에 영역 점수를 더해 가린다', () => {
   const s1 = ev(T, 'frScore')(1); assert.equal(s1, Math.round(.9 * G.objs.length * 16));
   G.turn = G.maxR + 1;
   const o = fn(T, 'checkOver')();
-  assert.equal(o.win, 1); assert.match(o.why, /승점\+영역 우세/); assert.equal(o.fr[1], s1);
+  assert.equal(o.win, 1); assert.match(o.why, /전선\(\d+%\)·전투력 종합 우세/);
 });
 
 test('AI: 적 영역에 고립된 부대는 제 땅 쪽으로 물러나고, 쉬는 박격포는 적 땅에서 나온다', () => {

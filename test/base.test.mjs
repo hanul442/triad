@@ -4,10 +4,19 @@ import assert from 'node:assert/strict';
 import { loadGame, seedRandom } from './harness.mjs';
 
 const F = (T, n) => T.__get(n) ?? T.__eval(n);
-function setup(T, seed = 3) {
+function setup(T, seed = 3, unlockAll = true) {
   T.newGame({ slots: ['human', 'human', 'none', 'none'], size: 's', seed, fog: false });
-  const G = T.G; G.nats[0].auto = false; G.nats[1].auto = false; G.wx = 'clear'; G.wxLock = true; seedRandom(T, 7);
-  T.rtTick(.1);   // 첫 틱에 시설을 놓는다
+  const G = T.G; G.nats[0].auto = false; G.nats[1].auto = false; G.nats[0].autoBuy = false; G.nats[1].autoBuy = false; G.wx = 'clear'; G.wxLock = true; seedRandom(T, 7);
+  T.rtTick(.1);   // 첫 틱에 출발지 ASP 배치
+  if (unlockAll) {
+    // 테스트용: 양측에 거점 확보 상태를 주고 전진 기지 3종(fbat/toc/farp)을 완공 상태로 배치
+    G.objs.forEach((o, i) => { G.map[o.r][o.c].owner = i < 3 ? 0 : null; });
+    for (const k of ['fbat', 'toc', 'farp']) {
+      const sp = F(T, 'baseObjSpot')(0, k, F(T, 'baseOthers')(0, k)) || F(T, 'baseSpot')(0, k, F(T, 'baseOthers')(0, k));
+      const f = F(T, 'baseMake')(0, k, sp, 1);
+      G.base[0][k] = { id: f.id, n: 0, at: 0, needObj: 0, _last: { x: f.x, z: f.z } };
+    }
+  }
   G.units = []; T.bump();
   return G;
 }
@@ -16,14 +25,22 @@ const fort = (T, n, k) => F(T, 'baseF')(n, k);
 const mid = T => { const G = T.G, N = T.N; for (let d = 0; d < N; d++) for (const [r, c] of [[N / 2 + d, N / 2], [N / 2 - d, N / 2], [N / 2, N / 2 + d], [N / 2, N / 2 - d]]) { const x = G.map[Math.floor(r)] && G.map[Math.floor(r)][Math.floor(c)]; if (x && (x.t === 'road' || x.t === 'plaza')) return [Math.floor(c) + .5, Math.floor(r) + .5]; } };
 const put = (T, n, ty, x, z) => { const u = T.mkUnit(n, ty, Math.floor(z), Math.floor(x)); u.x = x; u.z = z; u.path = []; return u; };
 
-test('세력마다 출발 지역에 시설 네 곳이 서로 떨어져 놓인다', () => {
-  const T = loadGame(); const G = setup(T);
+test('출발 지역엔 탄약 보급소만 먼저 서고, 거점 1·2·3곳 점령 시 평지붕 건물에 전진 기지가 해금된다', () => {
+  const T = loadGame(); const G = setup(T, 3, false);
   for (const n of [0, 1]) {
-    const fs = ['toc', 'asp', 'fbat', 'farp'].map(k => fort(T, n, k));
-    for (const f of fs) { assert.ok(f, '시설 있음'); assert.equal(f.prog, 1); assert.ok(T.inZone(n, Math.floor(f.z), Math.floor(f.x)), '출발 지역 안'); }
-    for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) if (fs[i].k !== 'asp' && fs[j].k !== 'asp') assert.ok(Math.hypot(fs[i].x - fs[j].x, fs[i].z - fs[j].z) >= 2, '분산');
-    const d = F(T, 'depotOf')(n), a = fort(T, n, 'asp');
-    assert.ok(Math.hypot(a.x - d.x, a.z - d.z) < 2.5, '탄약 보급소는 보급소 곁');
+    const a = fort(T, n, 'asp');
+    assert.ok(a && a.prog === 1 && T.inZone(n, Math.floor(a.z), Math.floor(a.x)), '출발 지역 탄약 보급소');
+    for (const k of ['fbat', 'toc', 'farp']) assert.equal(fort(T, n, k), null, '거점 점령 전 잠금');
+  }
+  // 거점 1곳 점령 -> fbat 해금
+  G.map[G.objs[0].r][G.objs[0].c].owner = 0;
+  T.rtTick(.2);
+  const fb = fort(T, 0, 'fbat');
+  assert.ok(fb, '거점 1곳 점령 후 포병진지 설치 시작');
+  if (fb.inBldg) {
+    const cell = G.map[Math.floor(fb.z)][Math.floor(fb.x)];
+    assert.equal(cell.t, 'bldg');
+    assert.ok(!F(T, 'gableRoof')(cell) && cell.ks !== 'ware' && !cell.lm, '평지붕 건물에만 설치');
   }
 });
 
