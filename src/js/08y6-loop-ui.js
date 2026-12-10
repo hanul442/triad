@@ -61,7 +61,7 @@ regHook('mmOverlay',7995,'trp',function(g){if(!G||!G.trp||typeof mmTo!=='functio
   g.save();g.font='bold 8px monospace';g.textAlign='left';g.textBaseline='middle';
   for(const p of rptList(n)){const [x,y]=mmTo(p.x,p.z);g.globalAlpha=.95;g.fillStyle='#ffb347';g.strokeStyle='rgba(6,9,12,.9)';g.lineWidth=1.5;
     g.beginPath();g.moveTo(x,y-4);g.lineTo(x+3.5,y+2.5);g.lineTo(x-3.5,y+2.5);g.closePath();g.stroke();g.fill();
-    if(prepOn()){g.lineWidth=2.5;g.strokeText(p.no.slice(-2),x+5,y);g.fillText(p.no.slice(-2),x+5,y);}}
+    {const lb='표적'+p.no.slice(-2);g.lineWidth=2.4;g.strokeText(lb,x+5,y);g.fillText(lb,x+5,y);}}
   g.restore();});
 
 /* ===================== 사후 평가(AAR) 화면 ===================== */

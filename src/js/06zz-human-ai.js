@@ -397,8 +397,8 @@ function humReflexUnit(u,t,enemies){
     }
   }
 
-  // 7) 협동 측면 우회 (히트맵 저위험 축선 선택)
-  if(nearE&&nearD<=HUM.flankR&&nearD>=2.2&&supp<0.25&&(!u.path||!u.path.length)&&!G.nats[u.nat]._humCulminated){
+  // 7) 협동 측면 우회 (히트맵 저위험 축선 선택) — 보급 트럭 호위 중(u.esc)인 차량은 트럭 곁을 떠나지 않는다
+  if(nearE&&nearD<=HUM.flankR&&nearD>=2.2&&supp<0.25&&(!u.path||!u.path.length)&&!u.esc&&!G.nats[u.nat]._humCulminated){
     const pinnedAlly=G.units.some(a=>a!==u&&a.nat===u.nat&&humCombatUnit(a)&&((a.supp||0)>=0.3||a.tgt===nearE.id)&&Math.hypot(a.x-nearE.x,a.z-nearE.z)<nearD+2.5);
     if(pinnedAlly){
       const ang=Math.atan2(nearE.z-u.z,nearE.x-u.x);

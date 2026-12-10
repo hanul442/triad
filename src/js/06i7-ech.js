@@ -34,7 +34,7 @@ function echSpot(x,z){const cl=v=>Math.max(.5,Math.min(N-.5,v));x=cl(x);z=cl(z);
 function echResPt(n,x,z){const d=depotOf(n);const dx=d.x-x,dz=d.z-z,L=Math.hypot(dx,dz)||1;const k=Math.min(ECH.resD,L*.6)/L;return echSpot(x+dx*k,z+dz*k);}
 /* 측면 집결지: 주공 접근 방향을 옆으로 돌린 자리 */
 function echFlankAsm(n,x,z,side){const d=depotOf(n);const a=Math.atan2(d.z-z,d.x-x)+side*ECH.flank*Math.PI/180;return echSpot(x+Math.cos(a)*PLAN.asmD,z+Math.sin(a)*PLAN.asmD);}
-function echAssign(n,P,C){const {T,free,gid,want,atk,def,main,old,A,have,byId}=C;const t=G.time||0;
+function echAssign(n,P,C){const {T,free,gid,want,atk,def,old,A,have,byId}=C;let main=C.main;const t=G.time||0;
   const E=P.ech||(P.ech={role:{},s0:{},pk:0,swT:-99,rqT:-99,cul:false});
   const put=(g,x)=>{A[g.id]=x.id;have[x.id]=(have[x.id]||0)+g.s;left.delete(g.id);};
   const left=new Set(free.map(g=>g.id));
@@ -71,12 +71,29 @@ function echAssign(n,P,C){const {T,free,gid,want,atk,def,main,old,A,have,byId}=C
   const add=x=>{if(!byId[x.id]){T.push(x);byId[x.id]=x;have[x.id]=have[x.id]||0;}if(!want.includes(x))want.push(x);return x;};
   const cnt=atk.find(x=>x.cnt&&x!==main);
   const others=atk.filter(x=>x!==main&&!x.stall);
+  // 주공 중대(mc)가 있으면 자기 위치에서 가장 가까운 축선 거점을 우선 검증
+  if(mc&&atk.length&&!(G.nats[n]&&G.nats[n].intent)){
+    const mcx=mc.gs.reduce((a,g)=>a+g.x,0)/mc.gs.length,mcz=mc.gs.reduce((a,g)=>a+g.z,0)/mc.gs.length;
+    const bestMc=atk.slice().sort((a,b)=>(b.sc-Math.hypot(b.x-mcx,b.z-mcz)*1.6)-(a.sc-Math.hypot(a.x-mcx,a.z-mcz)*1.6))[0];
+    if(bestMc&&(!main||bestMc.id!==main.id&&Math.hypot(bestMc.x-mcx,bestMc.z-mcz)+4<Math.hypot(main.x-mcx,main.z-mcz))){
+      main=bestMc;C.main=main;P.main=main.id;if(!want.includes(main))want.push(main);
+    }
+  }
+  const others2=atk.filter(x=>x!==main&&!x.stall);
   let supT=null;
-  if(sc){supT=main?others.find(x=>Math.hypot(x.x-main.x,x.z-main.z)>=ECH.supD)||null:others[0]||null;
+  if(sc){
+    const scx=sc.gs.reduce((a,g)=>a+g.x,0)/sc.gs.length,scz=sc.gs.reduce((a,g)=>a+g.z,0)/sc.gs.length;
+    // 조공 중대 자신의 위치에서 가장 가까운 미점령 거점을 우선 선택(중앙 직진·축선 교차 방지)
+    const cand=others2.filter(x=>!main||Math.hypot(x.x-main.x,x.z-main.z)>=4.5);
+    const pool=cand.length?cand:others2;
+    supT=pool.length?pool.slice().sort((a,b)=>(Math.hypot(a.x-scx,a.z-scz)-a.sc*.12)-(Math.hypot(b.x-scx,b.z-scz)-b.sc*.12))[0]:null;
     if(!supT&&main){// 같은 목표를 다른 축으로(옆 55°): 조공 중대가 더 가까운 쪽
-      const L=echFlankAsm(n,main.x,main.z,1),Rr=echFlankAsm(n,main.x,main.z,-1);const cx=sc.gs.reduce((a,g)=>a+g.x,0)/sc.gs.length,cz=sc.gs.reduce((a,g)=>a+g.z,0)/sc.gs.length;
-      const asm0=Math.hypot(L[0]-cx,L[1]-cz)<=Math.hypot(Rr[0]-cx,Rr[1]-cz)?L:Rr;
-      supT=add({...main,id:main.id+'f',asm0,asm:null,go:false,arr:null,flank:1,need:main.need*.5,why:'측면 조공'});}}
+      const L=echFlankAsm(n,main.x,main.z,1),Rr=echFlankAsm(n,main.x,main.z,-1);
+      const asm0=Math.hypot(L[0]-scx,L[1]-scz)<=Math.hypot(Rr[0]-scx,Rr[1]-scz)?L:Rr;
+      supT=add({...main,id:main.id+'f',asm0,asm:null,go:false,arr:null,flank:1,need:main.need*.5,why:'측면 조공'});}
+    if(supT&&!want.includes(supT))want.push(supT);
+  }
+  P.sup=supT?supT.id:null;
   let resT=null;const anchor=main||def[0]||null;
   if(anchor){const [rx,rz]=echResPt(n,anchor.x,anchor.z);resT={id:'res',k:'res',obj:null,x:rx,z:rz,r:Math.floor(rz),c:Math.floor(rx),v:0,est:0,need:0,name:'예비대 대기',why:'예비대'};}
   const give=(c,x)=>{if(!c||!x)return;for(const g of c.gs)put(g,x);};

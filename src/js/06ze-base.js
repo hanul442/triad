@@ -68,15 +68,34 @@ function baseClear(x,z,R){const P=G.props||[];const set=new Set();for(const q of
   if(!set.size)return;if(typeof sxRemove==='function')sxRemove(set);else{G.props=P.filter(q=>!set.has(q));G.navV=(G.navV||0)+1;G.propV=(G.propV||0)+1;}}
 /* 점령한 거점 목록과 거점 인근 전진 진지 자리 탐색 */
 function baseOwnedObjs(n){return (G.objs||[]).filter(o=>G.map[o.r]&&G.map[o.r][o.c]&&G.map[o.r][o.c].owner===n);}
+function baseFlatBldg(cell){
+  if(!cell||cell.t!=='bldg')return false;
+  if(cell.lm)return false;
+  if(cell.ks==='ware'||cell.ind)return false;
+  if(typeof gableRoof==='function'&&gableRoof(cell))return false;
+  if(cell.bmax&&cell.bhp/cell.bmax<=0.5)return false;
+  return true;
+}
 function baseObjSpot(n,k,used){const objs=baseOwnedObjs(n);if(!objs.length)return null;
   let best=null,bs=1e9;
+  // 1순위: 거점 인근 6칸 내 평지붕 건물 옥상(뾰족지붕·톱날창고·랜드마크 제외)
   for(const o of objs){for(let dr=-6;dr<=6;dr++)for(let dc=-6;dc<=6;dc++){
     const r=o.r+dr,c=o.c+dc;if(!inb(r,c))continue;
-    const cell=G.map[r][c];if(!cell||cell.t!=='bldg')continue;
+    const cell=G.map[r][c];if(!baseFlatBldg(cell))continue;
     const x=c+.5,z=r+.5,d=Math.hypot(x-(o.c+.5),z-(o.r+.5));if(d>6.2)continue;
     let s=d*1.1-((cell.f||1)>=2?0.4:0);
     if(used.some(p=>Math.hypot(p.x-x,p.z-z)<BASE.sep))s+=60;
     s+=baseRnd()*.3;if(s<bs){bs=s;best={x,z,inBldg:1};}}}
+  if(best)return best;
+  // 2순위(시골·뾰족지붕만 있는 구역): 거점 옆 평지 마당/공터에 지상 진지로 배치
+  for(const o of objs){for(let dr=-5;dr<=5;dr++)for(let dc=-5;dc<=5;dc++){
+    const r=o.r+dr,c=o.c+dc;if(!inb(r,c))continue;
+    const cell=G.map[r][c];if(!cell||cell.t==='bldg'||cell.t==='water'||cell.t==='road')continue;
+    if(typeof navCost==='function'&&navCost('inf',c+.5,r+.5)<=0)continue;
+    const x=c+.5,z=r+.5,d=Math.hypot(x-(o.c+.5),z-(o.r+.5));if(d<1.2||d>5.2)continue;
+    let s=d;
+    if(used.some(p=>Math.hypot(p.x-x,p.z-z)<BASE.sep))s+=60;
+    s+=baseRnd()*.3;if(s<bs){bs=s;best={x,z,inBldg:0};}}}
   return best;}
 function baseInit(){G.base={};
   const maxObj=Math.max(1,(G.objs||[]).length);
@@ -103,7 +122,7 @@ function baseTick(dt){if(BASE.off||!G||G.over||G.scn==='tut')return;if(!G.base){
       if(f.prog<1){const eng=G.units.some(u=>u.nat===nn&&u.type==='eng'&&Math.hypot(u.x-f.x,u.z-f.z)<1.5);
         f.prog=Math.min(1,f.prog+dt/FORT[k].bt*(eng?2:1));if(f.prog>=1){G.fortV=(G.fortV||0)+1;G.fortNV=(G.fortNV||0)+1;if(!isAI(nn)||!G.fog)L(`${natName(nn)} ${FORT[k].n} 다시 운용`);if(typeof tacN==='function')tacN('baseRebuilt');bump();}}
       // 진지 변환이 끝나면 새 자리로
-      if(f.mv&&f.mv<=t&&f.mvTo){f.x=f.mvTo.x;f.z=f.mvTo.z;f.mv=0;f.mvTo=null;G.fortV=(G.fortV||0)+1;bump();}}}
+      if(f.mv&&f.mv<=t&&f.mvTo){f.x=f.mvTo.x;f.z=f.mvTo.z;if(f.mvTo.inBldg!=null)f.inBldg=f.mvTo.inBldg;f.mv=0;f.mvTo=null;G.fortV=(G.fortV||0)+1;bump();}}}
   baseRaid(dt);baseRemember();
   if((G._bsT||0)<=t){G._bsT=t+.5;baseC2Slow();}}
 function baseOthers(n,k){const B=G.base[n],o=[];for(const j in B){if(j===k)continue;const f=baseF(n,j);if(f)o.push(f);}
@@ -155,12 +174,26 @@ regWrap('support',6998,'base-sup',(next,n,kind,r,c)=>{const ok=next(n,kind,r,c);
 /* 포병 사격: 지도 밖이 아니라 우리 화력진지에서 쏜다. 비행 시간 = 거리 */
 regWrap('shellBarrage',6998,'base-fbat',(next,n,r,c,cnt,spread)=>{const f=!BASE.off&&G.base&&G.base[n]?baseF(n,'fbat'):null;if(!f)return next(n,r,c,cnt,spread);
   const L0=(G.shells||[]).length;next(n,r,c,cnt,spread);const tx=c+.5,tz=r+.5;
-  for(const s of (G.shells||[]).slice(L0)){if(!s.off)continue;s.x0=f.x+(Math.random()-.5)*.2;s.z0=f.z+(Math.random()-.5)*.2;s.h0=.25;const d=Math.hypot(s.x1-s.x0,s.z1-s.z0);s.T=1.4+d*.09;s.ap=2.4+d*.4;s.fb=f.id;}
+  const _fbCell=G.map[Math.floor(f.z)]&&G.map[Math.floor(f.z)][Math.floor(f.x)];const _fbH0=(f.inBldg&&_fbCell&&_fbCell.t==='bldg'&&typeof bldgH==='function')?bldgH(_fbCell)+.65:.25;
+  for(const s of (G.shells||[]).slice(L0)){if(!s.off)continue;s.x0=f.x+(Math.random()-.5)*.2;s.z0=f.z+(Math.random()-.5)*.2;s.h0=_fbH0;const d=Math.hypot(s.x1-s.x0,s.z1-s.z0);s.T=1.4+d*.09;s.ap=Math.max(_fbH0+2.4+d*.4,2.4+d*.4);s.fb=f.id;}
   f.shotT=G.time||0;
   return;});
-function baseScoot(n,f){const t=G.time||0;const sp=baseSpots(n).filter(([r,c])=>{const d=Math.hypot(c+.5-f.x,r+.5-f.z);return d>1.5&&d<4&&G.map[r][c].t!=='road';});
-  const others=baseOthers(n,'fbat');const ok=sp.filter(([r,c])=>!others.some(o=>Math.hypot(o.x-(c+.5),o.z-(r+.5))<BASE.sep*.8));const C=ok.length?ok:sp;if(!C.length)return;
-  const [r,c]=C[Math.floor(Math.random()*C.length)];f.mv=t+BASE.scootMove;f.mvTo={x:c+.5,z:r+.5};f._sh=[];if(typeof tacN==='function')tacN('baseScoot');
+function baseScoot(n,f){const t=G.time||0;const others=baseOthers(n,'fbat');
+  const near=[];
+  // 전진 배치된 포병은 주변 1.5~6.5칸 내 다른 평지붕 건물 또는 비도로 공터로 진지 변환
+  const fr0=Math.floor(f.z),fc0=Math.floor(f.x);
+  for(let dr=-6;dr<=6;dr++)for(let dc=-6;dc<=6;dc++){
+    const r=fr0+dr,c=fc0+dc;if(!inb(r,c))continue;
+    const d=Math.hypot(c+.5-f.x,r+.5-f.z);if(d<=1.5||d>=6.5)continue;
+    const cell=G.map[r][c];
+    if(baseFlatBldg(cell))near.push({r,c,inBldg:1});
+    else if(cell.t!=='bldg'&&cell.t!=='water'&&cell.t!=='road'&&(typeof navCost!=='function'||navCost('inf',c+.5,r+.5)>0))near.push({r,c,inBldg:0});
+  }
+  const sp=near.length?near:baseSpots(n).filter(([r,c])=>{const d=Math.hypot(c+.5-f.x,r+.5-f.z);return d>1.5&&d<6&&G.map[r][c].t!=='road';}).map(([r,c])=>({r,c,inBldg:0}));
+  const ok=sp.filter(p=>!others.some(o=>Math.hypot(o.x-(p.c+.5),o.z-(p.r+.5))<BASE.sep*.8));
+  const C=ok.length?ok:sp;if(!C.length)return;
+  const pick=C[Math.floor(Math.random()*C.length)];
+  f.mv=t+BASE.scootMove;f.mvTo={x:pick.c+.5,z:pick.r+.5,inBldg:pick.inBldg};f._sh=[];if(typeof tacN==='function')tacN('baseScoot');
   if(!isAI(n)||!G.fog)L(`${natName(n)} 포병 화력진지 진지 변환(대포병 사격 회피) — ${BASE.scootMove}초`);}
 /* 탄약 보급소가 없으면 보급소가 돌지 않는다: 출발 지역 탄약 보충·트럭 적재·보급소 정비로 늘어난 만큼을 되돌린다
    (보급소 자리는 그대로 둔다. 트럭이 돌아갈 곳을 잃지 않게. 트럭이 나눠 준 탄약은 그대로) */

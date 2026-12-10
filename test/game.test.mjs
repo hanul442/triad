@@ -364,8 +364,8 @@ test('병사 개별 행동: 차례로 출발하고, 따로 흩어져 서고, 맞
   const xs0 = M.map(m => m.x);
   for (let i = 0; i < 400 && u.path.length; i++) T.rtTick(0.1);
   for (let i = 0; i < 60; i++) T.rtTick(0.1);
-  // 모두 도착점 근처에 있지만 한 점에 뭉치지 않는다
-  for (const m of M) assert.ok(Math.hypot(m.x - u.x, m.z - u.z) < .6, '도착점 근처');
+  // 모두 도착점 근처(v8 탄성 분대: 결속 반경 안에서 각자 엄폐 자리)에 있지만 한 점에 뭉치지 않는다
+  for (const m of M) assert.ok(Math.hypot(m.x - u.x, m.z - u.z) < 2.2, '도착점 근처');
   let minD = 9; for (let i = 0; i < M.length; i++) for (let j = i + 1; j < M.length; j++) minD = Math.min(minD, Math.hypot(M[i].x - M[j].x, M[i].z - M[j].z));
   assert.ok(minD > .04, '병사끼리 겹치지 않음 ' + minD);
   assert.ok(M.some((m, i) => Math.abs(m.x - xs0[i]) > 5), '실제로 이동함');

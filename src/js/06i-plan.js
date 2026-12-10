@@ -57,8 +57,12 @@ function planTasks(n,K){const t=G.time||0;const P=planOf(n);const T=[];const M=p
   return T;}
 /* 과제 순서: 방어(위협 큰 것) → 역습 → 공격(가치/거리/수비) */
 function planScore(T0,G0){const cx=G0.length?G0.reduce((a,g)=>a+g.x,0)/G0.length:N/2,cz=G0.length?G0.reduce((a,g)=>a+g.z,0)/G0.length:N/2;
-  for(const T of T0){const d=Math.hypot(T.x-cx,T.z-cz);
-    T.sc=T.k==='def'?100+T.v*2+(T.est>0?40:0):T.v*3-d*.9-T.est*1.2+(T.cnt?60:0)+(T.pri||0);}
+  for(const T of T0){
+    const dAvg=Math.hypot(T.x-cx,T.z-cz);
+    const dMin=G0.length?Math.min(...G0.map(g=>Math.hypot(T.x-g.x,T.z-g.z))):dAvg;
+    // 가장 가까운 공격 제대 거리(dMin)를 강하게 반영해 인접 거점을 건너뛰고 중앙 직진하는 현상 방지
+    T.sc=T.k==='def'?100+T.v*2+(T.est>0?40:0):T.v*3-dMin*2.1-dAvg*.35-T.est*1.1+(T.cnt?60:0)+(T.pri||0);
+  }
   return T0.sort((a,b)=>b.sc-a.sc);}
 /* ---------- 계획 ---------- */
 function planMake(n){const t=G.time||0;const P=planOf(n);const K=tacKnown(n);const G0=planGroups(n);
@@ -94,7 +98,7 @@ function planMake(n){const t=G.time||0;const P=planOf(n);const K=tacKnown(n);con
   for(const x of T)x.have=have[x.id]||0;
   const newMain=main?main.id:null;
   if(main&&newMain!==P.lm){P.lm=newMain;planLog(n,`작전: 주공 ${planName(main)}${atk[1]&&want.includes(atk[1])?` · 조공 ${planName(atk[1])}`:''}`);}
-  P.T=T;P.a=A;P.main=newMain;P.t=t;P.want=want.map(x=>x.id);
+  P.T=T;P.a=A;P.main=newMain;if(!ech)P.sup=(atk[1]&&want.includes(atk[1]))?atk[1].id:null;P.t=t;P.want=want.map(x=>x.id);
   return P;}
 function planName(x){return x.name||(x.obj!=null&&G.objs[x.obj]?G.objs[x.obj].name:'목표');}
 function planLog(n,m){const P=planOf(n);P.log=P.log||[];P.log.unshift({t:G.time||0,m});P.log=P.log.slice(0,6);}

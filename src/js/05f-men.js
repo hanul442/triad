@@ -15,7 +15,7 @@
    - 사상자: 맞을 때마다 병사 한 명씩 다친다(05g-casualty). 엄폐 밖·움직이는 병사가 먼저 맞는다.
    게임 규칙(명중률·피해)은 바뀌지 않는다. 이 파일은 분대 점을 움직이지 않는다. */
 const MEN_N={rifle:9,mg:6,at:4,sniper:2,eng:6,mortar:5};
-const MEN={gapW:.2,gapN:.12,spread:.11,bound:3.4,threatT:5,mag:{rifle:5,mg:3,at:1,sniper:4,eng:3,mortar:2},rl:{rifle:2.4,mg:4,at:3.2,sniper:2.6,eng:2.4,mortar:2.8}};
+const MEN={gapW:.34,gapN:.16,spread:.24,bound:3.2,threatT:5,leash:2.6,mag:{rifle:5,mg:3,at:1,sniper:4,eng:3,mortar:2},rl:{rifle:2.4,mg:4,at:3.2,sniper:2.6,eng:2.4,mortar:2.8}};
 const menN=ty=>(typeof SQUAD==='object'&&SQUAD[ty])||MEN_N[ty]||4;
 const menWX=(u,x1,z1,x2,z2)=>typeof wallCross==='function'&&wallCross(u,x1,z1,x2,z2);
 /* 두 점 사이를 병사가 곧게 갈 수 있는가(벽·물·건물 경계) */
@@ -77,7 +77,7 @@ function menMoveSpot(u,m,k){const wide=cell(u.r,u.c).t!=='bldg';let gap=wide?MEN
   // 옆 여유(menFree 두 번)는 비싸니 병사마다 0.35초에 한 번, 또는 0.15칸 넘게 갔을 때만 다시 잰다(성능). 자리 자체는 매 틱 발자국을 따라간다
   if(c&&c.k===k&&t-c.t<.35&&Math.abs(c.x-P.x)+Math.abs(c.z-P.z)<.15)lat=c.lat;
   else{const fr=menFree(u,P.x,P.z,nx*side,nz*side,.42),fl=menFree(u,P.x,P.z,-nx*side,-nz*side,.42);
-    lat=fr+fl<.3?0:fr<.12?0:Math.max(0,Math.min(fr-.07,.34));   // 좁은 길·골목: 한 줄, 넓은 길: 벽을 따라 비켜선다
+    const maxLat=u._spread==='tight'?.28:.58;lat=fr+fl<.3?0:fr<.12?0:Math.max(0,Math.min(fr-.07,maxLat));   // 좁은 길·골목: 한 줄, 넓은 길: 벽을 따라 비켜선다
     m._lat={k,t,x:P.x,z:P.z,lat};}
   if(!lat)return [P.x,P.z];
   return [P.x+nx*side*lat,P.z+nz*side*lat];}
@@ -97,17 +97,25 @@ function menPlan(u,M){const L=M.filter(menAct);if(!L.length)return;const th=menT
         sec=ax?(side>0?Math.PI/2:-Math.PI/2):(side>0?0:Math.PI);sec=(sec+th)/2+(Math.abs(sec-th)>Math.PI?Math.PI:0);}
       m.sp=[x,z];m.sec=sec;});return;}
   const objs=typeof coverObjs==='function'?coverObjs(u):[];const C=[];
-  for(const rad of [0,.1,.18,.26,.34,.42]){const na=rad?Math.round(rad*40):1;for(let i=0;i<na;i++){const a=i/na*6.283+menHash(u.id,i)*.3;const x=u.x+Math.cos(a)*rad,z=u.z+Math.sin(a)*rad;
+  const spMul=u._spread==='tight'?.52:1.0;
+  const rads=[0,.22,.46,.78,1.15,1.55,1.95].map(r=>r*spMul);
+  const apcs=(G.units||[]).filter(v=>v.nat===u.nat&&v.hp>0&&(v.type==='ifv'||v.type==='bmp'||v.type==='hmv'||v.type==='tank')&&Math.hypot(v.x-u.x,v.z-u.z)<3.2);
+  for(const rad of rads){const na=rad?Math.max(8,Math.min(28,Math.round(rad*22))):1;for(let i=0;i<na;i++){const a=i/na*6.283+menHash(u.id,i)*.35;const x=u.x+Math.cos(a)*rad,z=u.z+Math.sin(a)*rad;
       if(rad&&!menClear(u,u.x,u.z,x,z))continue;const t=tileAt(x,z);if(!t||t.t==='bldg')continue;
       if(typeof vegIn==='function'&&vegIn(x,z))continue;   // 나무 줄기·덤불 속에는 서지 않는다
       let cov=typeof dirCoverAt==='function'?dirCoverAt(x,z,ux,uz,'inf',u,objs).cov:0;
-      // 벽에 붙기: 옆에 건물 벽이 있으면 조금 더 좋다(시가지에서는 벽을 따라 선다)
-      let hug=0;for(const [p,q] of [[1,0],[-1,0],[0,1],[0,-1]]){const tt=tileAt(x+p*.13,z+q*.13);if(tt&&tt.t==='bldg'){hug=.06;break;}}
-      C.push({x,z,s:cov+hug-rad*.22+(t.t==='rubble'?.04:0)+(typeof trenchAt==='function'&&trenchAt(x,z)?.6:0)});/* 참호가 있으면 그 안으로 */}}
+      // 벽·모퉁이·포탄 구덩이·차량 잔해·아군 장갑차 뒤 개별 엄폐 슬롯 점수
+      let hug=0;for(const [p,q] of [[1,0],[-1,0],[0,1],[0,-1]]){const tt=tileAt(x+p*.15,z+q*.15);if(tt&&tt.t==='bldg'){hug=.24;break;}}
+      let dyn=0;
+      if(G.craters&&G.craters.some(cr=>Math.hypot(cr.x-x,cr.z-z)<(cr.r||.35)+.45))dyn+=.42;
+      if(G.covers&&G.covers.some(co=>Math.hypot(co.x-x,co.z-z)<(co.r||.35)+.65))dyn+=.34;
+      if(apcs.some(v=>Math.hypot(v.x-x,v.z-z)<1.25&&((x-v.x)*ux+(z-v.z)*uz)<.15))dyn+=.38;
+      if(u._fox&&Math.hypot(u._fox.x-x,u._fox.z-z)<.6)dyn+=.45;
+      C.push({x,z,cov:cov+hug+dyn,s:cov+hug+dyn-rad*.11+(t.t==='rubble'?.08:0)+(typeof trenchAt==='function'&&trenchAt(x,z)?.65:0)});}}
   const taken=[];const ord=L.slice().sort((a,b)=>(a.i===0?-1:0)-(b.i===0?-1:0));
   ord.forEach((m,k)=>{let best=null,bs=-1e9;for(const c of C){let s=c.s;for(const t of taken){const d=Math.hypot(c.x-t[0],c.z-t[1]);if(d<MEN.spread)s-=1;else if(d<MEN.spread*1.6)s-=.08;}
       s-=Math.hypot(c.x-m.x,c.z-m.z)*.05;if(s>bs){bs=s;best=c;}}
-    const p=best?[best.x,best.z]:[u.x,u.z];taken.push(p);m.sp=p;
+    const p=best?[best.x,best.z]:[u.x,u.z];taken.push(p);m.sp=p;m.inCov=!!(best&&best.cov>.18);
     // 경계 방향: 위협 쪽 부채꼴로 나눠 보고, 맨 뒤 한 명은 뒤를 본다
     const n=L.length;m.sec=(k===n-1&&n>=4&&!menThreat(u))?th+Math.PI:th+((k%5)-2)*.32;});}
 /* 쏠 수 있는 병사 고르기(분대 사격 때) */
@@ -137,13 +145,14 @@ function menTick(u,dt){let M=u._men;if(!M)M=menInit(u);const t=G.time||0;
   // 번갈아 이동: 위협 속에서 움직이면 앞조·뒷조가 교대로 멈춘다
   const bound=moving&&thr&&L.length>=4;const ph=Math.floor(t/MEN.bound)%2;
   const base=UT[u.type].mv*SPD_K*(u.supp>0?.65:1);const sorted=moving?L.slice().sort((a,b)=>(a.rank??a.i)-(b.rank??b.i)):L;
-  const far=moving?2.2+MEN.gapW*L.length*.6:2.2;   // 가는 중이면 줄 길이(9명 약 20m)만큼 더 떨어져도 붙이지 않는다
+  const far=moving?2.8+MEN.gapW*L.length*.65:MEN.leash;   // 가는 중이면 줄 길이(9명 약 20m)만큼 더 떨어져도 붙이지 않는다
   sorted.forEach((m,k)=>{if(m.rl>0)m.rl-=dt;if(m.rl<=0&&m.mag<=0){m.mag=MEN.mag[u.type]||4;m.rl=0;}if(m.pr>0)m.pr-=dt;if(m.lag>0){m.lag-=dt;if(moving){m.spd=0;return;}}
     let gx,gz,dash=1;
     if(moving){[gx,gz]=menMoveSpot(u,m,k);const team=k<Math.ceil(L.length/2)?0:1;
       if(bound&&team!==ph&&Math.hypot(gx-m.x,gz-m.z)<.75){gx=m.x;gz=m.z;m.hold=1;}else{if(bound&&m.hold){dash=1.9;}m.hold=bound&&Math.hypot(gx-m.x,gz-m.z)>.15?m.hold:0;}}
     else{const sp=m.sp||[u.x,u.z];gx=sp[0];gz=sp[1];
-      if(u.supp>0&&!m.pr)m.pr=.6+Math.random()*.6;}            // 제압: 엎드린다
+      if((u.supp>0||(!m.inCov&&thr&&u._stance==='prone'))&&!m.pr)m.pr=.7+Math.random()*.7;
+      m.pose=m.pr>0?'prone':(m.inCov?'kneel':(u._stance==='prone'?'prone':(u._stance==='crouch'?'kneel':null)));}            // 개별 병사 자율 자세
     // 곧장 못 가면(벽·건물 경계) 분대장이 지나간 발자국을 거꾸로 따라간다: 지금 자리에서 곧게 보이는 가장 앞쪽 발자국으로
     if(Math.hypot(gx-m.x,gz-m.z)>.006&&!menClear(u,m.x,m.z,gx,gz)){const w=menVia(u,m,t,gx,gz);if(w){gx=w[0];gz=w[1];}}
     if(typeof vegPush==='function'){const q=vegPush(gx,gz,m.x,m.z);if(q&&menClear(u,gx,gz,q[0],q[1])){gx=q[0];gz=q[1];}}   // 설 자리가 나무·덤불 안이면 바깥으로(05f4-veg)
