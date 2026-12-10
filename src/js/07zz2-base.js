@@ -24,9 +24,9 @@ function v3BaseMesh(f){const T=V3.T,M=v3FortMats(),S=v3SgMats();const g=new T.Gr
     add(new T.BoxGeometry(.025,.002,.16),B.paint,-.05,.007,0);add(new T.BoxGeometry(.025,.002,.16),B.paint,.05,.007,0);add(new T.BoxGeometry(.1,.002,.025),B.paint,0,.007,0);
     for(const s of [-1,1]){const b=add(new T.SphereGeometry(.07,10,6),B.fuel,s*.12,.02,.32);b.scale.set(1,.28,.7);}
     add(new T.CylinderGeometry(.002,.002,.12,4),M.post,.3,.06,-.2);add(new T.ConeGeometry(.012,.05,6),B.sock,.32,.11,-.2,0,0,Math.PI/2);}
-  const bsc=f.k==='farp'?1.85:f.k==='fbat'?1.55:1.45;g.scale.set(bsc,Math.min(1.25,bsc),bsc);g.position.set(f.x,0,f.z);g.rotation.y=f.ry||0;return g;}
+  const onB=!!f.inBldg;const bsc=onB?0.95:(f.k==='farp'?1.85:f.k==='fbat'?1.55:1.45);const by=typeof v3Top==='function'?v3Top(Math.floor(f.z),Math.floor(f.x)):0;g.scale.set(bsc,Math.min(1.25,bsc),bsc);g.position.set(f.x,by,f.z);g.rotation.y=f.ry||0;return g;}
 regWrap('v3FortMesh',7920,'base-mesh',(next,f)=>FORT[f.k]&&FORT[f.k].base?v3BaseMesh(f):next(f));
 // 진지 변환: 새 자리로 옮기면 모형도 따라가고, 옮기는 동안은 흐리게
 regHook('v3FortFrame',7920,'base-move',()=>{if(!G||!G.base||!V3.fortObj)return;const t=G.time||0;
-  for(const f of G.forts||[]){if(!f.base)continue;const o=V3.fortObj.get(f.id);if(!o)continue;if(o.position.x!==f.x||o.position.z!==f.z)o.position.set(f.x,o.position.y,f.z);
+  for(const f of G.forts||[]){if(!f.base)continue;const o=V3.fortObj.get(f.id);if(!o)continue;const by=typeof v3Top==='function'?v3Top(Math.floor(f.z),Math.floor(f.x)):o.position.y;if(o.position.x!==f.x||o.position.z!==f.z||Math.abs(o.position.y-by)>.01)o.position.set(f.x,by,f.z);
     const mv=f.mv>t;if(o._bsMv!==mv){o._bsMv=mv;o.traverse(m=>{if(m.isMesh&&m.material){if(mv&&!m._bsM){m._bsM=m.material;m.material=m.material.clone();m.material.transparent=true;m.material.opacity=.35;}else if(!mv&&m._bsM){m.material.dispose();m.material=m._bsM;m._bsM=null;}}});}}});

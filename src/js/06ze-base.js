@@ -21,6 +21,7 @@ const BASE={off:0,kinds:['toc','asp','fbat','farp'],
   scootN:3,scootT:90,scootMove:30,                // 포병 화력진지 진지 변환
   jets:2,jetTurn:90,
   aspBoom:[1.4,6],                                // 탄약 보급소 유폭: 반경(칸), 연쇄 횟수
+  objUnlock:{fbat:1,toc:2,farp:3},                // 거점 점령 수에 따라 전진 진지 해금(1:포병, 2:지휘소, 3:헬기장)
 };
 Object.assign(FORT,{
   toc:{n:'지휘소(TOC)',len:.9,w:.64,cov:0,h:.12,hp:90,bt:40,cost:0,base:1,desc:'출발 지역의 주 지휘소. 화력 지원을 협조함. 잃으면 화력 지원 재정비가 길어지고 결심이 느려짐(대체 지휘소가 있으면 덜함)'},
@@ -37,7 +38,8 @@ function baseUp(n,k){if(BASE.off||!G.base||!G.base[n])return true;const f=baseF(
 function baseAlt(n){return (G.forts||[]).some(f=>f.nat===n&&f.k==='cpost'&&f.prog>=1)||G.units.some(u=>u.nat===n&&(u.type==='rexton'||u.type==='tasman'));}
 function baseWhy(n,k){if(baseUp(n,k))return '';const B=G.base[n][k],f=baseF(n,k),t=G.time||0;const nm=FORT[k].n;
   if(f&&f.mv>t)return `${nm} 진지 변환 중 ${Math.ceil(f.mv-t)}초`;
-  if(f)return `${nm} 다시 세우는 중 ${Math.round(f.prog*100)}%`;
+  if(f)return `${nm} 설치 중 ${Math.round(f.prog*100)}%`;
+  if(B.needObj)return `거점 ${B.needObj}곳 점령 필요 (${nm} 해금)`;
   return `${nm} 파괴됨 · ${Math.max(0,Math.ceil((B.at||t)-t))}초 뒤 재건 시작`;}
 /* ---------- 자리 잡기 ---------- */
 // 출발 지역의 땅(건물·물 아님). along: 지역 띠를 따라가는 위치(0~1), back: 가장자리에서 떨어진 정도(칸)
@@ -60,13 +62,27 @@ function baseSpot(n,k,used){const sp=baseSpots(n);if(!sp.length)return null;cons
   return best;}
 function baseMake(n,k,p,prog){const ry=typeof fortPose==='function'?fortPose(n,p.x,p.z).ry:0;const d=FORT[k];
   baseClear(p.x,p.z,Math.max(d.len,d.w)/2+.12);
-  const f={id:FORT_ID++,k,nat:n,x:p.x,z:p.z,ry,hp:d.hp,prog:prog??1,paid:0,base:1};G.forts=G.forts||[];G.forts.push(f);G.fortV=(G.fortV||0)+1;return f;}
+  const f={id:FORT_ID++,k,nat:n,x:p.x,z:p.z,ry,hp:d.hp,prog:prog??1,paid:0,base:1,inBldg:p.inBldg?1:0};G.forts=G.forts||[];G.forts.push(f);G.fortV=(G.fortV||0)+1;return f;}
 /* 시설 자리의 주차 차·나무·작은 소품을 치운다(기지 터 닦기) */
 function baseClear(x,z,R){const P=G.props||[];const set=new Set();for(const q of P)if(Math.hypot(q.x-x,q.z-z)<R&&!['hedge','bocage','cwall','wall'].includes(q.k))set.add(q);
   if(!set.size)return;if(typeof sxRemove==='function')sxRemove(set);else{G.props=P.filter(q=>!set.has(q));G.navV=(G.navV||0)+1;G.propV=(G.propV||0)+1;}}
+/* 점령한 거점 목록과 거점 인근 전진 진지 자리 탐색 */
+function baseOwnedObjs(n){return (G.objs||[]).filter(o=>G.map[o.r]&&G.map[o.r][o.c]&&G.map[o.r][o.c].owner===n);}
+function baseObjSpot(n,k,used){const objs=baseOwnedObjs(n);if(!objs.length)return null;
+  let best=null,bs=1e9;
+  for(const o of objs){for(let dr=-6;dr<=6;dr++)for(let dc=-6;dc<=6;dc++){
+    const r=o.r+dr,c=o.c+dc;if(!inb(r,c))continue;
+    const cell=G.map[r][c];if(!cell||cell.t!=='bldg')continue;
+    const x=c+.5,z=r+.5,d=Math.hypot(x-(o.c+.5),z-(o.r+.5));if(d>6.2)continue;
+    let s=d*1.1-((cell.f||1)>=2?0.4:0);
+    if(used.some(p=>Math.hypot(p.x-x,p.z-z)<BASE.sep))s+=60;
+    s+=baseRnd()*.3;if(s<bs){bs=s;best={x,z,inBldg:1};}}}
+  return best;}
 function baseInit(){G.base={};
+  const maxObj=Math.max(1,(G.objs||[]).length);
   for(const n of G.order){if(!G.nats[n]||!G.nats[n].alive)continue;const used=[],B={};
-    for(const k of ['asp','toc','fbat','farp']){const p=baseSpot(n,k,used);if(!p)continue;used.push(p);const f=baseMake(n,k,p,1);B[k]={id:f.id,n:0};}
+    const pAsp=baseSpot(n,'asp',used);if(pAsp){used.push(pAsp);const f=baseMake(n,'asp',pAsp,1);B.asp={id:f.id,n:0};}
+    for(const k of ['fbat','toc','farp']){const req=Math.min(maxObj,BASE.objUnlock[k]||1);B[k]={id:null,n:0,at:0,needObj:req};}
     if(Object.keys(B).length)G.base[n]=B;}
   bump();}
 /* ---------- 매 틱 ---------- */
@@ -75,8 +91,15 @@ function baseTick(dt){if(BASE.off||!G||G.over||G.scn==='tut')return;if(!G.base){
   for(const n in G.base){const B=G.base[n],nn=+n;const N2=G.nats[nn];if(!N2||!N2.alive)continue;
     for(const k in B){const S=B[k];const f=S.id!=null?(G.forts||[]).find(o=>o.id===S.id):null;
       if(!f){if(S.id!=null){S.id=null;S.at=t+BASE.down[k];S.lost=(S.lost||0)+1;baseLost(nn,k,S);}
-        else if(t>=S.at){const p=baseSpot(nn,k,baseOthers(nn,k));if(p){const g=baseMake(nn,k,p,0);S.id=g.id;S.ruin=null;}else S.at=t+10;}continue;}
+        else if(t>=S.at){
+          const req=BASE.objUnlock[k]?Math.min(Math.max(1,(G.objs||[]).length),BASE.objUnlock[k]):0;
+          const owned=baseOwnedObjs(nn).length;
+          if(req>0&&owned<req){S.needObj=req;continue;}
+          S.needObj=0;
+          const p=req>0?baseObjSpot(nn,k,baseOthers(nn,k)):baseSpot(nn,k,baseOthers(nn,k));
+          if(p){const g=baseMake(nn,k,p,0);S.id=g.id;S.ruin=null;if(req>0&&(!isAI(nn)||!G.fog))L(`${natName(nn)} 거점 확보 — 전진 ${FORT[k].n} 설치 시작`);}else S.at=t+10;}continue;}
       // 다시 세우기: 후방 근무 병력이 스스로(우리 공병이 곁에 있으면 두 배)
+      if(f.inBldg){const br=Math.floor(f.z),bc=Math.floor(f.x);if(!inb(br,bc)||G.map[br][bc].t!=='bldg'){baseRemember();fortRemove(f,'blast');continue;}}
       if(f.prog<1){const eng=G.units.some(u=>u.nat===nn&&u.type==='eng'&&Math.hypot(u.x-f.x,u.z-f.z)<1.5);
         f.prog=Math.min(1,f.prog+dt/FORT[k].bt*(eng?2:1));if(f.prog>=1){G.fortV=(G.fortV||0)+1;G.fortNV=(G.fortNV||0)+1;if(!isAI(nn)||!G.fog)L(`${natName(nn)} ${FORT[k].n} 다시 운용`);if(typeof tacN==='function')tacN('baseRebuilt');bump();}}
       // 진지 변환이 끝나면 새 자리로
