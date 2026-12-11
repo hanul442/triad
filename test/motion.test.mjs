@@ -33,7 +33,7 @@ test('가속: 차량은 서서히 빨라지고, 목적지 앞에서 줄여 선�
   const T = loadGame(); const G = setup(T);
   const v = T.mkUnit(0, 'ifv', 5, 2); v.x = 2.5; v.z = 5.5; v.face = 0;
   T.orderMoveTo(v, 12.5, 5.5);
-  T.rtRun(0.5); const x1 = v.x; const vmax = T.UT.ifv.mv * 0.2;
+  T.rtRun(0.5); const x1 = v.x; const vmax = T.UT.ifv.mv * T.__eval('SPD_K');   // v8에서 SPD_K 0.2 → 0.28
   assert.ok(v.vs < vmax * 0.5, `0.5초 뒤 속도 ${v.vs.toFixed(2)} < 최고 ${vmax}`);
   T.rtRun(3); assert.ok(v.vs > vmax * 0.9, '몇 초 뒤 최고 속도');
   T.rtRun(10); assert.ok(Math.hypot(v.x - 12.5, v.z - 5.5) < 0.15, '목적지에 섬'); assert.ok(Math.abs(v.vs) < 0.05);

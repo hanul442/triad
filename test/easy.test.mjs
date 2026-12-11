@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { loadGame, seedRandom } from './harness.mjs';
 
 const start = (T, auto, seed = 7) => { seedRandom(T, seed); T.newGame({ slots: ['human', 'ai', 'none', 'none'], size: 's', seed, fog: true, speed: 0, auto }); };
-const mine = T => T.G.units.filter(u => u.nat === 0 && !u.sqd);   // 분대 드론(분대 장비)은 증원 부대가 아니다
+// 분대 드론(분대 장비)은 증원 부대가 아니다. 장갑차에 탄 분대(pax)도 우리 부대로 센다(부관이 분대를 태우기도 한다)
+const mine = T => T.G.units.filter(u => u.nat === 0 && !u.sqd).flatMap(u => [u, ...(Array.isArray(u.pax) ? u.pax : [])]);
 const QB = T => T.__eval('QB');
 
 test('빠른 증원: 묶음 한 번에 여러 부대가 목표 가까이 들어온다', () => {

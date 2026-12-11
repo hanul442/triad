@@ -7,7 +7,18 @@ const F = (T, n) => T.__get(n) ?? T.__eval(n);
 function setup(T, cfg = {}) {
   T.newGame({ slots: ['human', 'human', 'none', 'none'], size: 's', seed: 3, fog: false, ...cfg });
   const G = T.G; G.nats[0].auto = false; G.nats[1].auto = false; G.wx = 'clear'; G.wxLock = true; seedRandom(T, 7);
-  T.rtTick(.1);   // 첫 틱에 기지 시설
+  T.rtTick(.1);   // 첫 틱에 출발 지역 탄약 보급소(ASP)
+  // v8부터 포병 진지·지휘소·헬기장은 거점을 점령해야 해금(06ze objUnlock). 시험에선 두 세력 모두 해금해 완공 상태로 놓는다.
+  for (const n of [0, 1]) {
+    const own = G.objs.map(o => G.map[o.r][o.c].owner);
+    G.objs.forEach(o => { G.map[o.r][o.c].owner = n; });
+    for (const k of ['fbat', 'toc', 'farp']) {
+      const sp = F(T, 'baseObjSpot')(n, k, F(T, 'baseOthers')(n, k)) || F(T, 'baseSpot')(n, k, F(T, 'baseOthers')(n, k));
+      const f = F(T, 'baseMake')(n, k, sp, 1);
+      G.base[n][k] = { id: f.id, n: 0, at: 0, needObj: 0 };
+    }
+    G.objs.forEach((o, i) => { G.map[o.r][o.c].owner = own[i]; });
+  }
   G.units = []; G.kc = {}; T.bump();
   return G;
 }
@@ -68,7 +79,7 @@ test('식별한 시설은 안 보여도 알고 있는 좌표로 화력 지원을
 test('AI(부관)는 식별한 적 기지 시설을 지휘점수 화력으로 치고, 탄착 뒤 관측자가 있으면 피해를 평가한다', () => {
   const T = loadGame(); const G = setup(T);
   const fb = fort(T, 1, 'fbat');
-  const d = put(T, 0, 'drone', ...near(T, fb, 3)); T.bump(); tick(T, 1);
+  const d = put(T, 0, 'drone', ...near(T, fb, 1)); T.bump(); tick(T, 1);   // 포병 진지가 옥상(거점 곁 평지붕)에 서므로, 맞아 무너진 뒤 잔해는 곁 건물에 가린다 → 바로 위에서 본다
   const K = kcT(T, 0, fb); assert.equal(K.lv, 3);
   G.nats[0].auto = true; G.nats[0].cp = 99; G.nats[0].supT = 0;
   assert.ok(F(T, 'kcSupport')(0), '사격 요청');

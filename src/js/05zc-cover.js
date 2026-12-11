@@ -62,7 +62,7 @@ function cvThermSees(u,e,sp){const L=G._hcL=(G._hcL||[]).filter(cvHC);if(!L.leng
 /* ---------- 포탄 소리: 떨어지기 직전 엎드린다 ---------- */
 function cvDuck(){const S=G.shells;if(!S||!S.length)return;const now=cvNow();
   for(const s of S){if(s._dk)continue;const tti=s.t0+s.T-now;const lim=CV.duck[s.type]??1.1;if(tti>lim||tti<0)continue;s._dk=1;
-    for(const u of G.units){if(UT[u.type].cls!=='inf'||!u._men)continue;if(Math.hypot(u.x-s.x1,u.z-s.z1)>CV.duckR+.5)continue;let n=0;
+    for(const u of G.units){if(UT[u.type].cls!=='inf'||!u._men)continue;if(Math.hypot(u.x-s.x1,u.z-s.z1)>CV.duckR+3.5)continue;let n=0;   // 분대 점만 벗어나도(포탄 피하기 06zz2) 병사는 아직 둘레에 남아 있을 수 있다: 병사마다 따로 본다
       for(const m of u._men){if(!cvAct(m))continue;if(Math.hypot(m.x-s.x1,m.z-s.z1)>CV.duckR)continue;const tt=tileAt(m.x,m.z);if(tt&&tt.t==='bldg')continue;
         m.pr=Math.max(m.pr||0,tti+1.4+menHash(u.id,m.i+33)*.6);n++;}
       if(n){u._dkT=now;tacN('cvDuck');}}}}

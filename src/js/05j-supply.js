@@ -110,6 +110,12 @@ function towTick(){for(const u of G.units){if(u.type!=='rec'||u.tow==null)contin
 
 /* ---------- 엔진에 끼우기 ---------- */
 regHook('rtTick',24,'tick:05j-supply',function(dt){if(!G||!G.units||G.over)return;try{lgTick(dt);}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}});
+// v5 번들에서 틱 감싸기를 훅으로 옮길 때 같이 지워졌던 감싸기를 되살림
+// 견인 중인 구난차는 느리다. 끌려가는 차는 스스로 움직이지 않는다
+{const _mv=rtMove;rtMove=function(u,dt){if(u.towBy!=null){u.path=[];return;}if(u.tow!=null)return _mv(u,dt*.55);return _mv(u,dt);};
+ // 사람이 직접 이동 명령을 내리면 맡은 보급·수리 일을 내려놓는다(견인은 유지)
+ const man=f=>function(u){if(u&&UT[u.type]&&UT[u.type].logi){u.lj=null;u._hk=0;}if(u&&u.towBy!=null)return;return f.apply(null,arguments);};
+ orderMoveTo=man(orderMoveTo);orderStop=man(orderStop);}
 /* 플레이어 명령 */
 function lgRearm(u){let best=null,bd=1e9;for(const s of G.units){if(s.type!=='sup'||s.nat!==u.nat||s.cargo<5)continue;const d=Math.hypot(s.x-u.x,s.z-u.z);if(d<bd){bd=d;best=s;}}
   if(!best)return '보급 트럭이 없습니다. 증원에서 보급 트럭을 부르세요';supSend(best,u);best.hold=false;return best;}

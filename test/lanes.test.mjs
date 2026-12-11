@@ -48,6 +48,8 @@ test('M1-4: 전방에 서 있던 구급차·지휘차는 빠져나온다, 전투
 
 test('M1-4: 사람이 직접 몬(수동) 차량은 명령대로 전방에 들어간다', () => {
   const T = loadGame(); const G = flat(T, ['human', 'ai', 'none', 'none']); seedRandom(T, 3);
+  // 적이 목적지(출발 지역 코앞)에 증원을 사서 트럭을 쏘지 않게 한다: 맞아 기동 불능이 되면 서는 것이 맞다(05g)
+  { const b0 = g(T, 'buy'); T.__set('buy', function (n) { return n === 1 ? null : b0.apply(this, arguments); }); }
   const s = unit(T, 0, 'sup', 10.5, 10.5); s.man = 0; s.hold = true;
   s.path = T.pathPts(s, 33.5, 10.5); s.dest = [33.5, 10.5];
   tick(T, 25);

@@ -475,7 +475,7 @@ test('전차는 모래주머니·철조망을 짓밟고, 바퀴 차량은 모래
   T.orderMoveTo(t, 12.5, 5.5);
   for (let i = 0; i < 600 && t.path.length; i++) T.rtTick(0.1);
   assert.ok(t.x > 12, `전차는 통과 (x=${t.x.toFixed(2)})`);
-  assert.ok(G.forts.filter(f => !f.base).length < 3, '짓밟힌 모래주머니가 사라짐');   // 물리 기지(06ze) 시설은 빼고 센다
+  assert.ok(G.forts.filter(f => f.k === 'sandbag').length < 3, '짓밟힌 모래주머니가 사라짐');   // 놓아 둔 모래주머니만 센다(물리 기지 06ze 시설, AI가 스스로 판 개인호는 빼고)
 });
 
 test('공병이 지휘점수를 써서 모래주머니를 쌓으면 엄폐가 되고, 포격에 부서진다', () => {

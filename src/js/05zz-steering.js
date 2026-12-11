@@ -10,7 +10,8 @@ function steerLineClear(u,x0,z0,x1,z1){
   const dx=x1-x0,dz=z1-z0,d=Math.hypot(dx,dz);
   if(d<.05||d>STEER.lookMax)return false;
   if(wallCross(u,x0,z0,x1,z1))return false;
-  const steps=Math.max(2,Math.ceil(d/.28));
+  // 이동 격자(NAV_R=5, 0.2칸)보다 성기게 재면 주차 차 모서리 같은 작은 장애물을 건너뛰어 지름길을 내고, 실제 걸음에서 막혀 길을 잃는다 → 반 칸(0.1)마다 잰다
+  const steps=Math.max(2,Math.ceil(d/(typeof NAV_R!=='undefined'?.5/NAV_R:.1)));
   for(let i=1;i<=steps;i++){
     const k=i/steps,px=x0+dx*k,pz=z0+dz*k;
     if(!walkable(u,px,pz))return false;
