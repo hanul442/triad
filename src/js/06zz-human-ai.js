@@ -295,6 +295,10 @@ function humReflexUnit(u,t,enemies){
     if(u.path&&u.path.length>2&&u._humState!=='dodge'&&u._humState!=='los-break')u.path=u.path.slice(0,1);
   }
 
+  // 사람이 지휘하는 부대는 여기서 경로를 덮어쓰지 않는다(포탄 피하기는 05zc-cover가 명령을 지키며 한다).
+  // 예전엔 이 검사가 포탄 회피 뒤에 있어서, 사람이 내린 이동 명령이 근처 포탄 하나에 통째로 사라졌다.
+  if(!humIsAiControlled(u))return;
+
   // 1) 포격 탄착 회피 (본능적 생존 반응)
   if(G.shells&&G.shells.length&&!(u._humState==='dodge'&&(u._humLock||0)>t)){
     for(const s of G.shells){
@@ -308,8 +312,6 @@ function humReflexUnit(u,t,enemies){
       }
     }
   }
-
-  if(!humIsAiControlled(u))return;
 
   // 12) 임무형 지휘(Commander's Intent): 목적지 기억 & 붕괴/차단 시 인접 사계 자율 전환
   if(u.path&&u.path.length){
@@ -372,7 +374,7 @@ function humReflexUnit(u,t,enemies){
   if(cls==='inf'&&supp>=HUM.smokeSupp&&curCov<0.35&&(u._humSmkCd||0)<=t){
     const tile=tileAt(u.x,u.z);
     if(tile&&!(tile.smoke>0)){
-      tile.smoke=Math.max(tile.smoke||0,14);
+      tile.smoke=Math.max(tile.smoke||0,1);   // smoke는 30초(라운드)마다 1씩 준다: 14면 7분 동안 시야를 막았다
       u._humSmkCd=t+HUM.smokeCd;
     }
   }
