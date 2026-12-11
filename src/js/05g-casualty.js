@@ -196,7 +196,8 @@ regHook('rtTick',16,'tick:05g-casualty',function(dt){if(!G||!G.units)return;
    for(const u of G.units.slice()){if(!G.units.includes(u)||UT[u.type].cls!=='inf')continue;try{casTick(u,dt);if(G.units.includes(u))morTick(u,dt);}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}}
    try{evTick(dt);cookTick();}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}});
 // v5 번들에서 틱 감싸기를 훅으로 옮길 때 같이 지워졌던 감싸기를 되살림: 기동 불능·제압 이동, 공황·주포 고장·승무원 부상 사격, 사격마다 제압, 공황 분대 명령 무시
-{const _mv=rtMove;rtMove=function(u,dt){if(u.vd&&u.vd.mob){u.path=[];return;}if(pinned(u))return;
+// 돌입을 시작한 분대(문 앞 대기 뒤)는 눌려도 멈추지 않는다: 문 앞(치명 통로)에 서 있는 것이 가장 위험하다
+{const _mv=rtMove;rtMove=function(u,dt){if(u.vd&&u.vd.mob){u.path=[];return;}if(pinned(u)&&!(u.cqb&&u.cqb.st!=='move'))return;
    if(UT[u.type].cls==='inf'&&u.ws&&u.ws.some(w=>w.slow&&w.s==='lw'&&!w.y)){return _mv(u,dt*.8);}return _mv(u,dt);};
  const _fight=rtFight;rtFight=function(u){if(u.brk)return;if(u.vd&&u.vd.gun)return;const cd0=u.cd;_fight(u);if(u.cd>cd0+.01){let k=1;
      if(pinned(u))k*=1.6;if(shaken(u))k*=1.25;if(u.vd){const cd=u.vd.crew.filter(c=>c!=='ok').length;k*=1+.4*cd;}u.cd*=k;}};
