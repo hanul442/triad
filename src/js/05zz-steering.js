@@ -64,9 +64,8 @@ function steerSkirmish(u,dt){
 {
   const _mv=rtMove;
   rtMove=function(u,dt){
-    if(u&&u.path&&u.path.length>=2){
-      try{steerSmoothPath(u);}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}
-    }
+    // 모서리 자르기(steerSmoothPath)는 끈다: AI끼리 8판(tools/odd.mjs)에서 '갇힘'이 판마다 4→11번으로 늘었다
+    // (켜면 stuck_old 7.5, 끄면 1.9). 경유점을 건너뛰어 칸 경계의 장애물·문 앞에서 걸렸다. 고칠 때까지 쓰지 않는다.
     const r=_mv.apply(this,arguments);
     if(u&&G&&G.units&&G.units.includes(u)){
       try{steerSkirmish(u,dt);}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}

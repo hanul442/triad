@@ -27,9 +27,10 @@ test('빠른 증원: 지휘점수가 모자라면 예약되고 모이면 들어�
   N2.qb = 'tank';
   const tanks = () => mine(T).filter(u => u.type === 'tank').length;
   const t0 = tanks();
-  const n0 = mine(T).length;
+  const ids0 = new Set(mine(T).map(u => u.id));
   T.rtRun(20);
-  assert.equal(mine(T).length, n0, '예약 동안 부관 자동 증원은 기다림');
+  // 수를 세면 보병이 장갑차에 타서(G.units에서 빠짐) 하나 준 것도 실패로 셌다: 새로 생긴 부대가 없는지만 본다
+  assert.equal(mine(T).filter(u => !ids0.has(u.id)).map(u => u.type).join(','), '', '예약 동안 부관 자동 증원은 기다림');
   N2.cp = 20;
   T.rtRun(2);
   assert.equal(tanks(), t0 + 1);
