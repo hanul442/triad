@@ -1,8 +1,8 @@
 /* ===================== V7-4: Defilade형 전술 HUD · 하단 단축바 · 클릭 토스트 (08zz1-defilade-hud) =====================
    1) 상단 중앙 Defilade형 컴팩트 전술 바(#def-top-hud): 아군 전력 바 | A·B·C 거점 다이아몬드 + 타이머 | 적 전력 바
-   2) 하단 분대 전술 단축 바(#def-tac-bar): 연막[Z] · 수류탄[C] | 기립/웅크림/포복 | 밀집/산개 | 은신(Hold)
+   2) 하단 분대 전술 단축 바(#def-tac-bar): 연막[Y] · 수류탄[I] | 기립/웅크림/포복 | 밀집/산개 | 은신(Hold)
    3) 하단 클릭형 토스트 알림(#def-toasts): 클릭 시 해당 좌표로 카메라 즉시 이동
-   4) 키보드 단축키(Z: 연막, C: 수류탄) 연동 */
+   4) 키보드 단축키(Y: 연막, I: 수류탄) 연동 */
 
 (function(){
   if(typeof document==='undefined')return;
@@ -52,11 +52,18 @@
   function defHudRender(){
     if(!G||!G.nats||!G.units)return;
     const {top,bar,tst}=defEnsureDom();
+    // 시작 화면(뒤에서 도는 시연 판 G.boot)·설정 창이 떠 있으면 숨긴다: 예전엔 시작 메뉴 위에 이 바가 겹쳐 보였다
+    const setup=typeof document!=='undefined'&&document.getElementById('setup');
+    const off=G.boot||G.over||(setup&&!setup.hidden);
+    top.style.display=off?'none':'';
+    if(off){bar.style.display='none';tst.innerHTML='';return;}
     const v=G.viewer??0;
+    // 안개 속이면 적 전력을 모른다(예전엔 적 체력 합계를 그대로 보여 줬다). 관전·안개 없음일 때만 보인다
+    const foeKnown=typeof frViewer!=='function'||frViewer()==null;
     const allyP=G.units.filter(u=>u.nat===v&&u.hp>0).reduce((a,u)=>a+u.hp,0);
     const foeP=G.units.filter(u=>u.nat!==v&&hostile(v,u.nat)&&u.hp>0).reduce((a,u)=>a+u.hp,0);
     const sumP=Math.max(1,allyP+foeP);
-    const aPct=Math.round(allyP/sumP*100), fPct=100-aPct;
+    const aPct=foeKnown?Math.round(allyP/sumP*100):100, fPct=foeKnown?100-aPct:0;
     const sec=Math.floor(G.time||0), mm=String(Math.floor(sec/60)).padStart(2,'0'), ss=String(sec%60).padStart(2,'0');
     const objs=(G.objs||[]).map((o,i)=>{
       const ow=G.map[o.r]&&G.map[o.r][o.c]?G.map[o.r][o.c].owner:null;
@@ -70,7 +77,7 @@
       <div class="d-objs">${objs}</div>
       <span class="d-tm">${mm}:${ss}</span>
       <div class="d-bar"><div class="d-fill-r" style="width:${fPct}%"></div></div>
-      <span style="color:#fca5a5">${Math.round(foeP)}</span>
+      <span style="color:#fca5a5">${foeKnown?Math.round(foeP):'?'}</span>
     `;
     top.querySelectorAll('.d-obj').forEach(el=>{
       el.onclick=()=>defFocus(+el.dataset.x,+el.dataset.z);
@@ -86,8 +93,8 @@
       const isInf=UT[sel.type].cls==='inf';
       const st=sel._stance||'stand', sp=sel._spread||'wide';
       bar.innerHTML=`
-        <button id="db-smk" ${(sel._smk||0)<=0?'disabled':''}>연막 [Z] (${sel._smk||0})</button>
-        ${isInf?`<button id="db-grn" ${(sel._grn||0)<=0?'disabled':''}>수류탄 [C] (${sel._grn||0})</button>`:''}
+        <button id="db-smk" ${(sel._smk||0)<=0?'disabled':''}>연막 [Y] (${sel._smk||0})</button>
+        ${isInf?`<button id="db-grn" ${(sel._grn||0)<=0?'disabled':''}>수류탄 [I] (${sel._grn||0})</button>`:''}
         ${isInf?`
           <span class="sep"></span>
           <button id="db-st0" class="${st==='stand'?'on':''}">기립</button>
@@ -104,7 +111,7 @@
       if(bSmk)bSmk.onclick=()=>{if(typeof defThrowSmoke==='function')defThrowSmoke(sel,sel.x,sel.z);defHudRender();};
       const bGrn=bar.querySelector('#db-grn');
       if(bGrn)bGrn.onclick=()=>{
-        const e=G.units.find(o=>hostile(sel.nat,o.nat)&&o.hp>0&&Math.hypot(o.x-sel.x,o.z-sel.z)<=3);
+        const e=G.units.find(o=>hostile(sel.nat,o.nat)&&o.hp>0&&Math.hypot(o.x-sel.x,o.z-sel.z)<=3&&(!G.fog||seen(o,sel.nat)));
         if(e&&typeof defThrowGrenade==='function')defThrowGrenade(sel,e.x,e.z);
         defHudRender();
       };
@@ -129,15 +136,17 @@
     });
   }
 
-  // 단축키 Z(연막), C(수류탄) 바인딩
+  // 단축키 Y(연막), I(수류탄) 바인딩
   document.addEventListener('keydown',ev=>{
     if(ev.target&&(ev.target.tagName==='INPUT'||ev.target.tagName==='TEXTAREA'))return;
     const sel=(typeof UI==='object'&&UI.sel&&G&&G.units&&G.units.includes(UI.sel)&&UI.sel.nat===(G.viewer??0))?UI.sel:null;
     if(!sel)return;
+    if(ev.ctrlKey||ev.metaKey||ev.altKey)return;
     const k=(ev.key||'').toLowerCase();
-    if(k==='z'&&typeof defThrowSmoke==='function'){defThrowSmoke(sel,sel.x,sel.z);defHudRender();}
-    else if(k==='c'&&typeof defThrowGrenade==='function'){
-      const e=G.units.find(o=>hostile(sel.nat,o.nat)&&o.hp>0&&Math.hypot(o.x-sel.x,o.z-sel.z)<=3);
+    // Z는 고수(09h-ctl), C는 낮은 시점(09-input)이 이미 쓴다: 예전엔 한 번 누르면 둘 다 일어났다 → Y·I
+    if(k==='y'&&typeof defThrowSmoke==='function'){defThrowSmoke(sel,sel.x,sel.z);defHudRender();}
+    else if(k==='i'&&typeof defThrowGrenade==='function'){
+      const e=G.units.find(o=>hostile(sel.nat,o.nat)&&o.hp>0&&Math.hypot(o.x-sel.x,o.z-sel.z)<=3&&(!G.fog||seen(o,sel.nat)));
       if(e){defThrowGrenade(sel,e.x,e.z);defHudRender();}
     }
   });

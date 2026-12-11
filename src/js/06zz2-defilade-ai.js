@@ -2,7 +2,7 @@
    1) 개별 분대 3단계 자세(stand / crouch / prone) 자동·수동 제어
    2) 포탄 낙하 감지 시 다이빙 회피(Dive Reflex) + 경고 말풍선
    3) 화재/붕괴 직전 건물 자동 긴급 탈출
-   4) CQB 건물 돌입 전 자동 수류탄 투척(G.grenades) + 플레이어 수동 단축키(연막 Z / 수류탄 C)
+   4) CQB 건물 돌입 전 자동 수류탄 투척(G.grenades) + 플레이어 수동 단축키(연막 Y / 수류탄 I)
    5) 개활지 위기 시 분대장 자율 연막 전개 & 전차/장갑차 피격 시 방어 연막 + 후진 이탈
    6) 산개/밀집(wide / tight) 대형 토글 및 기계화 하차 분산 */
 
@@ -141,11 +141,8 @@ function defAiTick(dt){
           if(left>0&&left<=DEF_AI.diveLead&&Math.hypot(s.x1-u.x,s.z1-u.z)<=DEF_AI.diveR){
             u._diveT=t+2.2;
             u._stance='prone';
-            const dx=u.x-s.x1, dz=u.z-s.z1, L=Math.hypot(dx,dz)||1;
-            const nx=Math.max(.5,Math.min(N-.5,u.x+dx/L*.45));
-            const nz=Math.max(.5,Math.min(N-.5,u.z+dz/L*.45));
-            const nt=G.map[Math.floor(nz)]&&G.map[Math.floor(nz)][Math.floor(nx)];
-            if(nt&&nt.t!=='water'&&nt.t!=='bldg'){u.x=nx;u.z=nz;}
+            // 예전엔 여기서 x,z를 0.45칸 순간 이동시켰다(벽 검사 없이, 한 틱에). 엎드리기만 한다:
+            // 몸을 던져 피하는 움직임은 05zc-cover 포격 피하기가 길찾기로 한다.
             if(typeof pushCallout==='function')pushCallout(u,'포탄! 엎드려!');
             break;
           }
@@ -161,15 +158,21 @@ function defAiTick(dt){
           const nt=inb(rr,cc)&&G.map[rr][cc];
           if(nt&&nt.t!=='bldg'&&nt.t!=='water'){esc=[cc+.5,rr+.5];break;}
         }
-        if(esc){
-          u.path=[esc];
-          if(typeof pushCallout==='function')pushCallout(u,'건물 붕괴! 탈출!');
+        // 한 건물에서 한 번만: 예전엔 0.4초마다 경로를 [바로 옆 칸] 하나로 덮어써서
+        // 위층 병사가 계단 없이 벽을 지나가려 하거나 다른 명령을 계속 잃었다.
+        const ek=key(u.r,u.c);
+        if(esc&&u._defEsc!==ek){
+          const p=typeof pathPts==='function'?pathPts(u,esc[0],esc[1]):[esc];
+          if(p&&p.length){
+            u.path=p;u._defEsc=ek;
+            if(typeof pushCallout==='function')pushCallout(u,'건물 붕괴! 탈출!');
+          }
         }
       }
 
       // A-3. 건물 안/근접 적에게 자동 수류탄 투척 (CQB 진입 전 제압)
       if((u._grn||0)>0&&(u._grnT||0)<=t){
-        const nearE=G.units.find(e=>hostile(u.nat,e.nat)&&e.hp>0&&!UT[e.type].fly&&UT[e.type].cls==='inf'&&Math.hypot(e.x-u.x,e.z-u.z)<=DEF_AI.grnRange);
+        const nearE=G.units.find(e=>hostile(u.nat,e.nat)&&e.hp>0&&!UT[e.type].fly&&UT[e.type].cls==='inf'&&Math.hypot(e.x-u.x,e.z-u.z)<=DEF_AI.grnRange&&(!G.fog||typeof seen!=='function'||seen(e,u.nat)));   // 모르는 적(안개 속)에게는 던지지 않는다
         if(nearE){
           const et=G.map[nearE.r]&&G.map[nearE.r][nearE.c];
           if((et&&et.t==='bldg')||(u.supp||0)<1.2)defThrowGrenade(u,nearE.x,nearE.z);
