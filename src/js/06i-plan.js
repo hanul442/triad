@@ -150,6 +150,7 @@ function planEvac(n){const C=G.camp,S=C.st,lz=C.lz;const e=G.objs[0];
     else if(S.wait>0){// 승차 지점: 이미 다른 차가 서 있으면 옆에서 기다린다
       const busy=G.units.some(v=>v!==u&&v.nat===n&&EVAC_CAP[v.type]&&Math.hypot(v.x-lz.x,v.z-lz.z)<.9);
       const d=Math.hypot(u.x-lz.x,u.z-lz.z);if(d<1.5&&!(u.path&&u.path.length))continue;
+      if(d<1.2&&!busy&&u.path&&u.path.length){u.path=[];u.dest=null;continue;}   // 승차 지점 곁(태울 수 있는 1.8칸 안)이면 그 자리에 선다: 곁에 선 보병 탓에 정확한 점에 못 서고 맴돌지 않게
       if(busy&&d<3)continue;planGo(u,lz.x+(busy?(u.id%2?.6:-.6):0),lz.z+(busy?.7:0),.3);}
     else planFree(u);}}
 /* 다리 확보: 공병(없으면 소총분대) 하나가 폭약 위에 서서 해체한다. 크게 다치거나 무너지면 다른 부대로 바꾼다 */

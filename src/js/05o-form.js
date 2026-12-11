@@ -12,7 +12,8 @@
    u.fol = {L:선두 id, k:'col'|'wedge'|'auto'|'esc', i:순번, d0:첫 간격, gap:간격, end:[x,z]|null(풀릴 때 갈 자리), by:'tac'|'ord'|'arm'}.
    공격헬기는 두 대 편대(선두·윙맨)로 온다: 이동할 때는 윙맨이 선두 오른쪽 뒤에, 대기할 때는 다른 각도에서 서로 엄호하고,
    선두가 사격 비행을 하는 동안 윙맨은 대기하며 지켜본 뒤 번갈아 들어간다. */
-const FORM={gapI:1.0,gapV:1.45,wedge:.8,stag:.22,esc:.3,upd:.3,repath:1.2,lagSlow:1.2,lagWait:2.4,stuck:10,trail:.12,trailN:180,trailGap:1.2,ordMin:5,ordR:6,pace:.92};
+// upd: 대형 자리를 다시 잡는 간격(초). v8에서 이동이 40% 빨라져(SPD_K .2→.28) 0.3초면 동행 보병이 자리를 앞질렀다 되돌아가는 일이 잦다 → 0.15초
+const FORM={gapI:1.0,gapV:1.45,wedge:.8,stag:.22,esc:.3,upd:.15,repath:1.2,lagSlow:1.2,lagWait:2.4,stuck:10,trail:.12,trailN:180,trailGap:1.2,ordMin:5,ordR:6,pace:.92};
 const formLead=new Map();   // 선두 id → 따르는 부대들(틱마다 다시 만든다)
 const formUnit=id=>G.units.find(o=>o.id===id)||null;
 const formSpd=u=>(UT[u.type]&&UT[u.type].mv)||3;

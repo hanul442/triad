@@ -14,29 +14,33 @@ function setup(T) {
 }
 const put = (T, n, ty, x, z) => { const u = T.mkUnit(n, ty, Math.floor(z), Math.floor(x)); u.x = x; u.z = z; return u; };
 
-test('사격 개시 통제: 들키지 않은 AI 보병은 다가오는 적이 사거리 절반 안에 들 때까지 기다린다', () => {
+// v5 번들에서 교전 기준선이 사거리 절반 → 85%, 최대 대기 25초 → 3초로 바뀜(D3.init). 시험은 그 값을 읽어 쓴다.
+test('사격 개시 통제: 들키지 않은 AI 보병은 다가오는 적이 교전 기준선(D3.init.k) 안에 들 때까지 기다린다', () => {
   const T = loadGame(); const G = setup(T); G.nats[0].ctrl = 'ai';
+  const K = T.__eval('D3.init.k');
   const u = put(T, 0, 'rifle', 4.5, 10.5); const R = T.UT.rifle.rng[1];
-  const e = put(T, 1, 'rifle', 4.5 + R * .8, 10.5); e.path = [[4.5, 10.5]]; T.bump(); G.time = 30;
-  assert.equal(F(T, 'rtPick')(u), null, '먼 적은 아직 쏘지 않음');
-  e.x = 4.5 + R * .4; G.time = 31; T.bump();
+  const far = R * (K + (1 - K) * .6), near = R * K * .8;
+  const e = put(T, 1, 'rifle', 4.5 + far, 10.5); e.path = [[4.5, 10.5]]; T.bump(); G.time = 30;
+  assert.equal(F(T, 'rtPick')(u), null, '기준선 밖 적은 아직 쏘지 않음');
+  e.x = 4.5 + near; G.time = 31; T.bump();
   assert.equal(F(T, 'rtPick')(u).id, e.id, '교전 기준선 안이면 쏨');
   // 이미 맞고 있으면 기다리지 않는다
-  e.x = 4.5 + R * .8; u._hitT = 31.5; G.time = 32; T.bump();
+  e.x = 4.5 + far; u._hitT = 31.5; G.time = 32; T.bump();
   assert.equal(F(T, 'rtPick')(u).id, e.id, '맞으면 바로 응사');
   // 사람이 지휘하는 세력은 그대로
   const T2 = loadGame(); const G2 = setup(T2);
-  const v = put(T2, 0, 'rifle', 4.5, 10.5); const f = put(T2, 1, 'rifle', 4.5 + R * .8, 10.5); f.path = [[4.5, 10.5]]; T2.bump(); G2.time = 30;
+  const v = put(T2, 0, 'rifle', 4.5, 10.5); const f = put(T2, 1, 'rifle', 4.5 + far, 10.5); f.path = [[4.5, 10.5]]; T2.bump(); G2.time = 30;
   assert.equal(F(T2, 'rtPick')(v).id, f.id);
 });
 
-test('사격 개시 통제: 25초가 지나면 기다리지 않고 쏜다', () => {
+test('사격 개시 통제: 최대 대기 시간(D3.init.max)이 지나면 기다리지 않고 쏜다', () => {
   const T = loadGame(); const G = setup(T); G.nats[0].ctrl = 'ai';
+  const K = T.__eval('D3.init.k'), MX = T.__eval('D3.init.max');
   const u = put(T, 0, 'rifle', 4.5, 10.5); const R = T.UT.rifle.rng[1];
-  const e = put(T, 1, 'rifle', 4.5 + R * .8, 10.5); e.path = [[30, 10.5]]; T.bump();
+  const e = put(T, 1, 'rifle', 4.5 + R * (K + (1 - K) * .6), 10.5); e.path = [[30, 10.5]]; T.bump();
   let fired = false;
   for (let t = 30; t < 60; t += 1) { G.time = t; if (F(T, 'rtPick')(u)) { fired = t; break; } }
-  assert.ok(fired && fired >= 54, `기다렸다 쏨 ${fired}`);
+  assert.ok(fired && fired >= 30 + MX - 1, `기다렸다 쏨 ${fired} (최대 ${MX}초)`);
 });
 
 test('근접 수류탄: 엄폐 뒤 적 보병에게 수류탄을 던진다(분대당 3발)', () => {

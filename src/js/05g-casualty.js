@@ -195,5 +195,15 @@ const shaken=u=>(u.mor??80)<50;
 regHook('rtTick',16,'tick:05g-casualty',function(dt){if(!G||!G.units)return;
    for(const u of G.units.slice()){if(!G.units.includes(u)||UT[u.type].cls!=='inf')continue;try{casTick(u,dt);if(G.units.includes(u))morTick(u,dt);}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}}
    try{evTick(dt);cookTick();}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}});
+// v5 번들에서 틱 감싸기를 훅으로 옮길 때 같이 지워졌던 감싸기를 되살림: 기동 불능·제압 이동, 공황·주포 고장·승무원 부상 사격, 사격마다 제압, 공황 분대 명령 무시
+{const _mv=rtMove;rtMove=function(u,dt){if(u.vd&&u.vd.mob){u.path=[];return;}if(pinned(u))return;
+   if(UT[u.type].cls==='inf'&&u.ws&&u.ws.some(w=>w.slow&&w.s==='lw'&&!w.y)){return _mv(u,dt*.8);}return _mv(u,dt);};
+ const _fight=rtFight;rtFight=function(u){if(u.brk)return;if(u.vd&&u.vd.gun)return;const cd0=u.cd;_fight(u);if(u.cd>cd0+.01){let k=1;
+     if(pinned(u))k*=1.6;if(shaken(u))k*=1.25;if(u.vd){const cd=u.vd.crew.filter(c=>c!=='ok').length;k*=1+.4*cd;}u.cd*=k;}};
+ // 총알이 스치기만 해도 고개를 숙인다: 사격마다 제압이 쌓인다
+ const _shoot=rtShoot;rtShoot=function(a,d){const s0=d.supp||0;const r=_shoot(a,d);if(G.units.includes(d)&&UT[d.type].cls==='inf'){d.supp=Math.min(3,Math.max(d.supp||0,s0)+(UT[a.type].sup?.3:.1));}return r;};
+ // 공황 상태 분대는 명령을 듣지 않는다
+ const deaf=f=>function(u){if(u&&u.brk){if(u.nat===G.viewer&&!isAI(u.nat))toast('공황 상태라 명령을 듣지 않습니다');return;}return f.apply(null,arguments);};
+ orderMoveTo=deaf(orderMoveTo);orderAttack=deaf(orderAttack);orderBldg=deaf(orderBldg);}
 /* 화면용: 병사 상태 요약 */
 function casSummary(u){if(UT[u.type].cls!=='inf'||!u.ws)return null;const c={ok:0,lw:0,hw:0,kia:0,evac:0,away:0,n:0};for(const w of u.ws){if(w.s==='mv')continue;c.n++;if(w.y&&w.s!=='hw')c.away++;else if(w.s==='rear'||w.s==='orph')c.away++;else c[w.s]=(c[w.s]||0)+1;}return c;}

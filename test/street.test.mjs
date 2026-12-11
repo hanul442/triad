@@ -38,7 +38,9 @@ test('넓은 거리: 차량은 가운데 두 줄로 엇갈리고, 보병은 양�
   let n = 0, wallOk = 0, sides = { p: 0, m: 0 }, vehMid = 0, lanes = new Set(), rearAim = 0, rearN = 0;
   for (let i = 0; i < 200; i++) {
     run(T, us, 1);
-    if (i < 80) continue; n++;
+    if (i < 80) continue;
+    if (L.x > 20) break;   // 도착 무렵(목적지 2칸 앞)은 대형을 풀고 자리를 잡는다: 가는 동안만 잰다(v8에서 이동 속도 SPD_K 0.2 → 0.28로 20초 안에 도착)
+    n++;
     for (const u of inf) { const d = u.z - zc; if (Math.abs(d) > .6) wallOk++; if (d > 0) sides.p++; else sides.m++; }
     for (const v of veh) { const d = v.z - zc; if (Math.abs(d) < .6) vehMid++; if (v.fol) lanes.add(Math.sign(Math.round(d * 4))); }
     const rear = veh[veh.length - 1]; if (rear.fol) { rearN++; if (Math.abs(T.__eval('vDiff')(rear.tf, rear.hd)) > 120) rearAim++; }

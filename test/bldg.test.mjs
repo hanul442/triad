@@ -54,7 +54,8 @@ test('건물 안 병사는 외벽 안쪽에 서고, 창가 병사가 쏜다', ()
   const e = T.mkUnit(1, 'rifle', 5, 9); at(T, e, 5, 9); e.hp = 999; G.units.push(e);
   const wallD = T.__eval('bldWallD');
   let n = 0, win = 0;
-  for (let i = 0; i < 400; i++) { T.rtTick(0.1); if (a.firedT != null && G.time - a.firedT < .11 && a._sh) for (const k of a._sh) { n++; if (wallD(a._men[k]) < .2) win++; } }
+  // 건물에 자리 잡고 있을 때 쏜 것만 센다(체력 999 적과 오래 싸우면 사기가 꺾여 건물을 버리고 달아날 수 있다: 06zz·05g 공황)
+  for (let i = 0; i < 400; i++) { T.rtTick(0.1); if (a.firedT != null && G.time - a.firedT < .11 && a._sh && G.map[a.r][a.c].t === 'bldg' && !a.brk && !(a.path && a.path.length)) for (const k of a._sh) { n++; if (wallD(a._men[k]) < .2) win++; } }
   assert.ok(n > 0, '쐈다');
   assert.ok(win / n >= .8, `창가에서 쏜 비율 ${win}/${n}`);
 });

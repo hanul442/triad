@@ -15,7 +15,7 @@
    - 사상자: 맞을 때마다 병사 한 명씩 다친다(05g-casualty). 엄폐 밖·움직이는 병사가 먼저 맞는다.
    게임 규칙(명중률·피해)은 바뀌지 않는다. 이 파일은 분대 점을 움직이지 않는다. */
 const MEN_N={rifle:9,mg:6,at:4,sniper:2,eng:6,mortar:5};
-const MEN={gapW:.34,gapN:.16,spread:.24,bound:3.2,threatT:5,leash:2.6,mag:{rifle:5,mg:3,at:1,sniper:4,eng:3,mortar:2},rl:{rifle:2.4,mg:4,at:3.2,sniper:2.6,eng:2.4,mortar:2.8}};
+const MEN={gapW:.34,gapN:.16,spread:.24,bound:3.2,threatT:5,leash:2.6,settle:6,mag:{rifle:5,mg:3,at:1,sniper:4,eng:3,mortar:2},rl:{rifle:2.4,mg:4,at:3.2,sniper:2.6,eng:2.4,mortar:2.8}};
 const menN=ty=>(typeof SQUAD==='object'&&SQUAD[ty])||MEN_N[ty]||4;
 const menWX=(u,x1,z1,x2,z2)=>typeof wallCross==='function'&&wallCross(u,x1,z1,x2,z2);
 /* 두 점 사이를 병사가 곧게 갈 수 있는가(벽·물·건물 경계) */
@@ -145,7 +145,10 @@ function menTick(u,dt){let M=u._men;if(!M)M=menInit(u);const t=G.time||0;
   // 번갈아 이동: 위협 속에서 움직이면 앞조·뒷조가 교대로 멈춘다
   const bound=moving&&thr&&L.length>=4;const ph=Math.floor(t/MEN.bound)%2;
   const base=UT[u.type].mv*SPD_K*(u.supp>0?.65:1);const sorted=moving?L.slice().sort((a,b)=>(a.rank??a.i)-(b.rank??b.i)):L;
-  const far=moving?2.8+MEN.gapW*L.length*.65:MEN.leash;   // 가는 중이면 줄 길이(9명 약 20m)만큼 더 떨어져도 붙이지 않는다
+  // 가는 중이면 줄 길이(9명 약 20m)만큼 더 떨어져도 붙이지 않는다. 막 멈춘 뒤 몇 초도 그렇다: v8에서 병사 간격(gapW)이 넓어져
+  // 줄 끝이 멈춘 분대에서 leash(2.6칸)보다 멀리 있는 일이 잦다 → 걸어서 따라붙을 시간을 준다(순간 이동 방지)
+  if(moving)u._menMvT=t;const settle=!moving&&t-(u._menMvT??-99)<MEN.settle;
+  const far=moving||settle?2.8+MEN.gapW*L.length*.65:MEN.leash;
   sorted.forEach((m,k)=>{if(m.rl>0)m.rl-=dt;if(m.rl<=0&&m.mag<=0){m.mag=MEN.mag[u.type]||4;m.rl=0;}if(m.pr>0)m.pr-=dt;if(m.lag>0){m.lag-=dt;if(moving){m.spd=0;return;}}
     let gx,gz,dash=1;
     if(moving){[gx,gz]=menMoveSpot(u,m,k);const team=k<Math.ceil(L.length/2)?0:1;
@@ -176,8 +179,17 @@ function menTick(u,dt){let M=u._men;if(!M)M=menInit(u);const t=G.time||0;
     if(m.spd<=.02){const aim=t-m.ft<1.2&&m.aim;m.f=aim?Math.atan2(m.aim[1]-m.z,m.aim[0]-m.x):(m.sec??m.f)+Math.sin(t*.5+m.i*1.7)*.18;}});
   // 서로 겹치지 않게
   for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const a=L[i],b=L[j];const dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz),R=moving?.05:.07;if(d>=R)continue;
+    if(!moving&&((a.wp&&t-(a.wpT??-9)<.25)||(b.wp&&t-(b.wpT??-9)<.25)))continue;   // 방문을 지나는 중이면 서로 비켜 지나간다(밀어내기끼리 문 앞에서 맞물려 굳지 않게)
     const p=(R-d)/2,nx=d>1e-4?dx/d:Math.cos(i+j),nz=d>1e-4?dz/d:Math.sin(i+j);
     const vok=(x,z)=>typeof vegIn!=='function'||!vegIn(x,z);   // 서로 비켜서다 나무 속으로 들어가지 않게
     if(menClear(u,a.x,a.z,a.x-nx*p,a.z-nz*p)&&vok(a.x-nx*p,a.z-nz*p)){a.x-=nx*p;a.z-=nz*p;}if(menClear(u,b.x,b.z,b.x+nx*p,b.z+nz*p)&&vok(b.x+nx*p,b.z+nz*p)){b.x+=nx*p;b.z+=nz*p;}}}
 /* 엔진에 끼우기: 틱 끝에 병사 갱신, 사격 때 실제로 쏜 병사·맞은 쪽 위협 방향 기록 */
 regHook('rtTick',14,'tick:05f-men',function(dt){if(!G||!G.units)return;for(const u of G.units)if(UT[u.type].cls==='inf')try{menTick(u,dt);}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}});
+// v5 번들에서 틱 감싸기를 훅으로 옮길 때 같이 지워졌던 사격 감싸기(실제로 쏜 병사 기록·보이는 병사만 쏘기·맞은 쪽 위협 방향)를 되살림
+{const _shoot=rtShoot;rtShoot=function(a,d){if(UT[a.type].cls==='inf'){if(!a._men)menInit(a);
+     // 표적이 보이는 병사만 쏜다. 아무도 안 보이면 한 명이 보이는 자리(분대 위치·창가)로 가고 이번에는 쏘지 않는다.
+     const see=UT[a.type].ind?null:menSees(a,d);
+     if(see&&!a._men.some(m=>menAct(m)&&see(m))){menToLos(a,d);a._sh=[];return 0;}
+     const sh=menShooters(a,VOLLEY[a.type]||1,see);for(const m of sh)m.aim=[d.x,d.z];a._sh=sh.map(m=>m.i);}
+   d._thr=[a.x,a.z,G.time||0];d._hitT=G.time||0;return _shoot(a,d);};
+ const _sb=rtShootBldg;rtShootBldg=function(a,r,c){if(UT[a.type].cls==='inf'){if(!a._men)menInit(a);const sh=menShooters(a,Math.min(3,VOLLEY[a.type]||1));for(const m of sh)m.aim=[c+.5,r+.5];a._sh=sh.map(m=>m.i);}return _sb(a,r,c);};}

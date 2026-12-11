@@ -51,10 +51,11 @@ test('포탄이 날아오는 소리에 떨어질 곳 둘레 병사가 엎드리�
   const T = loadGame(); const G = setup(T); seedRandom(T, 4);
   const u = unit(T, 0, 'rifle', 10.5, 10.5); const s0 = unit(T, 1, 'spg', 10.5, 28.5); run(T, 2, x => x === u || x === s0);
   g(T, 'shellLaunch')({ x0: 10.5, z0: 28.5, h0: 1, tx: 10.5, tz: 10.5, n: 1, src: s0.id, type: 'spg', pw: 1.3, spread: 0 });
-  const s = G.shells[0]; s.x1 = 10.6; s.z1 = 10.5;
+  const s = G.shells[0]; s.x1 = 10.6; s.z1 = 10.5; const R = T.__eval('CV.duckR');
   let before = null;
-  for (let i = 0; i < 80 && G.shells.length; i++) { T.rtTick(.1); G.units = G.units.filter(x => x === u || x === s0); const tl = s.t0 + s.T - G.time; if (tl < .3 && tl > 0 && !before) before = u._men.filter(m => m.pr > 0).length; }
-  assert.ok(before >= u._men.length - 1, `떨어지기 전에 엎드림: ${before}`);
+  for (let i = 0; i < 80 && G.shells.length; i++) { T.rtTick(.1); G.units = G.units.filter(x => x === u || x === s0); const tl = s.t0 + s.T - G.time; if (tl < .3 && tl > 0 && before == null) before = u._men.filter(m => m.pr > 0 || Math.hypot(m.x - s.x1, m.z - s.z1) > R).length; }
+  // v8: 포탄 피하기(06zz·06zz2)로 분대가 떨어질 곳을 벗어나기도 한다 → 떨어질 곳 둘레(CV.duckR) 안에 남은 병사는 모두 엎드려야 한다
+  assert.ok(before >= u._men.length - 1, `떨어지기 전에 엎드리거나 벗어남: ${before}`);
   assert.ok(G.tac.cvDuck >= 1);
 });
 
@@ -63,6 +64,7 @@ test('포격을 받은 분대는 포격 지역을 벗어나 건물로 옮긴다'
   for (let r = 9; r <= 11; r++) G.map[r][14] = { t: 'bldg', f: 2, bmax: 14, bhp: 14, owner: null, obj: null, smoke: 0, blk: 900 };
   G.navV++; T.bump();
   const u = unit(T, 0, 'rifle', 11.5, 10.5); const s0 = unit(T, 1, 'spg', 11.5, 28.5); run(T, 1, x => x === u || x === s0);
+  T.__eval('FZ.dud = { pd: 1e-9, dly: 1e-9, prx: 1e-9 }');   // 불발탄(05q2-fuze, 3~5%)이면 포격이 아니다: 시험이 가끔 깨지지 않게 불발을 끈다
   g(T, 'shellBoom')({ src: s0.id, n: 1, type: 'spg', pw: .01 }, 11.7, 10.4, 0, null, null);
   run(T, .6, x => x === u || x === s0);
   assert.ok(u.path && u.path.length, '움직인다');

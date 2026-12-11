@@ -7,7 +7,11 @@ function setup(T, t = 'road') {
   T.newGame({ slots: ['human', 'human', 'none', 'none'], size: 's', seed: 3, fog: false });
   const G = T.G; G.units = []; G.props = []; G.covers = []; G.craters = []; G.debris = []; G.radio = false;
   for (let r = 0; r < T.N; r++) for (let c = 0; c < T.N; c++) G.map[r][c] = { t, owner: null, obj: null, smoke: 0 };
-  G.elv = null; G.navV = (G.navV || 0) + 1; T.bump(); return G;
+  G.elv = null; G.navV = (G.navV || 0) + 1;
+  // 부관(AI)이 지휘점수로 부대를 사서 보내지 않게: 적 험비가 멀리서 쏘면 사격마다 제압이 쌓여(05g) 조용한 장면이 아니게 된다
+  // (두 번째 'human' 자리는 혼자 할 때 AI가 맡는다 → 사람 자리로 두고 부관도 끈다)
+  for (const n of G.order) if (G.nats[n]) { G.nats[n].ctrl = 'human'; G.nats[n].auto = false; G.nats[n].autoBuy = false; }
+  T.bump(); return G;
 }
 const g = (T, n) => T.__get(n) ?? T.__eval(n);
 const unit = (T, n, type, x, z) => { const u = T.mkUnit(n, type, Math.floor(z), Math.floor(x)); u.x = x; u.z = z; u.cd = 99; g(T, 'menInit')(u); return u; };

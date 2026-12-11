@@ -91,6 +91,8 @@ function ambTick(a,dt,t){a.load=a.load||[];const moving=a.path&&a.path.length;co
    return _k(u,by);};}
 /* ---------- 엔진에 끼우기 ---------- */
 regHook('rtTick',40,'tick:05m-med',function(dt){if(!G||!G.units||G.over)return;try{medTick(dt);}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}});
+// 사람이 직접 명령하면 구급차는 맡은 일을 내려놓는다(실은 환자는 그대로) — v5 번들에서 같이 지워졌던 것을 되살림
+{const man=f=>function(u){if(u&&u.type==='amb')u.mj=null;return f.apply(null,arguments);};orderMoveTo=man(orderMoveTo);orderStop=man(orderStop);}
 /* ---------- AI: 부상자가 쌓이면 구급차 ---------- */
 regWrap('aiThink',110,'support:05m-med',function(_ai,n){if(!G.over)try{aiMedBuy(n);}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}return _ai(n);});
 function aiMedBuy(n){const N2=G.nats[n];const mine=G.units.filter(u=>u.nat===n);const amb=mine.filter(u=>u.type==='amb').length;const hurt=mine.reduce((a,u)=>a+(u.ws?u.ws.filter(w=>w.s==='hw'&&!w.y).length:0),0)+(G.evac||[]).filter(p=>p.nat===n&&p.ph==='out').length+(G.cas||[]).filter(o=>o.nat===n).length;
