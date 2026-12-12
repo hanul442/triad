@@ -50,3 +50,31 @@ test('모두 건물 뒤에 숨으면 분대 점이 보여도 거의 맞지 않�
   const old = g(T, 'hitP')(a, d).p;
   assert.ok(old > hid * 2, `예전 방식(보이든 말든 평균) ${old.toFixed(3)}`);
 });
+
+test('2단계: 분대 점이 건물 뒤에 가려도 밖으로 드러난 병사가 보이면 분대가 보이고 쏠 수 있다', () => {
+  const { T, G, a, d } = scene();
+  // 분대 점을 건물 뒤(가려진 줄)로, 병사 둘만 트인 줄로
+  d.x = 10.5; d.z = 12.3; d.r = 12; d.c = 10;
+  d._men.forEach((m, i) => { m.x = 10 + (i % 5) * .2; m.z = i < 2 ? 10.3 : 12.3; m.sp = [m.x, m.z]; });
+  G._cvc = null; G.fog = true; T.bump();
+  const canHit = g(T, 'canHit'), seen = g(T, 'seen');
+  assert.ok(canHit(a, d), '드러난 병사를 쏠 수 있다');
+  assert.ok(seen(d, a.nat), '드러난 병사 때문에 분대가 보인다');
+  const s = g(T, 'cvSquad')(d, a);
+  assert.equal([...s.vis].sort().join(','), '0,1', '보이는 병사는 드러난 둘');
+  // 모두 숨으면 못 쏜다
+  for (const m of d._men) { m.z = 12.3; m.sp = [m.x, m.z]; }
+  d._mOutC = null; G._sc = null;
+  T.__eval('G.time+=1');
+  assert.ok(!canHit(a, d), '모두 숨으면 못 쏜다');
+});
+
+test('2단계: 멀리 떨어진 병사는 순간 이동하지 않고 달려서 분대로 돌아온다', () => {
+  const { T, G, a, d } = scene();
+  G.units = [d];
+  const m = d._men[3]; m.x = 10.5 + 3.4; m.z = 10.3; m.sp = null;
+  let px = m.x, pz = m.z, jump = 0;
+  for (let i = 0; i < 80; i++) { T.rtTick(0.1); G.units = [d]; if (Math.hypot(m.x - px, m.z - pz) > .45) jump++; px = m.x; pz = m.z; }
+  assert.equal(jump, 0, '한 틱에 크게 튄 적 없음');
+  assert.ok(Math.hypot(m.x - d.x, m.z - d.z) < 1.6, `돌아옴 ${Math.hypot(m.x - d.x, m.z - d.z).toFixed(2)}`);
+});

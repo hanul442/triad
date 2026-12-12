@@ -157,7 +157,16 @@ function seenPt(n,x,z){const s=visSet(n);const M=N*FOW_R;const i=Math.floor(x*FO
 function spots(u,e){const t=UT[e.type];if(typeof stairHid==='function'&&stairHid(e,u))return false;let v=visRange(u)+(t.cls==='veh'?1:t.fly?1:0);
   if(concealed(e))v*=SPOT_HIDE;
   if(t.hide&&inside(e)&&!firedRecently(e)&&e.shot!==G.turn)v=Math.min(v,1.5);
-  const d=udist(u,e);if(d>v)return false;return d<.9||losU(u,e);}
+  const d=udist(u,e);if(d<.9)return true;if(d<=v&&losU(u,e))return true;
+  // 개별 병사 2단계: 분대 점은 가려져도 밖으로 드러난 병사가 보이면 분대가 보인다(05f-men 병사 자리)
+  const P=menOut(e);if(!P)return false;const [ux,uz]=posOf(u),ue=eye(u);
+  for(const p of P){const q=Math.hypot(p[0]-ux,p[1]-uz);if(q<=v&&(q<.9||losPt(ux,uz,ue,p[0],p[1],p[2])))return true;}return false;}
+/* 분대 점에서 떨어져 선 병사 자리 [x,z,눈높이] 최대 4곳(가장 먼 사람부터). 0.25초마다 다시 센다 */
+const MOUT={off:0,d:.35,n:4};
+function menOut(e){if(MOUT.off||!e._men||UT[e.type].cls!=='inf'||UT[e.type].fly)return null;const tq=Math.floor((G.time||0)*4);const c=e._mOutC;if(c&&c.tq===tq&&c.x===e.x&&c.z===e.z)return c.P;
+  const L=[];for(const m of e._men){if(m.dead||m.down||m.gone||m.task)continue;const d=Math.hypot(m.x-e.x,m.z-e.z);if(d<MOUT.d)continue;const r=Math.floor(m.z),cc=Math.floor(m.x);if(!inb(r,cc))continue;L.push([m.x,m.z,r===e.r&&cc===e.c?eye(e):eyeAt(e.type,r,cc),d]);}
+  L.sort((a,b)=>b[3]-a[3]);const P=L.length?L.slice(0,MOUT.n):null;
+  Object.defineProperty(e,'_mOutC',{value:{tq,x:e.x,z:e.z,P},writable:true,configurable:true,enumerable:false});return P;}
 /* spots()가 쓰는 시야 거리의 상한: 가장 먼 병종 시야 + 고층 보너스 2 + 차량·항공 1 + 날씨 */
 function visMax(){const w=G.wx;if(G._vmx&&G._vmx.w===w)return G._vmx.v;let m=0;for(const k in UT)m=Math.max(m,UT[k].vis||0);
   const v=m+3+Math.max(0,WX[w].vis)+(G.elv?2:0);Object.defineProperty(G,'_vmx',{value:{w,v},writable:true,configurable:true,enumerable:false});return v;}
@@ -184,7 +193,10 @@ function canHit(a,d,fromR,fromC,moved){const t=UT[a.type];if(!t.rng[1])return fa
   let ax,az,ae;const [dx,dz]=posOf(d);if(fromR!=null){[ax,az]=hypoPos(a,fromR,fromC,dx,dz);ae=eyeAt(a.type,fromR,fromC);}else{[ax,az]=posOf(a);ae=eye(a);}const dd=Math.hypot(ax-dx,az-dz);
   if(dd<t.rng[0]-.4||dd>t.rng[1]+.6)return false;if(!(t.atk[UT[d.type].cls]>0))return false;if(t.ind&&moved)return false;if(t.ind&&UT[d.type].fly)return false;
   if(t.ind)return indOK(a,ax,az,ae)&&seen(d,a.nat);
-  return losPt(ax,az,ae,dx,dz,eye(d));}
+  if(losPt(ax,az,ae,dx,dz,eye(d)))return true;
+  // 개별 병사 2단계: 분대 점은 가려져도 드러난 병사가 보이고 사거리 안이면 쏠 수 있다(맞는 사람은 05zc가 보이는 병사로 고른다)
+  if(fromR!=null)return false;const P=menOut(d);if(!P)return false;
+  for(const p of P){const q=Math.hypot(p[0]-ax,p[1]-az);if(q<=t.rng[1]+.6&&q>=t.rng[0]-.4&&losPt(ax,az,ae,p[0],p[1],p[2]))return true;}return false;}
 function canHitTile(a,r2,c2,fromR,fromC,moved){const t=UT[a.type];if(!t.ex||!t.rng[1])return false;
   let ax,az,ae;if(fromR!=null){[ax,az]=hypoPos(a,fromR,fromC,c2+.5,r2+.5);ae=eyeAt(a.type,fromR,fromC);}else{[ax,az]=posOf(a);ae=eye(a);}
   const dd=Math.hypot(ax-(c2+.5),az-(r2+.5));
