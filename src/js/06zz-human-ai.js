@@ -353,7 +353,8 @@ function humReflexUnit(u,t,enemies){
   if(humCheckUrbanArmor(u,t))return;
 
   // 10) 침묵·공백 추론 (Negative Intelligence): 미정찰 시가지 교차로 진입 시 수색 경계
-  if(u.path&&u.path.length&&u.type!=='rec'&&u.type!=='drone'&&(!u._humProbeCd||u._humProbeCd<=t)){
+  // 보병만 멈춰 살핀다: 차량은 예전처럼 옆으로 비켜 갔다 돌아오며 흔들렸고, 멈추게 하면 캠페인 돌진(아른헴 다리) 같은 지시가 끊긴다
+  if(u.path&&u.path.length&&UT[u.type].cls==='inf'&&u.type!=='rec'&&u.type!=='drone'&&(!u._humProbeCd||u._humProbeCd<=t)){
     const nxt=u.path[Math.min(1,u.path.length-1)];
     const nr=Math.floor(nxt[1]),nc=Math.floor(nxt[0]);
     if(humIsSilentKillzone(u.nat,nr,nc,t)){
