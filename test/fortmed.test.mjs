@@ -67,7 +67,7 @@ test('지뢰: 적 차량이 밟으면 궤도가 끊기고, 아군 차량·보병
 test('벙커·건물 요새화: 엄폐가 오르고 요새화한 건물은 덜 부서진다', () => {
   const T = loadGame(); const G = setup(T);
   const f = { id: 902, k: 'bunker', nat: 0, x: 8.5, z: 8.5, ry: 0, hp: 160, prog: 1 }; G.forts.push(f); build(T, f);
-  const a = T.mkUnit(0, 'rifle', 8, 8); a.x = 8.5; a.z = 8.5; const e = T.mkUnit(1, 'rifle', 8, 30);   // 요새화하는 분대의 시야(14칸) 밖
+  const a = T.mkUnit(0, 'rifle', 8, 8); a.x = 8.5; a.z = 8.5; const e = T.mkUnit(1, 'rifle', 2, 34);   // 요새화하는 분대 사거리(16칸) 밖: 드러난 병사끼리도 닿지 않게 멀리
   assert.ok(T.coverOf(a, e).cov >= .6, `벙커 엄폐 ${T.coverOf(a, e).cov}`);
   bldg(G, 14, 14); bldg(G, 14, 20);
   const b = T.mkUnit(0, 'rifle', 14, 14); b.x = 14.5; b.z = 14.5; 
