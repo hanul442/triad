@@ -68,6 +68,7 @@ function siloQueueHeli(n,kind,r,c){
 function siloDoorGun(n,x,z){
   for(const e of G.units){
     if(e.nat===n||!hostile(n,e.nat)||UT[e.type].fly)continue;
+    const et=tileAt(e.x,e.z);if(et&&et.t==='bldg')continue;   // 건물 안 적은 문 사수가 못 본다(도어거너 규칙과 같게, 2026-12-12)
     const d=Math.hypot(e.x-x,e.z-z);
     if(d<=SILO.doorGunR){
       e.supp=Math.max(e.supp||0,1.8);
