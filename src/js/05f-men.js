@@ -15,7 +15,7 @@
    - 사상자: 맞을 때마다 병사 한 명씩 다친다(05g-casualty). 엄폐 밖·움직이는 병사가 먼저 맞는다.
    게임 규칙(명중률·피해)은 바뀌지 않는다. 이 파일은 분대 점을 움직이지 않는다. */
 const MEN_N={rifle:9,mg:6,at:4,sniper:2,eng:6,mortar:5};
-const MEN={gapW:.34,gapN:.16,spread:.24,bound:3.2,threatT:5,leash:2.6,settle:6,mag:{rifle:5,mg:3,at:1,sniper:4,eng:3,mortar:2},rl:{rifle:2.4,mg:4,at:3.2,sniper:2.6,eng:2.4,mortar:2.8}};
+const MEN={lostR:6,farT:20,waitK:.45,gapW:.34,gapN:.16,spread:.24,bound:3.2,threatT:5,leash:2.6,settle:6,mag:{rifle:5,mg:3,at:1,sniper:4,eng:3,mortar:2},rl:{rifle:2.4,mg:4,at:3.2,sniper:2.6,eng:2.4,mortar:2.8}};
 const menN=ty=>(typeof SQUAD==='object'&&SQUAD[ty])||MEN_N[ty]||4;
 const menWX=(u,x1,z1,x2,z2)=>typeof wallCross==='function'&&wallCross(u,x1,z1,x2,z2);
 /* 두 점 사이를 병사가 곧게 갈 수 있는가(벽·물·건물 경계) */
@@ -137,6 +137,9 @@ function menToLos(u,d){const L=(u._men||[]).filter(menAct);if(!L.length)return;c
 /* 매 틱: 병사들 */
 function menTick(u,dt){let M=u._men;if(!M)M=menInit(u);const t=G.time||0;
   // 사상자는 체력에서 거꾸로 셈하지 않고, 맞을 때마다 병사 한 명씩 정한다(05g-casualty의 hurtMen)
+  // 분대 점 자체가 한 틱에 크게 옮겨졌으면(헬기 투입·상륙·땅굴·시험에서 자리 바꾸기) 병사도 같이 옮긴다: 걸어서 따라올 일이 아니다
+  {const J=u._mJ;if(J&&Math.hypot(u.x-J[0],u.z-J[1])>1){const dx=u.x-J[0],dz=u.z-J[1];for(const m of M){if(m.dead||m.gone)continue;m.x+=dx;m.z+=dz;if(!walkable(u,m.x,m.z)){m.x=u.x;m.z=u.z;}m.sp=null;m.wp=null;m.np=null;m.cat=0;m.far=0;}u._tr=[[u.x,u.z]];}
+   Object.defineProperty(u,'_mJ',{value:[u.x,u.z],writable:true,configurable:true,enumerable:false});}
   menTrail(u);const moving=!!(u.path&&u.path.length)&&!u.climb;
   const pe=moving?u.path[u.path.length-1].join(','):'';if(moving&&u._pe!==pe&&!u._pe)menNewOrder(u,M);u._pe=pe;   // 서 있다가 출발할 때만 줄을 새로 세운다(가는 중에 목적지만 바뀌면 줄·출발 순서를 그대로: 길을 고칠 때마다 다시 늦게 출발해 뒤처지던 것)
   const thr=menThreat(u);const L=M.filter(menAct);
@@ -161,7 +164,7 @@ function menTick(u,dt){let M=u._men;if(!M)M=menInit(u);const t=G.time||0;
     if(typeof vegPush==='function'){const q=vegPush(gx,gz,m.x,m.z);if(q&&menClear(u,gx,gz,q[0],q[1])){gx=q[0];gz=q[1];}}   // 설 자리가 나무·덤불 안이면 바깥으로(05f4-veg)
     let dx=gx-m.x,dz=gz-m.z,d=Math.hypot(dx,dz);
     if(d>.006&&typeof vegSteer==='function'&&!(m.vfree>t)){const s=vegSteer(m.x,m.z,dx/d,dz/d,Math.min(d,.12));dx=s[0]*d;dz=s[1]*d;}   // 앞에 줄기가 있으면 돌아간다
-    if(d>.3)dash=Math.max(dash,1.7);else if(d>.12)dash=Math.max(dash,1.25);
+    if(d>.3)dash=Math.max(dash,1.7);else if(d>.12)dash=Math.max(dash,1.25);if(m.cat)dash=Math.max(dash,2);   // 뒤처진 병사는 달려서 따라붙는다
     const crawl=m.pr>0&&!moving;m.crawl=crawl;let sp=base*(crawl?.35:dash)*(m.rl>0&&!moving?.6:1);
     if(d>.006){const st=Math.min(d,sp*dt);let nx=m.x+dx/d*st,nz=m.z+dz/d*st;
       if(!menClear(u,m.x,m.z,nx,nz)){// 바로 앞이 막혔으면(주차 차 모서리·생울타리 끝) 옆으로 비껴 돌아간다: ±30°·±60°·±90° 중 처음 트인 쪽
@@ -169,14 +172,22 @@ function menTick(u,dt){let M=u._men;if(!M)M=menInit(u);const t=G.time||0;
         for(const k of [1,2,3])for(const sg of [sd,-sd]){if(sl)break;const a=a0+sg*k*Math.PI/6,qx=m.x+Math.cos(a)*st,qz=m.z+Math.sin(a)*st;if(menClear(u,m.x,m.z,qx,qz))sl=[qx,qz];}
         if(sl){nx=sl[0];nz=sl[1];m.stk=Math.max(0,m.stk-dt*.5);}
         else{m.stk+=dt;nx=m.x;nz=m.z;m.wp=null;// 막혔으면 서서 다음 틱에 발자국 길을 다시 찾는다(벽은 절대 통과하지 않는다)
-        if(m.stk>2.5){const P=menTrailNear(u,m);if(P){nx=P[0];nz=P[1];}m.stk=0;}}}   // 오래 끼어 있으면 가장 가까운 발자국 자리로 옮긴다
-      else m.stk=0;
+        if(m.stk>2.5){m.stk=0;m.np=null;m.npT=-99;m.stk2=(m.stk2||0)+1;   // 오래 끼어 있으면 길찾기를 새로 한다(예전엔 가장 가까운 발자국으로 순간 이동)
+          if(m.stk2>=4){const P=menTrailNear(u,m);if(P){nx=P[0];nz=P[1];menSnapN('stuck');}m.stk2=0;}}}}   // 10초 넘게 어떤 길로도 못 빠지면 마지막 수단
+      else{m.stk=0;m.stk2=0;}
       if(typeof vegStep==='function')[nx,nz]=vegStep(u,m,nx,nz);
       m.spd=Math.hypot(nx-m.x,nz-m.z)/dt;m.x=nx;m.z=nz;if(m.spd>.02)m.f=Math.atan2(dz,dx);}
     else m.spd=0;
     // 너무 멀리 떨어지면(밀려나거나 막힘) 분대장 곁으로 붙인다
-    if(Math.hypot(m.x-u.x,m.z-u.z)>far&&!(typeof menLost==='function'&&menLost(u,m,thr,moving))){const P=menTrailAt(u,.1);m.x=P.x;m.z=P.z;}   // 교전 중 이동에서 뒤처진 병사는 붙이지 않고 낙오자가 된다(09i-strag)
+    // 너무 멀어지면(밀려나거나 막힘): 예전엔 분대장 곁으로 순간 이동시켰다. 이제 뛰어서 따라붙고(m.cat),
+    // 아주 멀거나(MEN.lostR) 오래 못 따라오면(MEN.farT) 낙오자가 된다(09i-strag). 낙오가 안 되는 경우에만 마지막 수단으로 옮긴다
+    const dl=Math.hypot(m.x-u.x,m.z-u.z);
+    if(dl>far&&!(typeof menLost==='function'&&menLost(u,m,thr,moving))){m.cat=1;m.far=(m.far||0)+dt;
+      if(dl>MEN.lostR||m.far>MEN.farT){if(!(typeof menLost==='function'&&menLost(u,m,true,true))){const P=menTrailAt(u,.1);m.x=P.x;m.z=P.z;menSnapN('far');}m.far=0;m.cat=0;}}
+    else if(dl<far*.6){m.cat=0;m.far=0;}
     if(m.spd<=.02){const aim=t-m.ft<1.2&&m.aim;m.f=aim?Math.atan2(m.aim[1]-m.z,m.aim[0]-m.x):(m.sec??m.f)+Math.sin(t*.5+m.i*1.7)*.18;}});
+  // 분대장은 뒤처진 병사를 기다린다: 셋 중 하나 넘게 줄 길이보다 멀리 처지면 걸음을 늦춘다(rtMove 훅, 아래)
+  if(moving&&L.length>=3){let lag=0;for(const m of L)if(m.cat||Math.hypot(m.x-u.x,m.z-u.z)>far*.75)lag++;u._menWait=lag*3>L.length?1:0;}else u._menWait=0;
   // 서로 겹치지 않게
   for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const a=L[i],b=L[j];const dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz),R=moving?.05:.07;if(d>=R)continue;
     if(!moving&&((a.wp&&t-(a.wpT??-9)<.25)||(b.wp&&t-(b.wpT??-9)<.25)))continue;   // 방문을 지나는 중이면 서로 비켜 지나간다(밀어내기끼리 문 앞에서 맞물려 굳지 않게)
@@ -184,6 +195,8 @@ function menTick(u,dt){let M=u._men;if(!M)M=menInit(u);const t=G.time||0;
     const vok=(x,z)=>typeof vegIn!=='function'||!vegIn(x,z);   // 서로 비켜서다 나무 속으로 들어가지 않게
     if(menClear(u,a.x,a.z,a.x-nx*p,a.z-nz*p)&&vok(a.x-nx*p,a.z-nz*p)){a.x-=nx*p;a.z-=nz*p;}if(menClear(u,b.x,b.z,b.x+nx*p,b.z+nz*p)&&vok(b.x+nx*p,b.z+nz*p)){b.x+=nx*p;b.z+=nz*p;}}}
 /* 엔진에 끼우기: 틱 끝에 병사 갱신, 사격 때 실제로 쏜 병사·맞은 쪽 위협 방향 기록 */
+function menSnapN(k){const S=G._menSnap||(G._menSnap={});S[k]=(S[k]||0)+1;}
+regWrap('rtMove',14,'men-wait',function(next,u,dt){return next(u,u&&u._menWait?dt*MEN.waitK:dt);});
 regHook('rtTick',14,'tick:05f-men',function(dt){if(!G||!G.units)return;for(const u of G.units)if(UT[u.type].cls==='inf')try{menTick(u,dt);}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}});
 // v5 번들에서 틱 감싸기를 훅으로 옮길 때 같이 지워졌던 사격 감싸기(실제로 쏜 병사 기록·보이는 병사만 쏘기·맞은 쪽 위협 방향)를 되살림
 {const _shoot=rtShoot;rtShoot=function(a,d){if(UT[a.type].cls==='inf'){if(!a._men)menInit(a);
