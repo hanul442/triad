@@ -101,7 +101,8 @@ test('헬기 전진기지가 없으면 헬기를 못 부르고, 전투기는 2�
   assert.equal(T.canSupport(0, 'gunship', r, c), false);
   for (let i = 0; i < 2; i++) { G.nats[0].supT = 0; G.nats[0].cp = 99; assert.ok(T.support(0, 'air', r, c), `출격 ${i + 1}`); }
   G.nats[0].supT = 0; assert.equal(T.canSupport(0, 'air', r, c), false, '2대 다 나감');
-  for (let i = 0; i < 910; i++) T.rtTick(.1);
+  // 기다리는 동안 상대가 스스로 들이는 부대는 치운다: 운에 따라 대공 차량이 들어와 전투기를 떨어뜨리면 '돌아옴'이 실패했다
+  for (let i = 0; i < 910; i++) { T.rtTick(.1); if (i % 10 === 0) G.units = G.units.filter(u => u.nat === 0 || u === e); }
   G.nats[0].supT = 0; G.nats[0].cp = 99; eye(); assert.ok(T.canSupport(0, 'air', r, c), '돌아옴');
 });
 

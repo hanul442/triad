@@ -40,10 +40,13 @@ test('M1-4: 비전투 차량이 전방으로 가는 길은 전방 앞에서 끊�
 test('M1-4: 전방에 서 있던 구급차·지휘차는 빠져나온다, 전투 차량은 그대로', () => {
   const T = loadGame(); const G = flat(T); seedRandom(T, 2);
   const a = unit(T, 0, 'amb', 33.5, 10.5), c = unit(T, 0, 'rexton', 33.5, 12.5), k = unit(T, 0, 'tank', 33.5, 14.5);
+  // 전차 위치는 보지 않는다: AI 제병협동(보병보다 앞서지 않기)이 전차를 보병 곁으로 물리는 것은 이 규칙과 상관없다.
+  // 이 규칙(06z9 lnGuard)이 전차 길을 바꾸지 않는지만 본다.
+  const lg = g(T, 'lnGuard'); let kHit = 0; T.__set('lnGuard', function (u) { const p = u.path; const r = lg.apply(this, arguments); if (u === k && u.path !== p) kHit++; G.__lgN = (G.__lgN || 0) + 1; return r; });
   tick(T, 25);
   assert.ok(g(T, 'zoneAt')(0, a.x, a.z) !== 'front', `구급차 x=${a.x.toFixed(1)}`);
   assert.ok(g(T, 'zoneAt')(0, c.x, c.z) !== 'front', `지휘차 x=${c.x.toFixed(1)}`);
-  assert.ok(k.x > 30, '전차는 남는다');
+  assert.ok(G.__lgN > 0, '구역 규칙이 돌았다'); assert.equal(kHit, 0, '전차는 남는다(구역 규칙이 전차를 빼지 않는다)');
 });
 
 test('M1-4: 사람이 직접 몬(수동) 차량은 명령대로 전방에 들어간다', () => {

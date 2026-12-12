@@ -27,7 +27,9 @@ const HUM={
   heatDecay:60,
   feintCd:28,
   culminateHp:0.48,
-  culminateLoss:3
+  culminateLoss:3,
+  revT:6,
+  revA:2.2
 };
 
 function humStat(k){
@@ -158,11 +160,25 @@ function humFindLosBreak(u,ex,ez,maxR,t){
   return [snapped[0],snapped[1],best[2]];
 }
 
+/* 되돌리기 막기(2026-12-12): 이 파일의 기동은 짧게(2~4초) 잠그고 끝나면 다시 고른다. 고를 때마다 엄폐 자리 점수가 조금씩 달라
+   방금 간 쪽의 반대로 돌아가는 일이 잦았다(AI끼리 8판 평균 목적지 뒤집힘 281번 중 157번이 이 파일). 방금(HUM.revT초) 이 파일이 보낸
+   방향과 거의 반대(HUM.revA 라디안 넘게)인 1칸 넘는 기동은 하지 않는다. 사람 눈에 '갔다가 바로 돌아오는' 모습이 사라진다. */
+function humReverses(u,tx,tz,t){
+  const L=u._humLast;if(!L||t-L.t>HUM.revT)return false;
+  if(Math.hypot(tx-u.x,tz-u.z)<=1)return false;
+  const a1=Math.atan2(L.z-u.z,L.x-u.x),a2=Math.atan2(tz-u.z,tx-u.x);
+  if(Math.hypot(L.x-u.x,L.z-u.z)<.3){const b=Math.atan2(u.z-L.z0,u.x-L.x0);return Math.abs(Math.atan2(Math.sin(a2-b),Math.cos(a2-b)))>HUM.revA;}   // 도착했으면 온 방향의 반대로 되돌아가는지
+  return Math.abs(Math.atan2(Math.sin(a1-a2),Math.cos(a1-a2)))>HUM.revA;}
 function humLockMove(u,tx,tz,state,dur){
   const t=G.time||0;
+  // 다른 두뇌가 이미 맡은 부대는 포탄 피하기만 한다(2026-12-12). 소대 전술(06c: u.pl·u.tk)·호위(06g2: u.esc)·낙오 합류(09i: u.jn)가
+  // 같은 부대를 맡으면 이 파일의 엄폐·측면·전진 기동과 번갈아 길을 덮어써 앞뒤로 흔들렸다(뒤집힘 추적: tacGo·strGo·escFollow).
+  if(state!=='dodge'&&(u.esc||u.jn!=null||(u.pl!=null&&u.tk))){humStat('defer');return false;}
+  if(humReverses(u,tx,tz,t)){humStat('no-reverse');return false;}
   const p=pathPts(u,tx,tz);
   if(!p||!p.length)return false;
   u.path=p;
+  u._humLast={x:tx,z:tz,x0:u.x,z0:u.z,t};
   u._humState=state;
   u._humLock=t+dur;
   humStat(state);
@@ -305,10 +321,18 @@ function humReflexUnit(u,t,enemies){
       if(s.t0>t+0.5)continue;
       const dx=u.x-s.x1,dz=u.z-s.z1,d=Math.hypot(dx,dz);
       if(d<HUM.shellR){
+        // 탄착점에서 바깥쪽(정반대·좌우 직각) 가운데, 가던 쪽에 가까운 방향으로 피한다: 피한 뒤 원래 길로 돌아오며 뒤로 돌지 않게
         const ang=d>0.05?Math.atan2(dz,dx):Math.random()*6.283;
-        const ex=Math.min(N-0.4,Math.max(0.4,u.x+Math.cos(ang)*2.4));
-        const ez=Math.min(N-0.4,Math.max(0.4,u.z+Math.sin(ang)*2.4));
-        if(walkable(u,ex,ez)&&humLockMove(u,ex,ez,'dodge',2.2))return;
+        const pe=u.path&&u.path.length?u.path[u.path.length-1]:null,hd=pe?Math.atan2(pe[1]-u.z,pe[0]-u.x):null;
+        const cand=[ang,ang+Math.PI/2,ang-Math.PI/2].map(a=>[a,hd==null?(a===ang?1:0):Math.cos(a-hd)]).sort((x,y)=>y[1]-x[1]);
+        let ok=false;
+        for(const [a] of cand){
+          const ex=Math.min(N-0.4,Math.max(0.4,u.x+Math.cos(a)*2.4));
+          const ez=Math.min(N-0.4,Math.max(0.4,u.z+Math.sin(a)*2.4));
+          if(Math.hypot(ex-s.x1,ez-s.z1)<HUM.shellR)continue;
+          if(walkable(u,ex,ez)&&humLockMove(u,ex,ez,'dodge',2.2)){ok=true;break;}
+        }
+        if(ok)return;
       }
     }
   }
@@ -329,13 +353,14 @@ function humReflexUnit(u,t,enemies){
   if(humCheckUrbanArmor(u,t))return;
 
   // 10) 침묵·공백 추론 (Negative Intelligence): 미정찰 시가지 교차로 진입 시 수색 경계
-  if(u.path&&u.path.length&&u.type!=='rec'&&u.type!=='drone'&&(!u._humProbeCd||u._humProbeCd<=t)){
+  // 보병만 멈춰 살핀다: 차량은 예전처럼 옆으로 비켜 갔다 돌아오며 흔들렸고, 멈추게 하면 캠페인 돌진(아른헴 다리) 같은 지시가 끊긴다
+  if(u.path&&u.path.length&&UT[u.type].cls==='inf'&&u.type!=='rec'&&u.type!=='drone'&&(!u._humProbeCd||u._humProbeCd<=t)){
     const nxt=u.path[Math.min(1,u.path.length-1)];
     const nr=Math.floor(nxt[1]),nc=Math.floor(nxt[0]);
     if(humIsSilentKillzone(u.nat,nr,nc,t)){
       u._humProbeCd=t+14;
-      const cov=humFindLosBreak(u,nc+0.5,nr+0.5,2.2,t);
-      if(cov&&humLockMove(u,cov[0],cov[1],'recon-probe',2.5))return;
+      // 교차로 앞에서 잠깐 멈춰 살핀다(예전엔 옆 엄폐로 비켜 갔다가 2.5초 뒤 원래 길로 돌아와 앞뒤로 흔들렸다).
+      if(Math.hypot(nxt[0]-u.x,nxt[1]-u.z)>.6){u.path=[];u._humState='recon-probe';u._humLock=t+2.5;humStat('recon-probe');return;}
     }
   }
 
@@ -524,11 +549,15 @@ regWrap('aiThink',9500,'micro:06zz-human-ai',function(_ai,n){
     }
   }
   const r=_ai(n);
+  for(const u of G.units)if(u.nat===n&&u._humState==='recon-probe'&&(u._humLock||0)>t&&u.path&&u.path.length&&!(u.pl!=null&&u.tk))u.path=[];   // 교차로 앞 멈춤 유지
   for(const [u,p,tgt] of saved){
     if(G.units.includes(u)){u.path=p;if(tgt!=null)u.tgt=tgt;}
   }
   return r;
 });
+
+// 포탄 피하기 2.2초 동안은 소대 전술(06c tacGo)이 길을 다시 덮지 않는다
+{const _go=tacGo;tacGo=function(u,x,z,role){if(u&&u._humState==='dodge'&&(u._humLock||0)>(G.time||0)&&u.path&&u.path.length)return false;return _go.apply(this,arguments);};}
 
 regHook('rtTick',115,'tick:06zz-human-ai',function(dt){
   try{humTick();}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}
