@@ -78,3 +78,37 @@ test('2단계: 멀리 떨어진 병사는 순간 이동하지 않고 달려서 �
   assert.equal(jump, 0, '한 틱에 크게 튄 적 없음');
   assert.ok(Math.hypot(m.x - d.x, m.z - d.z) < 1.6, `돌아옴 ${Math.hypot(m.x - d.x, m.z - d.z).toFixed(2)}`);
 });
+
+function scene3() {
+  const { T, G, a, d } = scene();
+  const e = unit(T, 0, 'rifle', 10.5, 13.5); for (let i = 0; i < 3; i++) T.rtTick(0.1);
+  G.units = [a, d, e];
+  e._men.forEach(m => { m.x = 10.3 + (m.i % 3) * .2; m.z = 13.5; m.sp = [m.x, m.z]; });
+  d._men.forEach(m => { m.z = 10.3; m.sp = [m.x, m.z]; });
+  // 사수 분대: 넷은 분대 점 곁(건물 위쪽 줄), 한 명만 건물 아래 줄로 내려가 e가 보이는 자리
+  a._men.forEach((m, i) => { m.x = 16.3 + (i % 3) * .1; m.z = 10.4; m.rl = 0; m.lag = 0; m.mag = 9; m.pr = 0; m.crawl = 0; m.sp = [m.x, m.z]; });
+  a._men[4].x = 14.5; a._men[4].z = 13.6; a._men[4].sp = [14.5, 13.6];
+  G._cvc = null; a._mOutC = null; d._mOutC = null; e._mOutC = null;
+  return { T, G, a, d, e };
+}
+
+test('3단계: 분대 표적이 안 보이는 병사는 자기가 보는 다른 적을 쏜다', () => {
+  const { T, a, d, e } = scene3();
+  const see = g(T, 'menSees');
+  assert.ok(!see(a, d)(a._men[4]) && see(a, e)(a._men[4]), '4번은 d는 못 보고 e는 본다');
+  assert.ok(!see(a, e)(a._men[0]), '0번은 e를 못 본다');
+  d._thr = null; e._thr = null;
+  T.rtShoot(a, d);
+  assert.ok(d._thr, 'd에게 쐈다'); assert.ok(e._thr, 'e에게도 쐈다(4번)');
+  T.__eval('MEN3.off=1'); e._thr = null; T.rtShoot(a, d);
+  assert.ok(!e._thr, '끄면 분대 표적만');
+});
+
+test('3단계: 분대 점에서는 아무 적도 안 보여도 병사가 보면 그 적을 겨눈다', () => {
+  const { T, G, a, d, e } = scene3();
+  G.units = [a, e];
+  const pick = g(T, 'rtPick');
+  assert.equal(pick(a)?.id, e.id, '4번이 보는 e');
+  a._men[4].x = 16.4; a._men[4].z = 10.4; a._m3T = 0; a._mOutC = null;
+  assert.equal(pick(a), null, '아무도 못 보면 없음');
+});
