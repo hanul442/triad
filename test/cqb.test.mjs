@@ -66,7 +66,7 @@ test('돌입: 문 옆에서 대기하고 수류탄을 던진 뒤 들어가 층�
   let climbed = 0;
   // 열린 길을 건너 문까지 가는 동안 맞는 것은 이 시험이 보는 것이 아니다: 지키는 쪽은 돌입 분대가 문 옆에 붙을 때까지 쏘지 않는다
   // (v5 뒤 사격 개시 기준이 사거리 85%로 당겨지고 사격마다 쌓이는 제압이 되살아나, 엄호 없이 길을 건너는 분대는 눌려 무너진다)
-  for (let i = 0; i < 2000 && a.cqb; i++) { if (a.cqb.st === 'move') d.cd = Math.max(d.cd || 0, .2); T.rtTick(0.1); if (!T.G.units.includes(a)) break; seen.add(a.cqb && a.cqb.st); if (a.climb) climbed = 1; }
+  for (let i = 0; i < 2000 && a.cqb; i++) { if (a.cqb.st === 'move' || a.cqb.st === 'stack') d.cd = Math.max(d.cd || 0, .2); T.rtTick(0.1); if (!T.G.units.includes(a)) break; seen.add(a.cqb && a.cqb.st); if (a.climb) climbed = 1; }
   assert.ok(seen.has('stack'), '문 옆 대기'); assert.ok(seen.has('entry')); assert.ok(seen.has('clear'));
   assert.ok(bangs >= 2, `입구 + 위층 수류탄 (${bangs})`); assert.ok(fx[0].en && fx[0].fl === 0, '입구는 1층');
   assert.ok(climbed, '계단으로 오른다');

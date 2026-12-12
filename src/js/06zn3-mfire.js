@@ -11,7 +11,9 @@ const men3Ok=a=>!MEN3.off&&a&&a._men&&UT[a.type].cls==='inf'&&!UT[a.type].ind&&!
 /* 세력 a.nat가 아는, a 사거리 언저리의 적 (가까운 순, 최대 MEN3.maxE) */
 function men3Foes(a,skip){const R=(UT[a.type].rng[1]||1)+2.2,R2=R*R,L=[];
   for(const e of G.units){if(e===skip||e.nat===a.nat||!hostile(a.nat,e.nat)||e.hp<=0||UT[e.type].fly)continue;if(!(UT[a.type].atk[UT[e.type].cls]>0))continue;
-    const dx=e.x-a.x,dz=e.z-a.z,q=dx*dx+dz*dz;if(q>R2)continue;if(G.fog&&!seen(e,a.nat))continue;L.push([q,e]);}
+    const dx=e.x-a.x,dz=e.z-a.z,q=dx*dx+dz*dz;if(q>R2)continue;if(G.fog&&!seen(e,a.nat))continue;
+    if(typeof ffLine==='function'&&ffLine(a,e))continue;   // 사선에 아군이 있으면 그 적은 쏘지 않는다(06x-ff)
+    L.push([q,e]);}
   L.sort((x,y)=>x[0]-y[0]);return L.slice(0,MEN3.maxE).map(x=>x[1]);}
 /* 병사 m이 적 e를 자기 자리에서 쏠 수 있는가(사거리·시야선) */
 function men3Can(a,m,e,see){const rg=UT[a.type].rng;const [ex,ez]=posOf(e);const q=Math.hypot(m.x-ex,m.z-ez);if(q>rg[1]+.6||q<rg[0]-.4)return false;return see(m);}
@@ -32,6 +34,7 @@ regWrap('rtShoot',7000,'men3-split',function(next,a,d){
   a.face=Math.atan2(d.z-a.z,d.x-a.x)*180/Math.PI;a.firedT=t0;return dmg;});
 /* 2) 병사만 보는 적 */
 regWrap('rtPick',6990,'men3-pick',function(next,u){const b=next(u);if(b||!men3Ok(u))return b;const t=G.time||0;
+  if(u._ffB&&u._ffB.t===t)return null;   // 방금 아군 사선 때문에 보류했다: 보류가 이어져야 옆으로 옮겨 사선을 연다(06x-ff)
   if((u._m3T||0)>t)return null;u._m3T=t+MEN3.pickIv;
   const R=u._men.filter(men2Ready);if(!R.length)return null;
   for(const e of men3Foes(u)){const see=menSees(u,e);if(R.some(m=>men3Can(u,m,e,see))){tacN('men3_pick');return e;}}
