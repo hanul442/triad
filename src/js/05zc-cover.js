@@ -12,7 +12,7 @@
    6) 은폐: 엎드리거나 엄폐 뒤에 숨은 채 쏘지 않는 보병, 숲·잔해 속에 멈춘 차량은 더 가까이 와야 보인다.
    7) 연막: 연막 구름 안의 부대는 바깥에서 보이지 않는다(바로 옆 제외). 열상 장비(전차·장갑차·대전차 미사일·드론)는
       보병 연막 수류탄(가시광만 가림) 너머를 짧게 보지만, 차량 연막탄·포병 연막(적외선도 가림)은 못 본다. */
-const CV={lay:.2,layLow:.1,seek:[.35,.7,1.05,1.4],seekCd:7,gain:.18,minCov:.25,duck:{spg:1.3,mlrs:1.3,mortar:.8},duckR:1.9,
+const CV={noVis:.85,mvisOff:0,lay:.2,layLow:.1,seek:[.35,.7,1.05,1.4],seekCd:7,gain:.18,minCov:.25,duck:{spg:1.3,mlrs:1.3,mortar:.8},duckR:1.9,
   artR:1.8,artT:8,dodge:[2.2,2.8,3.5],dodgeCd:16,hide:.6,therm:{tank:1,ifv:1,atgm:1,drone:1},thermK:.6,q:.5};
 const cvAct=m=>!m.dead&&!m.down&&!m.gone&&!m.task;
 const cvNow=()=>G.time||0;
@@ -28,8 +28,13 @@ function cvSquad(d,a){const M=d._men;if(!M)return null;const L=M.filter(cvAct);i
   const q=Math.floor(cvNow()/CV.q);let C=G._cvc;if(!C||C.q!==q){C={q,m:new Map()};Object.defineProperty(G,'_cvc',{value:C,writable:true,configurable:true,enumerable:false});}
   const k=d.id+':'+a.id+(G._cvNoLay?'n':'');if(C.m.has(k))return C.m.get(k);
   const [ax,az]=posOf(a);const low=eye(a)+elU(a)>=eye(d)+elU(d)+2;const objs=coverObjs(d);let s=0,lay=0;
-  for(const m of L){s+=cvMan(d,m,ax,az,low,objs);if(cvLay(m))lay++;}
-  const r={cov:s/L.length,lay:lay/L.length};C.m.set(k,r);return r;}
+  // 1단계 개별 병사(2026-12-12): 쏘는 쪽에서 실제로 보이는 병사만 표적이 된다. 담 뒤·모퉁이 뒤에 숨은 병사는
+  // 엄폐 평균에도, 맞을 사람 후보에도 들지 않는다. 아무도 안 보이면 거의 맞지 않는다(소리·섬광 쪽으로 쏘는 것).
+  const vis=[];const ae=eye(a),de=eye(d),own=key(d.r,d.c);
+  for(const m of L){if(!CV.mvisOff){const r=Math.floor(m.z),c=Math.floor(m.x);if(!inb(r,c))continue;
+      const h=key(r,c)===own?de:eyeAt(d.type,r,c);if(Math.hypot(m.x-ax,m.z-az)>.15&&!losPt(ax,az,ae,m.x,m.z,h))continue;}
+    vis.push(m.i);s+=cvMan(d,m,ax,az,low,objs);if(cvLay(m))lay++;}
+  const r=vis.length?{cov:s/vis.length,lay:lay/vis.length,vis,n:L.length}:{cov:CV.noVis,lay:0,vis,n:L.length};C.m.set(k,r);return r;}
 {const _co=coverOf;coverOf=function(d,a){const r=_co(d,a);try{
     if(!a||UT[d.type].cls!=='inf'||UT[d.type].fly||UT[a.type].ind||!d._men)return r;const x=cell(d.r,d.c);if(x.t==='bldg')return r;
     const s=cvSquad(d,a);if(!s)return r;let cov=s.cov;if(x.smoke>0)cov+=.15;
