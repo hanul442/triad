@@ -61,7 +61,9 @@ function woundMan(u,m,kind,cov,by){const w=u.ws[m.i];let {loc,out}=woundRoll(kin
   FXH.cas(u,m,out);return out;}
 /* 피해가 어느 병사에게 가나: 총알은 노출되고 움직이는 사람, 폭발은 터진 곳에 가까운 사람 */
 function casPick(u,kind,by,o,M){const ex=kind==='blast'||kind==='frag'||kind==='crush';
-  const L=M.filter(m=>!m.dead&&!m.gone&&(ex||!m.down));if(!L.length)return null;
+  let L=M.filter(m=>!m.dead&&!m.gone&&(ex||!m.down));if(!L.length)return null;
+  // 총알은 쏜 쪽에서 보이는 병사만 맞는다(05zc cvSquad가 고른 병사, 1단계 개별 병사). 안 보이면 예전처럼 아무나
+  if(!ex&&by&&typeof cvSquad==='function'&&!UT[by.type].ind&&!UT[by.type].fly&&u._men){const s=cvSquad(u,by);if(s&&s.vis&&s.vis.length){const V=L.filter(m=>s.vis.includes(m.i));if(V.length)L=V;}}
   let ux=1,uz=0;if(by){const d=Math.hypot(by.x-u.x,by.z-u.z)||1;ux=(by.x-u.x)/d;uz=(by.z-u.z)/d;}
   const inB=cell(u.r,u.c).t==='bldg';const objs=!ex&&!inB&&typeof coverObjs==='function'?coverObjs(u):null;
   let best=null,bs=-1e9,bc=0;
