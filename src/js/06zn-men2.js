@@ -15,9 +15,12 @@ const MEN2={off:0,minK:.4,near:.35,warnR:2.5,selfCd:1.1};
 /* 지금 쏠 수 있는 병사(쓰러짐·장전·출발 대기·기는 중 제외) */
 const men2Ready=m=>menAct(m)&&m.rl<=0&&m.lag<=0&&!(m.pr>0&&m.crawl);
 /* 이 분대가 이 표적에 낼 수 있는 화력 비율 [MEN2.minK, 1] */
-function men2Frac(a,d){const M=a._men;if(!M)return 1;const R=M.filter(men2Ready);if(R.length<2)return 1;
-  const see=menSees(a,d);let v=0;for(const m of R)if(see(m))v++;
+function men2Frac(a,d){const M=a._men;if(!M)return 1;const R=M.filter(men2Ready);
   const need=Math.min(R.length,(typeof volleyOf==='function'?volleyOf(a):VOLLEY[a.type])||1);
+  // 3단계(06zn3-mfire): 병사들이 표적을 나눠 쏘면 이 표적을 맡은 병사 몫만큼(나눠도 분대 전체 화력은 한 번 일제사격을 넘지 않는다)
+  const SP=a._mSplit;if(SP){let v=0;for(const m of R)if(SP.set.has(m.i))v++;return Math.max(.05,Math.min(1,v/Math.max(need,SP.T,1)));}
+  if(R.length<2)return 1;
+  const see=menSees(a,d);let v=0;for(const m of R)if(see(m))v++;
   return Math.max(MEN2.minK,Math.min(1,MEN2.minK+(1-MEN2.minK)*v/need));}
 regWrap('rtShoot',6999.5,'men2',function(next,a,d){if(MEN2.off||UT[a.type].cls!=='inf'||UT[a.type].ind||UT[a.type].fly||!a._men||UT[d.type].fly)return next(a,d);
   const k=men2Frac(a,d);if(k>=1)return next(a,d);

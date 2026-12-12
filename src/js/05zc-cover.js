@@ -31,8 +31,10 @@ function cvSquad(d,a){const M=d._men;if(!M)return null;const L=M.filter(cvAct);i
   // 1단계 개별 병사(2026-12-12): 쏘는 쪽에서 실제로 보이는 병사만 표적이 된다. 담 뒤·모퉁이 뒤에 숨은 병사는
   // 엄폐 평균에도, 맞을 사람 후보에도 들지 않는다. 아무도 안 보이면 거의 맞지 않는다(소리·섬광 쪽으로 쏘는 것).
   const vis=[];const ae=eye(a),de=eye(d),own=key(d.r,d.c);
+  // 3단계: 쏘는 쪽도 병사들이다. 분대 점과 밖으로 드러난 병사(menOut) 중 누구라도 보면 그 병사는 보인다
+  const O=[[ax,az,ae]];if(typeof menOut==='function'){const P=menOut(a);if(P)for(const p of P)O.push(p);}
   for(const m of L){if(!CV.mvisOff){const r=Math.floor(m.z),c=Math.floor(m.x);if(!inb(r,c))continue;
-      const h=key(r,c)===own?de:eyeAt(d.type,r,c);if(Math.hypot(m.x-ax,m.z-az)>.15&&!losPt(ax,az,ae,m.x,m.z,h))continue;}
+      const h=key(r,c)===own?de:eyeAt(d.type,r,c);if(!O.some(o=>Math.hypot(m.x-o[0],m.z-o[1])<=.15||losPt(o[0],o[1],o[2],m.x,m.z,h)))continue;}
     vis.push(m.i);s+=cvMan(d,m,ax,az,low,objs);if(cvLay(m))lay++;}
   const r=vis.length?{cov:s/vis.length,lay:lay/vis.length,vis,n:L.length}:{cov:CV.noVis,lay:0,vis,n:L.length};C.m.set(k,r);return r;}
 {const _co=coverOf;coverOf=function(d,a){const r=_co(d,a);try{

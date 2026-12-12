@@ -126,9 +126,11 @@ function menShooters(u,k,see){const M=u._men;if(!M)return [];const t=G.time||0;
   return out;}
 /* 병사 m이 표적 d를 볼 수 있는가(병사 실제 자리에서 분대 눈높이로) */
 function menSees(u,d){const he=eye(u),[dx,dz]=posOf(d),hd=eye(d);const own=key(u.r,u.c);
+  const P=typeof menOut==='function'?menOut(d):null;   // 표적 분대 점이 가려도 밖으로 드러난 그 분대 병사를 보면 본 것(04b-sight)
   return m=>{const r=Math.floor(m.z),c=Math.floor(m.x);if(!inb(r,c))return false;
     // 분대와 다른 칸에 선 병사(문간·옆 칸)는 분대 눈높이가 안 맞으니 그 칸 기준으로 본다
-    const h=key(r,c)===own?he:eyeAt(u.type,r,c);if(Math.hypot(m.x-dx,m.z-dz)<.15)return true;return losPt(m.x,m.z,h,dx,dz,hd);};}
+    const h=key(r,c)===own?he:eyeAt(u.type,r,c);if(Math.hypot(m.x-dx,m.z-dz)<.15)return true;if(losPt(m.x,m.z,h,dx,dz,hd))return true;
+    if(P)for(const p of P)if(losPt(m.x,m.z,h,p[0],p[1],p[2]))return true;return false;};}
 /* 아무도 표적을 못 보면 분대 기준점(건물 안이면 표적 쪽 창가)에 가장 가까운 병사를 그리로 보낸다 */
 function menToLos(u,d){const L=(u._men||[]).filter(menAct);if(!L.length)return;const [dx,dz]=posOf(d);let p=posOf(u);
   if(cell(u.r,u.c).t==='bldg'&&typeof winPt==='function'){const w=winPt(u.r,u.c,dx,dz);if(w)p=w;}
@@ -201,7 +203,8 @@ regHook('rtTick',14,'tick:05f-men',function(dt){if(!G||!G.units)return;for(const
 // v5 번들에서 틱 감싸기를 훅으로 옮길 때 같이 지워졌던 사격 감싸기(실제로 쏜 병사 기록·보이는 병사만 쏘기·맞은 쪽 위협 방향)를 되살림
 {const _shoot=rtShoot;rtShoot=function(a,d){if(UT[a.type].cls==='inf'){if(!a._men)menInit(a);
      // 표적이 보이는 병사만 쏜다. 아무도 안 보이면 한 명이 보이는 자리(분대 위치·창가)로 가고 이번에는 쏘지 않는다.
-     const see=UT[a.type].ind?null:menSees(a,d);
+     const see0=UT[a.type].ind?null:menSees(a,d);const SP=a._mSplit;   // 3단계(06zn3-mfire): 이 표적을 맡은 병사만
+     const see=SP?(m=>SP.set.has(m.i)&&(!see0||see0(m))):see0;
      if(see&&!a._men.some(m=>menAct(m)&&see(m))){menToLos(a,d);a._sh=[];return 0;}
      const sh=menShooters(a,VOLLEY[a.type]||1,see);for(const m of sh)m.aim=[d.x,d.z];a._sh=sh.map(m=>m.i);}
    d._thr=[a.x,a.z,G.time||0];d._hitT=G.time||0;return _shoot(a,d);};
