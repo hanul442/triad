@@ -2,10 +2,10 @@
    포탄·미사일·전차 포는 건물을 통째로 낮추지 않는다. 맞은 벽·모서리·층에 구멍(x.scar)을 낸다.
    - 구멍 크기는 폭약량의 세제곱근: 반지름 ≈ 0.7 m × kg^(1/3) (RPG 0.6 m, 전차 고폭탄 1 m, 155mm 1.3 m, Mk82 3.1 m)
    - 어디에: 직사 화기는 쏜 쪽 벽, 노린 병사의 층. 곡사(박격포·포)는 대부분 지붕·맨 위층. 가까운 바깥 폭발은 그쪽 벽 아래층.
-   - 위층 붕괴(x.lost 층): 큰 폭탄이 지붕을 뚫고 터지거나, 피해가 쌓여 내구가 30% 밑으로 떨어질 때 한 번.
-   - 통째 붕괴: 내구가 0이 될 때(피해 누적, 큰 폭탄·폭파)만.
-   - 불: 안을 태우고(x.gut) 겉을 그을린다. 구조는 크게 안 상한다(내구 40% 밑으로는 못 내린다).
-     다 타고 꺼질 때 드물게(목조 주택·창고 10%, 콘크리트 3%) 지붕·맨 위층이 내려앉는다. */
+   - 구멍은 그 층 그 벽의 기둥을 끊는다(05o4-struct). 위층 붕괴(x.lost)·통째 붕괴는 기둥이 못 버틸 때만 일어난다.
+     (예전의 '큰 폭탄 55% 확률로 위층 날림', '내구 30% 밑 맨 위층 한 번', '다 탄 뒤 주사위 지붕 꺼짐'은 없앴다)
+   - 통째 붕괴는 내구가 0이 될 때(피해 누적, 큰 폭탄·폭파)에도 그대로 일어난다.
+   - 불: 안을 태우고(x.gut) 겉을 그을린다. 내구는 40% 밑으로 못 내리지만, 타는 층 기둥은 재질 따라 약해진다(목조는 빨리). */
 const SC={max:10,R:.7/12};
 let scCtx=null;   // 지금 건물을 때리는 것: {x,z,h,top,ax,az,fl,kg,fire}
 const SC_SIDE=[[-1,0,0,-1],[0,1,1,0],[1,0,0,1],[0,-1,-1,0]];   // 0 북 1 동 2 남 3 서: [dr,dc,nx,nz]
@@ -50,20 +50,20 @@ function scLose(r,c,n){const x=G.map[r][c];if(x.t!=='bldg'||!(n>0))return;const 
   if(ctx.fire){// 불: 안을 태우고, 구조는 내구 40%까지만 상하게 한다
     x.gut=Math.min(1,Math.round(((x.gut||0)+amt/(x.bmax*.5))*100)/100);const floor=x.bmax*.4;const room=x.bhp-floor;if(room<=0)return;
     const m=amt<x.bmax?(WRK_MAT[x.ks]||(x.dist==='res'?1.2:1)):1;return _d(r,c,Math.min(amt*.4,room/m));}
-  const rf0=roofFl(x),k0=x.bhp/x.bmax;_d(r,c,amt);if(x.t!=='bldg')return;
-  const h=scHit(r,c,amt,ctx);
-  // 큰 폭탄은 지붕을 뚫고 위층 몇 개를 날린다
-  const kg=ctx.kg||0;let lose=0;
-  if(kg>=50&&rf0>=2&&(h?h.s===4||h.fl>=rf0-2:true)&&Math.random()<.55)lose=Math.max(1,Math.min(Math.ceil(rf0*.5),Math.round(Math.cbrt(kg/90)*scRand(1,2.4))));
-  // 피해가 쌓여 내구가 30% 밑이면 맨 위층(높은 건물은 두 층)이 한 번 내려앉는다
-  else if(!x.sag&&k0>=.3&&x.bhp/x.bmax<.3&&rf0>=2){x.sag=1;lose=rf0>=6?2:1;}
-  if(lose)scLose(r,c,lose);};}
-/* 다 타고 꺼진 건물은 드물게 지붕·위층이 내려앉는다 */
-{const _f=fireTick;fireTick=function(dt){const was=(G&&G.fires||[]).slice();scAs({fire:1},()=>_f(dt));
-  for(const k of was){const r=kr(k),c=kc(k);const x=G.map[r][c];if(x.t!=='bldg'||!x.burnt||x._scB)continue;x._scB=1;
-    const light=x.ks==='house'||x.ks==='ware'||x.ks==='villa'||(!x.ks&&x.dist==='res');let p=light?.1:.03;if(x.bhp/x.bmax<.5)p*=2;
-    if(Math.random()>=p)continue;if(roofFl(x)>=2)scLose(r,c,1);else scAs({kg:5},()=>damageBldg(r,c,x.bhp+x.bmax));
-    L(`${x.obj!=null?G.objs[x.obj].name+' ':''}불탄 건물 지붕이 내려앉았다`);}};}
+  _d(r,c,amt);if(x.t!=='bldg'||ctx.st)return;
+  const h=scHit(r,c,amt,ctx);const kg=ctx.kg||Math.max(.5,amt*.6);
+  // 위층이 그냥 날아가지 않는다: 구멍이 끊은 기둥만큼 약해지고, 못 버티는 층이 생기면 그 위가 내려앉거나 통째로 무너진다(05o4-struct)
+  if(h&&typeof stHit==='function'){stHit(r,c,h,kg);if(FXH.scar)FXH.scar(r,c,h,kg);stCheck(r,c);}};}
+/* 불: 타는 층의 기둥이 약해진다(05o4-struct). 다 탄 뒤 주사위로 지붕이 꺼지던 것은 없앴다 — 못 버티면 타는 동안 그 자리에서 내려앉는다 */
+{const _f=fireTick;fireTick=function(dt){scAs({fire:1},()=>_f(dt));
+  for(const k of (G&&G.fires||[]).slice()){const r=kr(k),c=kc(k);const x=G.map[r][c];if(x.t!=='bldg'||!(x.fire>0))continue;
+    // 불은 붙은 층에서 위로 빨리, 아래로 느리게 번진다(연기와 뜨거운 공기가 위로)
+    const top=Math.max(0,roofFl(x)-1);x.fireFl=Math.min(top,x.fireFl??0);x.fireLo=Math.max(0,Math.min(x.fireFl,(x.fireLo??x.fireFl)-dt*.012*x.fire));
+    if(typeof stBurn==='function'){stBurn(r,c,dt);stCheck(r,c);}}};}
+/* 불이 붙는 층: 맞은 층(직사는 노린 층, 곡사·폭탄은 맨 위층). 예전에는 늘 1층부터 탔다 */
+{const _ig=ignite;ignite=function(r,c,p){const ok=_ig(r,c,p);if(ok){const x=G.map[r][c];const ctx=scCtx||{};const top=Math.max(0,roofFl(x)-1);
+  const fl=ctx.fl!=null?ctx.fl:ctx.top?top-(Math.random()<.3?1:0):ctx.x!=null?0:Math.floor(Math.random()*Math.min(top+1,2));
+  x.fireFl=x.fireLo=Math.max(0,Math.min(top,fl));}return ok;};}
 /* 맞힌 것 알리기: 탄약·공격자 자리·층 */
 {const _s=shellBoom;shellBoom=function(s,x,z,h,r,c){return scAs({x,z,h,top:1,kg:wrkShellKg(s)},()=>_s(s,x,z,h,r,c));};}
 {const _s=rtShootBldg;rtShootBldg=function(a,r,c){const t=UT[a.type];const foe=unitsAt(r,c).find(u=>u.nat!==a.nat&&UT[u.type].cls==='inf');

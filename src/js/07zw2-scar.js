@@ -18,9 +18,14 @@ function scView(){const T=V3.T,g=V3.G.city;if(!G||!g||!T||typeof cxInst!=='funct
       // 깨져 나간 둘레(밝은 콘크리트 속살) 위에 검은 속: 덩어리 몇 개를 돌려 겹쳐 불규칙하게
       for(let i=0;i<7;i++){const a=i/7*6.283+H(seed,40+i)*.7,rr=.4+H(seed,41+i)*.12;const [qx,qz]=at(d+Math.cos(a)*w*rr,.012+i*.0004);
         HO.push({x:qx,y:y+Math.sin(a)*hh*rr,z:qz,sx:w*(.35+H(seed,42+i)*.25),sy:hh*(.25+H(seed,43+i)*.2),sz:.012,ry:f.ry,rz:H(seed,44+i)*3,col:H(seed,45+i)<.5?'#8f8a80':'#7c776e',k,cy:cy0});}
-      HO.push({x:px,y,z:pz,sx:w*.78,sy:hh*.78,sz:.02,ry:f.ry,rz:(H(seed,1)-.5)*.5,col:'#0d0c0b',k,cy:cy0});
-      for(let i=0;i<4;i++){const a=i/4*6.283+H(seed,i+20)*1.2;const [qx,qz]=at(d+Math.cos(a)*w*.2,.0205+i*.0003);HO.push({x:qx,y:y+Math.sin(a)*hh*.2,z:qz,sx:w*(.42+H(seed,i+3)*.2),sy:hh*(.38+H(seed,i+5)*.2),sz:.02,ry:f.ry,rz:H(seed,i+7)*3,col:i%2?'#121110':'#0a0908',k,cy:cy0});}
+      // 속: 새까만 판이 아니라 안쪽 방이 어둑하게 보이게(가장자리는 덜 어둡고 가운데로 갈수록 깊게)
+      HO.push({x:px,y,z:pz,sx:w*.8,sy:hh*.8,sz:.02,ry:f.ry,rz:(H(seed,1)-.5)*.5,col:'#2a2621',k,cy:cy0});
+      for(let i=0;i<4;i++){const a=i/4*6.283+H(seed,i+20)*1.2;const [qx,qz]=at(d+Math.cos(a)*w*.16,.0205+i*.0003);HO.push({x:qx,y:y+Math.sin(a)*hh*.16,z:qz,sx:w*(.4+H(seed,i+3)*.18),sy:hh*(.36+H(seed,i+5)*.18),sz:.02,ry:f.ry,rz:H(seed,i+7)*3,col:i%2?'#1a1714':'#141110',k,cy:cy0});}
+      // 들쭉날쭉한 가장자리: 떨어져 나간 콘크리트 쪼가리
+      for(let i=0;i<9;i++){const a=H(seed,300+i)*6.283,rr=.36+H(seed,301+i)*.1;const [qx,qz]=at(d+Math.cos(a)*w*rr,.0212);HO.push({x:qx,y:y+Math.sin(a)*hh*rr,z:qz,sx:w*(.06+H(seed,302+i)*.1),sy:hh*(.06+H(seed,303+i)*.1),sz:.02,ry:f.ry,rz:H(seed,304+i)*3,col:'#211e1a',k,cy:cy0});}
       if(!full)return;
+      // 폭발 그을음: 구멍 위로 번진 검은 자국
+      {const [sx,sz]=at(d,.004);SO.push({x:sx,y:y+hh*.35,z:sz,sx:w*1.35,sy:hh*1.5,sz:1,ry:f.ry,col:'#ffffff',k,cy:y-hh/2+.02});}
       const [sx,sz]=at(d,.003);SG.push({x:sx,y:y+hh*.5,z:sz,sx:w*1.7,sy:hh*2,sz:1,ry:f.ry,col:'#ffffff',k,cy:y-hh/2+.02});
       const n=6+((H(seed,9)*4)|0);for(let i=0;i<n;i++){const a=i/n*6.283+H(seed,10+i)*.6;const [qx,qz]=at(d+Math.cos(a)*w*.5,.026+H(seed,30+i)*.01);const s=.007+H(seed,50+i)*.012;
         RI.push({x:qx,y:y+Math.sin(a)*hh*.5,z:qz,sx:s,sy:s*.8,sz:s,rx:H(seed,70+i)*3,ry:H(seed,90+i)*6,col:conc[(H(seed,110+i)*4)|0],k});}

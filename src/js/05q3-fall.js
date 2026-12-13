@@ -30,7 +30,8 @@ function cfWeights(r,c,x,ctx){const W=[0,0,0,0];let top=0;const rf=Math.max(1,ro
     else if(ctx.x!=null){const s=typeof scFace==='function'?scFace(r,c,ctx.x,ctx.z):-1;if(s>=0)W[s]+=w*1.4;}
     if(ctx.fire)top+=3;}
   return [W,top];}
-function cfDir(r,c,x,ctx){const [W,top]=cfWeights(r,c,x,ctx);let best=-1,bw=0,sum=top;for(let s=0;s<4;s++){if(!cfOpen(r,c,s)&&ctx&&ctx.chain!==s){W[s]=0;continue;}sum+=W[s];if(W[s]>bw){bw=W[s];best=s;}}
+function cfDir(r,c,x,ctx){if(x._stDir!=null){const d=x._stDir;x._stDir=null;if(d>=0&&cfOpen(r,c,d))return {s:d,k:.8};if(d<0)return {s:-1,k:0};}   // 05o4-struct가 꺾인 벽을 알려 줌
+  const [W,top]=cfWeights(r,c,x,ctx);let best=-1,bw=0,sum=top;for(let s=0;s<4;s++){if(!cfOpen(r,c,s)&&ctx&&ctx.chain!==s){W[s]=0;continue;}sum+=W[s];if(W[s]>bw){bw=W[s];best=s;}}
   if(best<0||!(bw>0)||bw<sum*CF.leanMin)return {s:-1,k:0};return {s:best,k:Math.min(1,(bw/sum-CF.leanMin)/(1-CF.leanMin))};}
 /* 무너질 만큼 맞을 때, 무너지기 전에 방향을 적어 둔다(화면 v3FxCollapse가 같은 틱에 읽는다) */
 regWrap('damageBldg',5173,'fall-dir',function(next,r,c,amt){const x=inb(r,c)?G.map[r][c]:null;
