@@ -87,11 +87,14 @@ regHook('occLabels',8875,'plan-and-micro',function(want){
   if(P){
     const mainT=P.main?(P.T||[]).find(x=>x.id===P.main):null;
     const supT=P.sup?(P.T||[]).find(x=>x.id===P.sup):((P.T||[]).find(x=>x.k==='atk'&&x!==mainT&&P.want&&P.want.includes(x.id))||null);
-    if(mainT){
+    // 09k-hud: 목표가 거점이면 거점 이름표 앞에 [주공]/[조공] 딱지를 붙인다(예전엔 같은 자리에 이름표가 하나 더 떠서 글자가 겹쳤다)
+    const tagObj=(T,cls,txt)=>{const o=(G.objs||[]).find(o=>Math.hypot(o.c+.5-T.x,o.r+.5-T.z)<1.6);const c=o&&G.map[o.r]&&G.map[o.r][o.c];
+      const w=c&&want.get('o'+c.obj);if(!w)return false;if(!w.html.includes('class="pt '))w.html=`<b class="pt ${cls}">${txt}</b>`+w.html;w.busy=true;return true;};
+    if(mainT&&!tagObj(mainT,'m','주공')){
       const y=(typeof v3TopAt==='function'?v3TopAt(mainT.x,mainT.z):0)+.82;
       want.set('plan_main',{html:`<span>▶ 주공: ${typeof planName==='function'?planName(mainT):'목표'}</span>`,cls:'v3c v3aw',col:'#38d9ff',p:[mainT.x,y,mainT.z]});
     }
-    if(supT){
+    if(supT&&!tagObj(supT,'s','조공')){
       const y=(typeof v3TopAt==='function'?v3TopAt(supT.x,supT.z):0)+.76;
       want.set('plan_sup',{html:`<span>▷ 조공: ${typeof planName==='function'?planName(supT):'목표'}</span>`,cls:'v3c v3aw',col:'#fbbf24',p:[supT.x,y,supT.z]});
     }
