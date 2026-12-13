@@ -124,7 +124,7 @@ if(typeof occLabels==='function'){
       if(!u||u.hp<=0)continue;
       if(G.fog&&u.nat!==G.viewer&&vs&&!vs.has(key(u.r,u.c)))continue;
       const y=(typeof v3TopAt==='function'?v3TopAt(u.x,u.z):0)+.95;
-      want.push({k:'cal_'+c.uid,x:u.x,y,z:u.z,txt:`💬 ${c.txt}`,col:'#f8fafc',bg:'rgba(15,23,42,.88)'});
+      want.set('cal_'+c.uid,{html:`<span>${c.txt}</span>`,cls:'v3c v3aw v3say',col:'#f8fafc',p:[u.x,y,u.z]});   // 예전엔 Map에 push를 불러 이름표 갱신이 통째로 멈췄다(09k-hud)
     }
     // 안개 속 적 최종 목격 고스트 마커(? + 경과초)
     if(G.fog&&typeof memOf==='function'){
@@ -138,7 +138,7 @@ if(typeof occLabels==='function'){
         if(vs&&vs.has(key(r,c)))continue;
         const sec=Math.round(t-p.t);
         const y=(typeof v3TopAt==='function'?v3TopAt(p.x,p.z):0)+.65;
-        want.push({k:'gh_'+id,x:p.x,y,z:p.z,txt:`? ${sec}s전`,col:'#fca5a5',bg:'rgba(127,29,29,.65)'});
+        want.set('gh_'+id,{html:`<span>? ${sec}초 전</span>`,cls:'v3c v3aw v3gh',col:'#fca5a5',p:[p.x,y,p.z]});
         shown++;
       }
     }

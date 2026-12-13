@@ -23,11 +23,33 @@ v3PlaceLabels=function(){const v=V3.tmpV||(V3.tmpV=new V3.T.Vector3());const w=V
   const lab=$('#v3d-lab');if(lab&&lab._far!==far){lab._far=far;lab.classList.toggle('far',far);}
   for(const o of V3.labels.values()){let p=o.p;if(o.uid!=null){const uo=V3.uo.get(o.uid);if(!uo||off){o.el.style.display='none';continue;}p=[uo.position.x,uo.position.y+(uo.userData.air?.25:.45),uo.position.z];}
     v.set(p[0],p[1]+(typeof v3TY==='function'?v3TY(p[0],p[2]):0),p[2]).project(V3.cam);if(v.z>1||v.x<-1.1||v.x>1.1||v.y<-1.1||v.y>1.1){o.el.style.display='none';continue;}o.el.style.display='';
-    o.el.style.transform=`translate(${((v.x+1)/2*w).toFixed(1)}px,${((1-v.y)/2*h).toFixed(1)}px) translate(-50%,-50%)`;}};
+    o.sx=(v.x+1)/2*w;o.sy=(1-v.y)/2*h;o.sz=v.z;o.el.style.transform=`translate(${o.sx.toFixed(1)}px,${o.sy.toFixed(1)}px) translate(-50%,-50%)`;}
+  try{lblDeclutter();}catch(e){}};
+/* 이름표 겹침 정리(09k-hud): 거점·표지 이름표(v3c)는 겹치면 덜 중요한 쪽을 숨기고, 부대 이름표(v3u)는 겹치면 병종 칩만 남긴다.
+   크기는 글이 바뀔 때만 잰다(매 장면 재면 느려진다). */
+function lblSize(o){if(o._mh!==o.html||!o._w){o._mh=o.html;const t=o._tight;if(t)o.el.classList.remove('tight');o._w=o.el.offsetWidth;o._hh=o.el.offsetHeight;if(t)o.el.classList.add('tight');}return [o._w,o._hh];}
+function lblPri(o){const c=o.el.className;if(o.ob)return /class="pt /.test(o.html||'')?0:1;if(c.includes('v3aw'))return 3;return 2;}
+/* 화면 판(위 바·작은 지도·지도 버튼·하단 패널) 자리: 이름표가 판 뒤로 비쳐 글자가 겹쳐 보이던 것을 막는다. 0.5초마다 다시 잰다 */
+const LBL_HUD='.top .tl,#hud-obj,#hud-res,#mm,#mapctl,.dock>*:not([hidden]),#coach:not([hidden])';
+function lblHud(){const t=performance.now();if(V3._hudT&&t-V3._hudT<500)return V3._hud;V3._hudT=t;const out=[];
+  for(const e of document.querySelectorAll(LBL_HUD)){const r=e.getBoundingClientRect();if(r.width>4&&r.height>4)out.push([r.left,r.top,r.right,r.bottom]);}
+  const cv=V3.cv&&V3.cv.getBoundingClientRect();if(cv)for(const r of out){r[0]-=cv.left;r[2]-=cv.left;r[1]-=cv.top;r[3]-=cv.top;}
+  return V3._hud=out;}
+function lblDeclutter(){if(typeof V3==='undefined'||!V3.labels)return;const box=lblHud().slice(),us=[],cs=[];
+  for(const o of V3.labels.values()){if(o.el.style.display==='none'||o.sx==null)continue;(o.uid!=null?us:cs).push(o);}
+  const hit=(a,b)=>a[0]<b[2]&&b[0]<a[2]&&a[1]<b[3]&&b[1]<a[3];
+  const rect=(o,pad)=>{const [w,h]=lblSize(o);return [o.sx-w/2-pad,o.sy-h/2-pad,o.sx+w/2+pad,o.sy+h/2+pad];};
+  cs.sort((a,b)=>lblPri(a)-lblPri(b)||a.sz-b.sz);
+  for(const o of cs){if(!o._w&&o.el.offsetWidth===0)continue;const r=rect(o,2);if(box.some(b=>hit(r,b))){o.el.style.display='none';continue;}box.push(r);}
+  us.sort((a,b)=>a.sz-b.sz);const ub=V3._hud.slice();
+  const hb=V3._hud;
+  for(const o of us){const r=rect(o,1);if(hb.some(b=>hit(r,b))){o.el.style.display='none';continue;}const t=ub.some(b=>hit(r,b));if(t!==!!o._tight){o.el.classList.toggle('tight',t);o._tight=t?1:0;}
+    ub.push(t?[o.sx-16,o.sy-7,o.sx+16,o.sy+7]:r);}}
 if(typeof document!=='undefined'&&!document.getElementById('read-css')){const st=document.createElement('style');st.id='read-css';
   st.textContent=`.v3u .ty{display:inline-block;font:700 9px/1 var(--font-d);letter-spacing:-.02em;color:#0b0f14;background:var(--c);padding:2px 3px 2px;border-radius:2px;box-shadow:0 0 0 1px rgba(0,0,0,.7);white-space:nowrap}
 .v3u .ty.foe{box-shadow:0 0 0 1.5px #0b0f14,0 0 0 2.5px var(--c)}
 #v3d-lab.far .v3u>:not(.ty){display:none}
+#v3d-lab .v3u.tight>:not(.ty){display:none}
 #v3d-lab.far .v3u .ty{font-size:8px;padding:1px 2px}
 #v3d-lab.spec-clean .v3u>.ty{display:inline-block}`;
   document.head.appendChild(st);}
