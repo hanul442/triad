@@ -16,12 +16,12 @@ const wBank=()=>{const f=wRiver();return f?f.w/2:0;};
 
 /* ---------- 낮출 곳: 0~1 값의 텍스처 (칸마다 8칸) ---------- */
 function wSinkTex(){const T=V3.T,K=8,S=N*K;const d=new Uint8Array(S*S*4);const M=G.map,f=wRiver();let any=false;
-  const sunk=(r,c)=>inb(r,c)&&(M[r][c].rv||M[r][c].sea||M[r][c].pier);
+  const sunk=(r,c)=>inb(r,c)&&(M[r][c].rv||M[r][c].sea||M[r][c].pier||M[r][c].cnl&&M[r][c].br);
   const hb=f?f.w/2:0;
   for(let r=0;r<N;r++)for(let c=0;c<N;c++){const x=M[r][c];
     const near=sunk(r,c)||[[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[-1,1],[1,-1],[1,1]].some(([a,b])=>sunk(r+a,c+b));if(!near)continue;
     for(let i=0;i<K;i++)for(let j=0;j<K;j++){const px=c+(j+.5)/K,pz=r+(i+.5)/K;let v=0;
-      if(x.sea||x.pier)v=1;
+      if(x.sea||x.pier||x.cnl&&x.br)v=1;   // 운하 다리 칸도 파서 상판 아래로 물이 흐르게
       else if(f){// 강: 꺾은선에서 둑까지 매끈하게, 강 칸 밖으로는 .25칸까지만 번진다
         let mf=1;if(!x.rv){let dm=9;for(const [a,b] of [[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[-1,1],[1,-1],[1,1]]){if(!(sunk(r+a,c+b)&&M[r+a][c+b].rv))continue;
             const x0=c+b,z0=r+a;const dx=Math.max(x0-px,0,px-(x0+1)),dz=Math.max(z0-pz,0,pz-(z0+1));dm=Math.min(dm,Math.hypot(dx,dz));}mf=Math.max(0,1-dm/.25);}
@@ -61,7 +61,7 @@ function wGroundTex(g,P){const M=G.map,f=wRiver(),R=mulberry(((G.seed|0)^0x3a7e)
     g.restore();}
   // 바다·잔교 칸: 뭍과 맞닿은 쪽 .3칸은 콘크리트 안벽 면
   for(let r=0;r<N;r++)for(let c=0;c<N;c++){const x=M[r][c];if(!(x.sea||x.pier))continue;const X=c*P,Y=r*P,b=Math.round(P*.3);
-    for(const [a,q] of [[-1,0],[1,0],[0,-1],[0,1]]){const y=at(r+a,c+q);if(!y||y.sea||y.pier||y.t==='water')continue;
+    for(const [a,q] of [[-1,0],[1,0],[0,-1],[0,1]]){const y=at(r+a,c+q);if(!y||y.sea||y.pier||y.t==='water'||y.cnl&&y.br)continue;
       g.fillStyle='#5f5c56';if(a)g.fillRect(X,a<0?Y:Y+P-b,P,b);else g.fillRect(q<0?X:X+P-b,Y,b,P);
       g.fillStyle='rgba(20,30,30,.5)';if(a)g.fillRect(X,a<0?Y+b-3:Y+P-b,P,3);else g.fillRect(q<0?X+b-3:X+P-b,Y,3,P);}}   // 물때
   // 분수 자리: 둘레 광장과 같은 포석
@@ -123,13 +123,13 @@ function wBuildRiver(g){const f=wRiver();if(!f||!WS.on)return;const T=V3.T,M=wMa
     for(const s of [-1,1]){if(lat(s))continue;walk.push(H2?{x:cx,y:.078,z:cz+s*.39,sx:1,sy:.02,sz:.16}:{x:cx+s*.39,y:.078,z:cz,sx:.16,sy:.02,sz:1});}   // 보도
     if(!lat(-1)&&!lat(1))for(const o of [-.25,.25])line.push(H2?{x:cx+o,y:.072,z:cz,sx:.2,sy:.004,sz:.02,col:'#e8e4d8'}:{x:cx,y:.072,z:cz+o,sx:.02,sy:.004,sz:.2,col:'#e8e4d8'});   // 가운데 점선
     else if(lat(1)&&!lat(-1))for(const d of [-.012,.012])line.push(H2?{x:cx,y:.072,z:cz+.5+d,sx:1,sy:.004,sz:.012,col:'#d9b23a'}:{x:cx+.5+d,y:.072,z:cz,sx:.012,sy:.004,sz:1,col:'#d9b23a'});   // 중앙선(두 칸 다리)
-    if((H2?c:r)%2===0)for(const s of [-1,1])foot.push(H2?{x:cx,y:WS.lv-.02,z:cz+s*.36,sx:.2,sy:.06,sz:.2}:{x:cx+s*.36,y:WS.lv-.02,z:cz,sx:.2,sy:.06,sz:.2});}
+    }   // 교각 기초는 07zx-bridge가 교각과 같은 자리에
   v3Inst(g,new T.BoxGeometry(1,1,1),M.conc,beam);v3Inst(g,new T.BoxGeometry(1,1,1),M.stone,walk);v3Inst(g,new T.BoxGeometry(1,1,1),M.paint,line,{noShadow:1});v3Inst(g,new T.BoxGeometry(1,1,1),M.conc,foot,{noShadow:1});}
 
 /* 항구: 안벽 방충재, 잔교 말뚝 / 분수 / 시골 광장 기념비 / 지도 가장자리 단면 */
 function wBuildPort(g){if(!WS.on)return;const T=V3.T,M=wMats(),at=(r,c)=>inb(r,c)?G.map[r][c]:null;const fend=[],pile=[],cap=[];
   for(let r=0;r<N;r++)for(let c=0;c<N;c++){const x=G.map[r][c];const [cx,cz]=v3x(r,c);
-    if(x.sea)for(const [a,b] of [[-1,0],[1,0],[0,-1],[0,1]]){const y=at(r+a,c+b);if(!y||y.sea||y.pier||y.t==='water')continue;
+    if(x.sea)for(const [a,b] of [[-1,0],[1,0],[0,-1],[0,1]]){const y=at(r+a,c+b);if(!y||y.sea||y.pier||y.t==='water'||y.cnl&&y.br)continue;
       for(const o of [-.25,.25])fend.push({x:cx+b*.47+(a?o:0),y:-.07,z:cz+a*.47+(b?o:0),sx:a?.09:.035,sy:.12,sz:b?.09:.035});}
     if(x.pier){for(const [a,b] of [[-1,-1],[-1,1],[1,-1],[1,1],[0,-1],[0,1],[-1,0],[1,0]])pile.push({x:cx+b*.4,y:(WS.lv-.08)/2,z:cz+a*.4,sx:1,sy:-(WS.lv-.08)/.3,sz:1});
       cap.push({x:cx,y:-.01,z:cz,sx:.98,sy:.05,sz:.98});}}

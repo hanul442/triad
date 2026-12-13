@@ -112,8 +112,9 @@ function bmBuildWorld(g){const T=V3.T,pm=v3PropMats(),M3=bmMats(),G3=bmGeos(),cl
         if(v3Hash(k,830+i)<(cl==='autumn'?.35:.15))leafs.push({x:px,y:0,z:pz,s:s*.9,ry:v3Hash(k,840+i)*6.28,col:pal(LF||['#6e6a4c','#7a7353','#5f5d43'],k,850+i),k});
         else pines.push({x:px,y:0,z:pz,s,ry:v3Hash(k,860+i)*6.28,col:pal(BM_PINE[cl]||BM_PINE.temp,k,870+i),k});}}
     if(x.orch)for(const [a,b] of [[-.25,-.25],[-.25,.25],[.25,-.25],[.25,.25]])leafs.push({x:cx+a,y:0,z:cz+b,s:.45+v3Hash(k,880+a*4+b*8+9)*.15,ry:v3Hash(k,890)*6.28,col:pal(LF||['#5f6b3c','#6e7a44','#56603a'],k,895+a*4+b*8+9),k});
+    if(x.cnl&&x.br&&x.t!=='water')sea.push({x:cx,y:wLv()+.005,z:cz});   // 운하 다리 밑 물
     if(x.sea){sea.push({x:cx,y:wLv()+.005,z:cz});
-      for(const [a,b] of BM_NB){const y=inb(r+a,c+b)?M[r+a][c+b]:null;if(!y||y.sea||y.t==='water')continue;edge.push({x:cx+b*.5,y:.03,z:cz+a*.5,sx:b?.08:1.04,sy:.06,sz:a?.08:1.04});}}
+      for(const [a,b] of BM_NB){const y=inb(r+a,c+b)?M[r+a][c+b]:null;if(!y||y.sea||y.t==='water'||y.cnl&&y.br)continue;edge.push({x:cx+b*.5,y:.03,z:cz+a*.5,sx:b?.08:1.04,sy:.06,sz:a?.08:1.04});}}
     if(x.pier){deck.push({x:cx,y:.035,z:cz,sx:.98,sy:.05,sz:.98});}}
   v3Inst(g,G3.pine,M3.pine,pines,{keys:1});v3Inst(g,v3LeafTreeG(),pm.leaf,leafs,{keys:1});
   v3Inst(g,G3.tile,M3.sea,sea,{noShadow:1});v3Inst(g,G3.box,M3.conc,edge);v3Inst(g,G3.box,M3.deck,deck);

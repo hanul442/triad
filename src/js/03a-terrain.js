@@ -113,6 +113,14 @@ function genMapRiver(seed,objPer,opt){const rnd=mulberry((seed^0x5eed1)>>>0);con
   const pick=new Set();const lines=new Map();for(const b of runs){const k=b.ax+b.line;if(!lines.has(k))lines.set(k,{av:b.av,d:b.d,runs:[]});lines.get(k).runs.push(b);}
   for(const [k,L] of lines)if(L.av||rnd()<.45)pick.add(k);
   if(pick.size<3)[...lines.entries()].filter(([k])=>!pick.has(k)).sort((a,b)=>a[1].d-b[1].d).slice(0,3-pick.size).forEach(([k])=>pick.add(k));
+  // 두 줄 대로의 다리: 강이 비스듬히 지나가면 두 줄의 물 구간 길이가 달라 상판이 한 칸 어긋난다. 나란한 두 줄을 같은 길이로 맞춘다(짧은 쪽 끝 뭍 칸도 다리 상판)
+  for(const [k,L] of lines){if(!pick.has(k)||L.runs.length<2)continue;
+    for(const b of L.runs){const lat=b.ax==='h'?b.cells[0][0]:b.cells[0][1];const ax=p=>b.ax==='h'?p[1]:p[0];let lo=ax(b.cells[0]),hi=ax(b.cells[b.cells.length-1]);
+      for(const o of L.runs){if(o===b||o.ax!==b.ax)continue;const ol=o.ax==='h'?o.cells[0][0]:o.cells[0][1];if(Math.abs(ol-lat)!==1)continue;
+        const a2=ax(o.cells[0]),b2=ax(o.cells[o.cells.length-1]);if(a2>hi+1||b2<lo-1)continue;lo=Math.min(lo,a2);hi=Math.max(hi,b2);}
+      const add=[];let ok=true;for(let i=lo;i<=hi;i++){const [r,c]=b.ax==='h'?[lat,i]:[i,lat];if(b.cells.some(([p,q])=>p===r&&q===c))continue;const x=can[r][c];
+        if(!x||x.t!=='road'||x.rv||!was[r][c]||was[r][c].t!=='road'){ok=false;break;}add.push([r,c]);}
+      if(ok&&add.length)b.cells=b.cells.concat(add).sort((p,q)=>ax(p)-ax(q));}}
   let nb=0;for(const [k,L] of lines){if(!pick.has(k))continue;nb++;for(const b of L.runs)for(const [r,c] of b.cells)can[r][c]={t:'road',ro:b.ax,rw:was[r][c].rw||1,br:2,rv:1,dist:'mid'};}
   // 강변 둔치: 물가 한 줄은 공원·산책로
   for(let r=2;r<N-2;r++)for(let c=2;c<N-2;c++){if(can[r][c])continue;if(rd[r][c]<rw/2+1.05)can[r][c]=rnd()<.82?{t:'park',bank:1}:{t:'plaza',bank:1};}

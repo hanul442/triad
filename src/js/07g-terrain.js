@@ -100,16 +100,22 @@ function v3BuildTerrain(g){const f=G.feat;if(!f||campPlain())return;const T=V3.T
     if(!x.br)continue;
     if(x.br===3)continue;   // 철교는 아래에서 철길 꺾은선을 따라 잇는다
     const H2=x.ro!=='v';deck.push({x:cx,y:.045,z:cz,sx:1,sy:.05,sz:1,col:'#4a4a47'});
-    for(const s of [-1,1]){const y=H2?at(r+s,c):at(r,c+s);if(y&&y.br)continue;   // 다리 바깥 가장자리에만 난간
-      rails.push(H2?{x:cx,y:.1,z:cz+s*.47,sx:1,sy:.06,sz:.03}:{x:cx+s*.47,y:.1,z:cz,sx:.03,sy:.06,sz:1});
-      if((H2?c:r)%2===0)piers.push(H2?{x:cx,y:-.1,z:cz+s*.36,sx:.12,sy:.3,sz:.12}:{x:cx+s*.36,y:-.1,z:cz,sx:.12,sy:.3,sz:.12});}}
+    }   // 난간·교각·교대는 07zx-bridge가 그린다(여기서도 그리면 두 겹으로 겹쳤다)
+
   if(f.rail){const pts=f.rail.pts;
     // 철교: 물 위 구간마다 상판과 양옆 강철 거더를 꺾은선 방향으로
-    for(let i=0;i+1<pts.length;i++){const [ax,az]=pts[i],[bx,bz]=pts[i+1];const mx=(ax+bx)/2,mz=(az+bz)/2;const t=at(Math.floor(mz),Math.floor(mx));if(!t||t.br!==3)continue;
+    // 강이 비스듬히 지나가 둑이 뭍 칸 안쪽까지 파인 곳도 상판을 잇는다(상판이 둑에 닿기 전에 끊겨 떠 보였다). 온전한 철교 칸 곁만
+    const rv=f.river&&f.river.pts,hb=f.river?f.river.w/2:0;const brNear=(x,z)=>{for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const t=at(Math.floor(z)+a,Math.floor(x)+b);if(t&&t.br===3&&t.t!=='water')return true;}return false;};
+    const sl=[],trk=[];let k=0;
+    for(let i=0;i+1<pts.length;i++){const [ax,az]=pts[i],[bx,bz]=pts[i+1];const mx=(ax+bx)/2,mz=(az+bz)/2;const t=at(Math.floor(mz),Math.floor(mx));if(!t)continue;
+      const on=t.br===3&&t.t!=='water'||!t.rv&&t.t!=='water'&&rv&&plDist(rv,mx,mz)<hb+.32&&brNear(mx,mz);if(!on)continue;
       const L=Math.hypot(bx-ax,bz-az)||1,ux=(bx-ax)/L,uz=(bz-az)/L,ry=-Math.atan2(uz,ux);
       deck.push({x:mx,y:.05,z:mz,ry,sx:L+.03,sy:.05,sz:.56,col:'#6f6c66'});
-      for(const s2 of [-1,1])gird.push({x:mx-uz*s2*.27,y:.12,z:mz+ux*s2*.27,ry,sx:L+.03,sy:.11,sz:.035});
-      if(i%3===0)piers.push({x:mx,y:-.1,z:mz,ry,sx:.14,sy:.3,sz:.5});}
+      for(const s2 of [-1,1]){gird.push({x:mx-uz*s2*.27,y:.12,z:mz+ux*s2*.27,ry,sx:L+.03,sy:.11,sz:.035});   // 판형 거더(옆벽)
+        trk.push({x:mx-uz*s2*.06,y:.09,z:mz+ux*s2*.06,ry,sx:L+.02,sy:.012,sz:.012});}                       // 레일 두 줄(표준궤 1.435m)
+      for(let q=-.5;q<.5;q+=.25)sl.push({x:mx+ux*q*L,y:.08,z:mz+uz*q*L,ry,sx:.03,sy:.01,sz:.22});             // 침목
+      const wet=!t.rv?false:t.br===3;if(wet&&(k++)%3===0){piers.push({x:mx,y:-.13,z:mz,ry,sx:.14,sy:.34,sz:.46});piers.push({x:mx,y:(typeof WS!=='undefined'?WS.lv:-.19)-.02,z:mz,ry,sx:.24,sy:.07,sz:.6});}}
+    v3Inst(g,new T.BoxGeometry(1,1,1),M.dark,sl,{noShadow:1});v3Inst(g,new T.BoxGeometry(1,1,1),M.rail,trk,{noShadow:1});
     // 전차선 기둥: 1.6칸마다 철길 한쪽에
     let acc=0;for(let i=0;i+1<pts.length;i++){const [ax,az]=pts[i],[bx,bz]=pts[i+1];const L=Math.hypot(bx-ax,bz-az)||1,ux=(bx-ax)/L,uz=(bz-az)/L;acc+=L;if(acc<1.6)continue;acc=0;
       const x=ax-uz*.3,z=az+ux*.3;const r=Math.floor(z),c=Math.floor(x);const t=at(r,c);if(!t||t.t==='bldg'||t.t==='road'&&!t.rail||t.rv&&!t.br)continue;

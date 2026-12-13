@@ -78,6 +78,8 @@ function m2BuildWorld(g){const T=V3.T,M3=m2Mats(),G3=m2Geos(),pm=v3PropMats(),cl
       if(big)for(const s of [-.4,-.7,.4,.7])A(.12,.15,s,.22,.08,.08,'#3a3e42');                                                      // 엔진 넷
       if(!p.burnt)A(L*.3,big?.27:.17,0,L*.16,.04,big?.12:.08,'#20282d');}                                                         // 조종석 창
     else if(p.k==='ctree'){trees.push({x:p.x,y:0,z:p.z,s:p.s,ry:p.ry,col:(BM_LEAF[cl]||['#5f6b3c','#4f5a34','#66703f'])[Math.floor((p.x*7+p.z*13)%3)]});}
-    else if(p.k==='rail2'){stone.push({x:p.x,y:.05,z:p.z,ry:p.ry,sx:1,sy:.1,sz:.05,col:snow?'#d8dcdf':'#8a8276'});}}
+    else if(p.k==='rail2'){// 운하 다리 돌 난간: 상판 위에, 두 줄 다리의 가운데(옆 칸도 다리)엔 세우지 않는다
+      const r=Math.floor(p.z),c=Math.floor(p.x),h=Math.abs(p.ry)<.1,s=h?Math.sign(p.z-r-.5):Math.sign(p.x-c-.5);const y=h?(inb(r+s,c)?G.map[r+s][c]:null):(inb(r,c+s)?G.map[r][c+s]:null);
+      if(y&&y.br&&y.br!==3&&y.t!=='water')continue;stone.push({x:p.x,y:.05+(typeof GDK!=='undefined'?GDK.br:.07),z:p.z,ry:p.ry,sx:1,sy:.1,sz:.05,col:snow?'#d8dcdf':'#8a8276'});}}
   v3Inst(g,G3.box,M3.stone,stone);v3Inst(g,G3.box,M3.steel,steel);v3Inst(g,G3.cyl,M3.steel,tankC);v3Inst(g,G3.cyl,M3.steel,tankTop);
   v3Inst(g,G3.ctw,M3.conc,ctw);v3Inst(g,G3.stack,M3.conc,stk);v3Inst(g,G3.box,M3.plane,plane);v3Inst(g,v3LeafTreeG(),pm.leaf,trees);}
