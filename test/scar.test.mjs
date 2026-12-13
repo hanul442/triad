@@ -51,15 +51,48 @@ test('곡사 포탄은 지붕이나 맨 위층을 뚫는다, 이웃 건물과 �
   for (const s of x.scar) { assert.ok(s.s === 4 || s.fl >= 3, `지붕·위층 (${JSON.stringify(s)})`); assert.notEqual(s.s, 1, '동쪽은 옆 건물과 맞댄 벽'); }
 });
 
-test('큰 폭탄은 위층 몇 개를 날리고, 피해가 쌓여 30% 밑이면 맨 위층이 한 번 내려앉는다', () => {
+test('위층은 그냥 날아가지 않는다: 지붕을 뚫은 폭탄은 기둥이 못 버틸 때만 그 층부터 내려앉고, 피해만 쌓여서는 안 낮아진다 (05o4-struct)', () => {
   const T = loadGame(); seedRandom(T, 4); const G = setup(T); const rf = g(T, 'roofFl');
+  // 튼튼한 철골 사무실: 폭탄 한 발은 구멍만, 위층은 그대로
   let lost = 0; for (let i = 0; i < 10; i++) { bldg(G, 3, 3 + i, 8, 'office'); hit(T, 3, 3 + i, 6, { x: 3.5 + i, z: 3.5, top: 1, kg: 90 }); if (G.map[3][3 + i].lost) lost++; }
-  assert.ok(lost >= 2 && lost <= 9, `폭탄 열 발 중 위층 날림 ${lost}`);
+  assert.equal(lost, 0, `폭탄 한 발에 위층이 날아갔다 ${lost}`);
+  // 같은 자리에 또 떨어져 맨 위층 기둥이 끊기면 그 층부터 위만 내려앉는다(아래층은 그대로)
+  bldg(G, 6, 3, 4, 'apt'); const a = G.map[6][3];
+  for (let i = 0; i < 4 && !a.lost; i++) hit(T, 6, 3, 2, { x: 3.2 + i * .2, z: 6.5, top: 1, kg: 90 });
+  assert.ok(a.t === 'bldg' && a.lost >= 1 && rf(a) >= 2, `위층만 내려앉음 lost=${a.lost} t=${a.t}`);
+  // 내구가 30% 밑이어도 기둥이 버티면 층은 그대로(예전: 맨 위층이 한 번 내려앉음)
   bldg(G, 8, 8, 6, 'panel'); const y = G.map[8][8];
-  hit(T, 8, 8, 14, {}); assert.equal(rf(y), 6);
-  hit(T, 8, 8, 9, {}); assert.ok(y.bhp / y.bmax < .3); assert.equal(rf(y), 4, '6층 건물은 위 두 층이 내려앉음');
-  hit(T, 8, 8, 1, {}); assert.equal(rf(y), 4, '한 번만');
+  hit(T, 8, 8, 14, {}); hit(T, 8, 8, 9, {}); assert.ok(y.bhp / y.bmax < .3);
+  assert.equal(rf(y), 6, '피해만 쌓여서는 위층이 내려앉지 않는다');
   hit(T, 8, 8, 99, {}); assert.equal(y.t, 'rubble', '계속 맞으면 결국 통째로 무너진다');
+});
+
+test('한 벽 아래층 기둥이 다 끊기면 그쪽으로 쓰러지고, 위층 붕괴는 아래층을 때려 번질 수 있다 (05o4-struct)', () => {
+  const T = loadGame(); seedRandom(T, 2); const G = setup(T);
+  bldg(G, 5, 5, 4, 'panel'); const x = G.map[5][5]; x.bhp = x.bmax = 1e4;
+  for (let i = 0; i < 60 && x.t === 'bldg'; i++) hit(T, 5, 5, 1, { ax: 5.1 + (i % 9) * .1, az: 9, fl: 0, kg: 20 });
+  assert.equal(x.t, 'rubble', '아래층 남쪽 벽이 다 끊겨 무너진다');
+  assert.equal(x.cdir, 2, '남쪽(맞은 쪽)으로 쓰러진다');
+  // 진행성 붕괴: 위층이 떨어져 이미 약한 아래층이 못 버티면 땅까지
+  bldg(G, 9, 9, 5, 'apt'); const y = G.map[9][9]; const st = g(T, 'stOf')(y);
+  for (let f = 0; f < 5; f++) { st.i[f] = .45; st.o[f] = [.5, .5, .5, .5]; }
+  st.i[3] = 0; st.o[3] = [.05, .05, .05, .05]; g(T, 'stCheck')(9, 9);
+  assert.equal(y.t, 'rubble', '4층이 꺾여 떨어진 무게에 약한 아래층이 차례로 무너진다');
+  bldg(G, 11, 11, 5, 'apt'); const z = G.map[11][11]; const s2 = g(T, 'stOf')(z);
+  s2.i[4] = 0; s2.o[4] = [.05, .05, .05, .05]; g(T, 'stCheck')(11, 11);
+  assert.ok(z.t === 'bldg' && z.lost === 1, '튼튼한 아래층은 버티고 맨 위층만 내려앉는다');
+});
+
+test('불은 맞은 층에서 시작해 위로 번지고, 목조 주택은 타다 내려앉기도 한다 (05o4-struct)', () => {
+  const T = loadGame(); seedRandom(T, 9); const G = setup(T);
+  bldg(G, 4, 4, 6, 'panel'); g(T, 'scAs')({ ax: 4.5, az: 8, fl: 3, kg: 3 }, () => T.ignite(4, 4, 1)); const x = G.map[4][4];
+  assert.equal(x.fireFl, 3); assert.equal(x.fireLo, 3);
+  for (let t = 0; t < 30; t++) T.fireTick(1);
+  assert.ok(x.fireFl > 3 && x.fireLo > 2 && x.fireLo <= 3, `위로 빨리 아래로 느리게 ${x.fireLo}~${x.fireFl}`);
+  let down = 0; for (let i = 0; i < 12; i++) { bldg(G, 8 + (i / 6 | 0) * 2, 1 + i % 6 * 2, 2, 'house'); T.ignite(8 + (i / 6 | 0) * 2, 1 + i % 6 * 2, 1); }
+  for (let t = 0; t < 900 && G.fires.length; t++) T.fireTick(.2);
+  for (let i = 0; i < 12; i++) { const y = G.map[8 + (i / 6 | 0) * 2][1 + i % 6 * 2]; if (y.t !== 'bldg' || y.lost) down++; }
+  assert.ok(down >= 1 && down <= 11, `목조 주택 12채 중 내려앉음 ${down}`);
 });
 
 test('다 탄 건물은 드물게 지붕이 내려앉는다(대부분은 그을린 채 서 있다)', () => {
