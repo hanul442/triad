@@ -92,7 +92,7 @@ function sitePB(){const v=(G.propV||0)+':'+(G.props?G.props.length:0);if(G._site
   const P={v,g:G,W,O};Object.defineProperty(G,'_sitePB',{value:P,writable:true,configurable:true,enumerable:false});return P;}
 const siteHalf=k=>{const d=FORT[k];return Math.max(d.len,d.w)/2+SITE.pad;};
 /* 터 검사: 통과하면 지면 높이차(층), 아니면 -1 */
-function siteFoot(k,x,z,flatMul){const h=siteHalf(k),bad=(k==='toc'&&flatMul>=2)?[]:SITE.bad[k]||[];let lo=1e9,hi=-1e9;
+function siteFoot(k,x,z,flatMul,self){const h=siteHalf(k),bad=(k==='toc'&&flatMul>=2)?[]:SITE.bad[k]||[];let lo=1e9,hi=-1e9;
   const n=Math.max(2,Math.ceil(h*2/.22));
   for(let i=0;i<=n;i++)for(let j=0;j<=n;j++){const px=x-h+2*h*i/n,pz=z-h+2*h*j/n;if(px<0||pz<0||px>=N||pz>=N)return -1;
     const t=G.map[Math.floor(pz)][Math.floor(px)];if(t.t==='bldg'||t.t==='water'||bad.includes(t.t))return -1;
@@ -100,7 +100,7 @@ function siteFoot(k,x,z,flatMul){const h=siteHalf(k),bad=(k==='toc'&&flatMul>=2)
   const dh=hi-lo;if(dh>(SITE.flat[k]||.8)*(flatMul||1))return -1;
   if(typeof navCost==='function'&&navCost('inf',x,z)<=0)return -1;
   {const PB=sitePB();for(let r=Math.floor(z-h-.05);r<=Math.floor(z+h+.05);r++)for(let c=Math.floor(x-h-.05);c<=Math.floor(x+h+.05);c++){const a=PB.W.get(r*N+c);if(a)for(const q of a)if(Math.abs(q.x-x)<h+.05&&Math.abs(q.z-z)<h+.05)return -1;}}
-  for(const f of G.forts||[]){if(!f.base||(Math.abs(f.x-x)<.01&&Math.abs(f.z-z)<.01&&f.k===k))continue;const hf=FORT[f.k]?siteHalf(f.k):.5;if(Math.abs(f.x-x)<h+hf&&Math.abs(f.z-z)<h+hf)return -1;}   // 다른 기지 시설(어느 세력이든)과 겹치지 않게
+  for(const f of G.forts||[]){if(!f.base||f===self)continue;const hf=FORT[f.k]?siteHalf(f.k):.5;if(Math.abs(f.x-x)<h+hf&&Math.abs(f.z-z)<h+hf)return -1;}   // 다른 기지 시설(어느 세력이든)과 겹치지 않게
   return dh;}
 /* 적이 오는 쪽: 우리가 아는 적 부대·적 거점·적 출발 지역. 겹치는 방향은 하나로 */
 function siteThreats(n,x,z){const P=[];

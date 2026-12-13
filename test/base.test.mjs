@@ -37,7 +37,7 @@ test('출발 지역엔 탄약 보급소만 먼저 서고, 거점 1·2·3곳 점�
   T.rtTick(.2);
   const fb = fort(T, 0, 'fbat');
   assert.ok(fb, '거점 1곳 점령 후 포병진지 설치 시작');
-  assert.ok(!fb.inBldg && F(T, 'siteFoot')('fbat', fb.x, fb.z, 2) >= 0, '옥상이 아니라 건물과 겹치지 않는 땅 위');
+  assert.ok(!fb.inBldg && F(T, 'siteFoot')('fbat', fb.x, fb.z, 2, fb) >= 0, '옥상이 아니라 건물과 겹치지 않는 땅 위');
 });
 
 test('포병 화력진지가 없으면 포병 사격을 못 부르고, 다시 세워지면 된다. 포탄은 진지에서 날아간다', () => {
@@ -174,7 +174,7 @@ test('포병 진지 변환 새 자리도 옥상이 아니라 땅 위다', () => 
   for (let i = 0; i < 5; i++) {
     F(T, 'baseScoot')(0, fb);
     assert.ok(fb.mvTo && fb.mvTo.inBldg === 0, '땅 위');
-    assert.ok(F(T, 'siteFoot')('fbat', fb.mvTo.x, fb.mvTo.z, 2) >= 0, '터가 건물·물과 안 겹침');
+    assert.ok(F(T, 'siteFoot')('fbat', fb.mvTo.x, fb.mvTo.z, 2, fb) >= 0, '터가 건물·물과 안 겹침');
     fb.mv = 0; fb.mvTo = null;
   }
 });
