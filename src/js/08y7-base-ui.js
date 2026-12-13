@@ -47,9 +47,9 @@ regHook('mmOverlay',8870,'own-base-ld',function(g){
     const lx=Math.min(x0,x1)+3,ly=Math.min(y0,y1)+3;
     g.strokeText(label,lx,ly);g.fillStyle=col;g.fillText(label,lx,ly);
   };
-  drawLine(ldPos,'rgba(110,231,255,.78)',[4,3],'LD 공격개시선');
-  drawLine(pl1Pos,'rgba(255,214,122,.58)',[3,4],'PL1 통제선');
-  drawLine(pl2Pos,'rgba(255,155,122,.52)',[2,4],'PL2 통제선');
+  drawLine(ldPos,'rgba(110,231,255,.78)',[4,3],'LD');
+  drawLine(pl1Pos,'rgba(255,214,122,.58)',[3,4],'PL1');
+  drawLine(pl2Pos,'rgba(255,155,122,.52)',[2,4],'PL2');
 
   // 2) 우리 기지(지휘소·보급소·포병진지·헬기장)
   if(G.base&&G.base[n]){
@@ -81,10 +81,13 @@ regHook('occLabels',8872,'own-obj-labels',function(want){
     const cell=G.map[o.r]&&G.map[o.r][o.c];if(!cell)return;
     const cd=typeof objCode==='function'?objCode(o):String.fromCharCode(65+i);
     const short=cd?cd[0]:String.fromCharCode(65+i);
-    const own=cell.owner===vn?'아군':cell.owner!=null?'적군':'중립';
-    const col=cell.owner===vn?'#6ee7b7':cell.owner!=null?'#fda4af':'#e5e1d2';
-    const top=(typeof v3Top==='function'?v3Top(o.r,o.c):0)+0.7;
-    want.set('obj_lbl_'+i,{html:`<span>거점 ${short} · ${own}</span>`,cls:'v3c v3aw',col,p:[o.c+.5,top,o.r+.5]});
+    const spec=typeof specOn==='function'&&specOn();   // 관전 중엔 아군/적군이 뜻이 없다 → 세력 이름
+    const own=cell.owner==null?'중립':spec?(NATS[cell.owner]?NATS[cell.owner].name:'점령'):cell.owner===vn?'아군':'적군';
+    const col=cell.owner==null?'#e5e1d2':spec?mapCol(cell.owner):cell.owner===vn?'#6ee7b7':'#fda4af';
+    // 09k-hud: 예전엔 'OBJ ALPHA · 이름' 이름표 바로 밑에 '거점 A · 중립' 이름표를 하나 더 띄워 두 글자가 겹쳤다 → 한 이름표에 주인 표시를 붙인다
+    const ow=want.get('o'+cell.obj);
+    if(ow&&!/class="own"/.test(ow.html))ow.html+=`<em class="own" style="color:${col}">${own}</em>`;
+    else if(!ow){const top=(typeof v3Top==='function'?v3Top(o.r,o.c):0)+0.7;want.set('obj_lbl_'+i,{html:`<span>거점 ${short} · ${own}</span>`,cls:'v3c v3aw',col,p:[o.c+.5,top,o.r+.5]});}
   });
 });
 
@@ -132,7 +135,7 @@ function baseHudUpd(){
   });
   const html=items.join('');
   if(el._last!==html){el._last=html;el.innerHTML=html;}
-  if(!el._bound){el._bound=1;el.addEventListener('click',ev=>{const sp=ev.target.closest('[data-bk]');if(!sp)return;const f=baseF(G.viewer,sp.dataset.bk);if(f&&typeof v3Focus==='function')v3Focus(f.x,f.z,14);});}
+  if(!el._bound){el._bound=1;el.addEventListener('click',ev=>{const sp=ev.target.closest('[data-bk]');if(!sp)return;const f=baseF(G.viewer,sp.dataset.bk);if(f&&typeof v3Focus==='function'){UI.follow=null;v3Focus(f.z-.5,f.x-.5);}});}
 }
 regHook('rtTick',985,'base-hud',()=>{if(!G||typeof document==='undefined')return;const s=Math.floor((G.time||0)*2);if(G._bhT===s)return;G._bhT=s;try{baseHudUpd();}catch(e){}});
 

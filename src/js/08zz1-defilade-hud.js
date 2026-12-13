@@ -12,41 +12,42 @@
     const st=document.createElement('style');
     st.id='def-hud-css';
     st.textContent=`
-      #def-top-hud{position:fixed;top:46px;left:50%;transform:translateX(-50%);z-index:26;display:flex;align-items:center;gap:8px;padding:4px 10px;border-radius:999px;background:rgba(10,15,24,.82);border:1px solid rgba(148,163,184,.28);backdrop-filter:blur(6px);font:600 11px/1.2 system-ui,sans-serif;color:#e2e8f0;pointer-events:auto;box-shadow:0 4px 16px rgba(0,0,0,.35)}
-      #def-top-hud .d-bar{width:68px;height:7px;background:rgba(255,255,255,.12);border-radius:4px;overflow:hidden}
-      #def-top-hud .d-fill-b{height:100%;background:linear-gradient(90deg,#2563eb,#38bdf8);transition:width .3s}
-      #def-top-hud .d-fill-r{height:100%;background:linear-gradient(90deg,#f97316,#ef4444);transition:width .3s}
-      #def-top-hud .d-objs{display:flex;gap:4px;align-items:center}
-      #def-top-hud .d-obj{width:19px;height:19px;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;cursor:pointer;border:1px solid rgba(255,255,255,.35);background:#334155;color:#fff}
-      #def-top-hud .d-obj.ally{background:#1d4ed8;border-color:#60a5fa}
-      #def-top-hud .d-obj.enemy{background:#b91c1c;border-color:#fca5a5}
-      #def-top-hud .d-tm{font-variant-numeric:tabular-nums;color:#cbd5e1;min-width:34px;text-align:center}
-      #def-tac-bar{position:fixed;bottom:62px;left:50%;transform:translateX(-50%);z-index:27;display:none;align-items:center;gap:5px;padding:5px 8px;border-radius:10px;background:rgba(12,18,28,.9);border:1px solid rgba(148,163,184,.3);backdrop-filter:blur(6px);font:600 11px/1 system-ui,sans-serif;color:#e2e8f0;max-width:96vw;overflow-x:auto;white-space:nowrap}
-      #def-tac-bar button{background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:6px;padding:5px 8px;font:600 11px/1 system-ui,sans-serif;cursor:pointer;flex-shrink:0}
-      #def-tac-bar button.on{background:#0284c7;border-color:#38bdf8;color:#fff}
+      #def-tac-bar{order:0;pointer-events:auto;display:none;align-items:center;gap:6px;width:100%;max-width:760px;margin:0 0 6px;padding:5px 6px;border-radius:7px;background:rgba(9,13,18,.9);border:1px solid rgba(255,255,255,.14);color:#e8ecef;font:600 12px/1 var(--font-d),sans-serif;overflow-x:auto;white-space:nowrap;scrollbar-width:none}
+      #def-tac-bar::-webkit-scrollbar{display:none}
+      #def-tac-bar .grp{display:inline-flex;gap:2px;flex:none}
+      #def-tac-bar button{display:inline-flex;align-items:center;gap:5px;min-height:32px;background:rgba(255,255,255,.05);color:#e8ecef;border:1px solid rgba(255,255,255,.14);border-radius:5px;padding:0 9px;font:inherit;cursor:pointer;flex:none}
+      #def-tac-bar button:hover:not(:disabled){background:rgba(255,255,255,.1)}
+      #def-tac-bar button small{color:#8e99a3;font:600 11px/1 var(--font-m,monospace)}
+      #def-tac-bar button.on{background:#e8ecef;border-color:#e8ecef;color:#0d1218}
+      #def-tac-bar button.on small{color:#3a444e}
+      #def-tac-bar button.warn{background:#ffb04a;border-color:#ffb04a;color:#1a1206}
       #def-tac-bar button:disabled{opacity:.4;cursor:default}
-      #def-tac-bar .sep{width:1px;height:16px;background:rgba(148,163,184,.28);flex-shrink:0}
-      #def-toasts{position:fixed;bottom:112px;left:50%;transform:translateX(-50%);z-index:28;display:flex;flex-direction:column;gap:4px;align-items:center;pointer-events:none}
-      #def-toasts .d-toast{pointer-events:auto;cursor:pointer;padding:4px 12px;border-radius:999px;background:rgba(15,23,42,.88);border:1px solid rgba(56,189,248,.45);color:#f8fafc;font:600 11px/1.3 system-ui,sans-serif;box-shadow:0 3px 10px rgba(0,0,0,.35)}
-      @media(max-width:760px){#def-top-hud{top:42px;gap:5px;padding:3px 7px;font-size:10px}#def-top-hud .d-bar{width:42px}#def-tac-bar{bottom:54px}}
+      #def-tac-bar .hk{font:600 10px/1 var(--font-m,monospace);color:#8e99a3;border:1px solid rgba(255,255,255,.2);border-radius:3px;padding:2px 3px}
+      #def-tac-bar .sep{width:1px;height:20px;background:rgba(255,255,255,.16);flex-shrink:0}
+      #def-toasts{position:absolute;bottom:calc(var(--dock-h,200px) + 10px);left:50%;transform:translateX(-50%);z-index:4;display:flex;flex-direction:column;gap:4px;align-items:center;pointer-events:none;max-width:calc(100vw - 140px)}
+      #def-toasts .d-toast{pointer-events:auto;cursor:pointer;padding:5px 12px;border-radius:6px;background:rgba(9,13,18,.9);border:1px solid rgba(255,255,255,.16);border-left:3px solid #59d5ff;color:#e8ecef;font:600 12px/1.35 var(--font-d),sans-serif;box-shadow:0 3px 10px rgba(0,0,0,.35)}
+      @media (hover:none),(pointer:coarse){#def-tac-bar .hk{display:none}#def-tac-bar button{min-height:40px}}
     `;
     document.head.appendChild(st);
   }
 
   function defEnsureDom(){
     defInjectCss();
-    let top=document.getElementById('def-top-hud');
-    if(!top){top=document.createElement('div');top.id='def-top-hud';document.body.appendChild(top);}
+    // 09k-hud: 위쪽 전술 바(#def-top-hud)는 시계·거점 표시와 겹쳐서 없앴다 → 거점 칩은 위 가운데 #hud-obj 하나로.
+    // 단축 바는 하단 패널(.dock) 안 명령 줄 바로 위에, 알림은 하단 패널 위에 둔다(예전엔 화면에 고정돼 명령 줄·메뉴를 덮었다).
+    const top=null;
+    const dock=document.querySelector('.dock'),ab=document.getElementById('actbar'),app=document.getElementById('app')||document.body;
     let bar=document.getElementById('def-tac-bar');
-    if(!bar){bar=document.createElement('div');bar.id='def-tac-bar';document.body.appendChild(bar);}
+    if(!bar){bar=document.createElement('div');bar.id='def-tac-bar';}
+    if(dock&&ab&&bar.parentNode!==dock)dock.insertBefore(bar,ab);else if(!bar.parentNode)document.body.appendChild(bar);
     let tst=document.getElementById('def-toasts');
-    if(!tst){tst=document.createElement('div');tst.id='def-toasts';document.body.appendChild(tst);}
+    if(!tst){tst=document.createElement('div');tst.id='def-toasts';app.appendChild(tst);}
     return {top,bar,tst};
   }
 
   function defFocus(x,z){
-    if(typeof v3PanTo==='function'){v3PanTo(x,z);return;}
-    if(typeof V3==='object'&&V3.tgt){V3.tgt.x=x;V3.tgt.z=z;}
+    if(typeof hudLook==='function'){hudLook(x,z);return;}
+    if(typeof v3Focus==='function'){v3Focus(z-.5,x-.5);}
   }
 
   function defHudRender(){
@@ -55,33 +56,8 @@
     // 시작 화면(뒤에서 도는 시연 판 G.boot)·설정 창이 떠 있으면 숨긴다: 예전엔 시작 메뉴 위에 이 바가 겹쳐 보였다
     const setup=typeof document!=='undefined'&&document.getElementById('setup');
     const off=G.boot||G.over||(setup&&!setup.hidden);
-    top.style.display=off?'none':'';
     if(off){bar.style.display='none';tst.innerHTML='';return;}
     const v=G.viewer??0;
-    // 안개 속이면 적 전력을 모른다(예전엔 적 체력 합계를 그대로 보여 줬다). 관전·안개 없음일 때만 보인다
-    const foeKnown=typeof frViewer!=='function'||frViewer()==null;
-    const allyP=G.units.filter(u=>u.nat===v&&u.hp>0).reduce((a,u)=>a+u.hp,0);
-    const foeP=G.units.filter(u=>u.nat!==v&&hostile(v,u.nat)&&u.hp>0).reduce((a,u)=>a+u.hp,0);
-    const sumP=Math.max(1,allyP+foeP);
-    const aPct=foeKnown?Math.round(allyP/sumP*100):100, fPct=foeKnown?100-aPct:0;
-    const sec=Math.floor(G.time||0), mm=String(Math.floor(sec/60)).padStart(2,'0'), ss=String(sec%60).padStart(2,'0');
-    const objs=(G.objs||[]).map((o,i)=>{
-      const ow=G.map[o.r]&&G.map[o.r][o.c]?G.map[o.r][o.c].owner:null;
-      const cls=ow===v?'ally':(ow!=null?'enemy':'');
-      const ch=String.fromCharCode(65+i);
-      return `<span class="d-obj ${cls}" data-x="${o.c+.5}" data-z="${o.r+.5}" title="${o.name||ch}">${ch}</span>`;
-    }).join('');
-    top.innerHTML=`
-      <span style="color:#60a5fa">${Math.round(allyP)}</span>
-      <div class="d-bar"><div class="d-fill-b" style="width:${aPct}%"></div></div>
-      <div class="d-objs">${objs}</div>
-      <span class="d-tm">${mm}:${ss}</span>
-      <div class="d-bar"><div class="d-fill-r" style="width:${fPct}%"></div></div>
-      <span style="color:#fca5a5">${foeKnown?Math.round(foeP):'?'}</span>
-    `;
-    top.querySelectorAll('.d-obj').forEach(el=>{
-      el.onclick=()=>defFocus(+el.dataset.x,+el.dataset.z);
-    });
 
     // 하단 분대 전술 단축 바
     const sel=(typeof UI==='object'&&UI.sel&&G.units.includes(UI.sel)&&UI.sel.nat===v)?UI.sel:null;
@@ -92,21 +68,28 @@
       bar.style.display='flex';
       const isInf=UT[sel.type].cls==='inf';
       const st=sel._stance||'stand', sp=sel._spread||'wide';
-      bar.innerHTML=`
-        <button id="db-smk" ${(sel._smk||0)<=0?'disabled':''}>연막 [Y] (${sel._smk||0})</button>
-        ${isInf?`<button id="db-grn" ${(sel._grn||0)<=0?'disabled':''}>수류탄 [I] (${sel._grn||0})</button>`:''}
+      const K=k=>`<kbd class="hk">${k}</kbd>`;
+      const html=`
+        <button id="db-smk" ${(sel._smk||0)<=0?'disabled':''} title="연막탄 던지기 (Y)">연막 <small>${sel._smk||0}</small>${K('Y')}</button>
+        ${isInf?`<button id="db-grn" ${(sel._grn||0)<=0?'disabled':''} title="가까운 적(3칸 안)에 수류탄 (I)">수류탄 <small>${sel._grn||0}</small>${K('I')}</button>`:''}
         ${isInf?`
           <span class="sep"></span>
-          <button id="db-st0" class="${st==='stand'?'on':''}">기립</button>
-          <button id="db-st1" class="${st==='crouch'?'on':''}">웅크림</button>
-          <button id="db-st2" class="${st==='prone'?'on':''}">포복</button>
+          <span class="grp" role="group" aria-label="자세">
+          <button id="db-st0" class="${st==='stand'?'on':''}" aria-pressed="${st==='stand'}">서기</button>
+          <button id="db-st1" class="${st==='crouch'?'on':''}" aria-pressed="${st==='crouch'}">앉기</button>
+          <button id="db-st2" class="${st==='prone'?'on':''}" aria-pressed="${st==='prone'}">엎드리기</button>
+          </span>
           <span class="sep"></span>
-          <button id="db-sp0" class="${sp==='tight'?'on':''}">밀집</button>
-          <button id="db-sp1" class="${sp==='wide'?'on':''}">산개</button>
+          <span class="grp" role="group" aria-label="간격">
+          <button id="db-sp0" class="${sp==='tight'?'on':''}" aria-pressed="${sp==='tight'}">밀집</button>
+          <button id="db-sp1" class="${sp==='wide'?'on':''}" aria-pressed="${sp==='wide'}">산개</button>
+          </span>
         `:''}
         <span class="sep"></span>
-        <button id="db-hold" class="${sel.hold?'on':''}">${sel.hold?'사격금지 ON':'은신/사격중지'}</button>
+        <button id="db-hold" class="${sel.hold?'on warn':''}" aria-pressed="${!!sel.hold}" title="숨어서 먼저 쏘지 않기">${sel.hold?'사격 중지 중':'사격 중지'}</button>
       `;
+      if(bar._h===html&&bar._u===sel.id){/* 그대로면 다시 그리지 않는다: 누르는 도중 버튼이 바뀌지 않게 */}
+      else{bar._h=html;bar._u=sel.id;bar.innerHTML=html;
       const bSmk=bar.querySelector('#db-smk');
       if(bSmk)bSmk.onclick=()=>{if(typeof defThrowSmoke==='function')defThrowSmoke(sel,sel.x,sel.z);defHudRender();};
       const bGrn=bar.querySelector('#db-grn');
@@ -125,12 +108,14 @@
       });
       const bH=bar.querySelector('#db-hold');
       if(bH)bH.onclick=()=>{sel.hold=!sel.hold;defHudRender();};
+      }
     }
 
     // 클릭형 토스트 알림 (최근 4.5초)
     const now=G.time||0;
     const live=(G.toasts||[]).filter(o=>now-o.t<4.5).slice(-3);
-    tst.innerHTML=live.map(o=>`<div class="d-toast" data-x="${o.x}" data-z="${o.z}">${o.txt}</div>`).join('');
+    const th=live.map(o=>`<div class="d-toast" data-x="${o.x}" data-z="${o.z}">${o.txt}</div>`).join('');
+    if(tst._h===th)return;tst._h=th;tst.innerHTML=th;
     tst.querySelectorAll('.d-toast').forEach(el=>{
       el.onclick=()=>defFocus(+el.dataset.x,+el.dataset.z);
     });
