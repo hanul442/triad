@@ -41,7 +41,7 @@ test('가벼운 바퀴 차량은 굵은 나무를 못 넘기고 비켜 가며, �
   const h = unit(T, 0, 'hmv', 3.5, 5.5);
   drive(T, h, 9.5, 5.5);
   assert.ok(Math.hypot(h.x - 9.5, h.z - 5.5) < .3, '도착');
-  assert.equal(G.fellZ.length, 0, '험비는 나무를 못 넘긴다');
+  assert.equal(G.fellZ.filter(f => !f.cut).length, 0, '험비는 나무를 못 넘긴다(기지 터 닦기 cut 자리는 빼고 셈)');
   assert.ok(G.tramp.length >= 1, '덤불은 깔린다');
   assert.ok(g(T, 'vegIn')(5.0, 5.45) == null, '깔린 덤불은 병사를 막지 않는다');
 });

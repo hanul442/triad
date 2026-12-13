@@ -32,9 +32,10 @@ function near(T, f, d) { const N = T.N; const vx = N / 2 - f.x, vz = N / 2 - f.z
 test('드론이 가까이 보면 적 시설을 식별하고, 멀리서는 모르고, 무엇으로 봤는지 남긴다', () => {
   const T = loadGame(); const G = setup(T);
   const toc = fort(T, 1, 'toc');
-  put(T, 0, 'rifle', ...near(T, toc, 12)); T.bump(); tick(T, 1);
-  assert.equal(kcT(T, 0, toc), undefined, '12칸 밖 소총분대는 모른다');
-  put(T, 0, 'drone', ...near(T, toc, 4)); T.bump(); tick(T, 1);
+  put(T, 0, 'rifle', ...near(T, toc, 15)); T.bump(); tick(T, 1);
+  assert.equal(kcT(T, 0, toc), undefined, '시야(14칸) 밖 소총분대는 모른다(시설은 이제 옥상이 아니라 땅 위라 12칸 직선 길에선 보일 수 있다)');
+  // 시설이 건물 그늘(마당)에 숨어 있으니 드론은 거의 머리 위(1칸)까지 와야 본다
+  put(T, 0, 'drone', ...near(T, toc, 1)); T.bump(); tick(T, 1);
   const K = kcT(T, 0, toc); assert.ok(K, '표적 목록에 오름'); assert.equal(K.lv, 3); assert.equal(K.src, 'drone'); assert.equal(K.ty, 'toc'); assert.equal(K.ph, 'nom');
 });
 
@@ -109,7 +110,9 @@ test('관측자가 없으면 평가 불가 → 드론을 보내 확인한다', (
 test('쉬고 있는 곡사 화기는 사거리 안 식별된 시설을 스스로 쏜다(지휘점수 없이)', () => {
   const T = loadGame(); const G = setup(T);
   const toc = fort(T, 1, 'toc');
-  put(T, 0, 'drone', ...near(T, toc, 3));
+  const dr = put(T, 0, 'drone', ...near(T, toc, 1)); T.bump(); tick(T, 1);   // 건물 그늘의 시설은 머리 위에서 식별한 뒤
+  [dr.x, dr.z] = near(T, toc, 3); dr.r = Math.floor(dr.z); dr.c = Math.floor(dr.x);    // 아군 위험거리 밖으로 물러난다
+  G.forts = G.forts.filter(f => !(f.nat === 1 && f.base && f !== toc)); G.units = G.units.filter(u => u.nat === 0); G.fortV++; T.bump();   // 그사이 나온 적 부대·다른 적 시설을 쏘는 경우를 빼고 지휘소만 본다
   const mv = put(T, 0, 'mortv', ...near(T, toc, 9)); mv.hold = false; mv.cd = 0; T.bump();
   const cp = G.nats[0].cp; const L0 = (G.shells || []).length;
   tick(T, 2.2);

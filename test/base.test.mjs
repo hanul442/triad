@@ -25,7 +25,7 @@ const fort = (T, n, k) => F(T, 'baseF')(n, k);
 const mid = T => { const G = T.G, N = T.N; for (let d = 0; d < N; d++) for (const [r, c] of [[N / 2 + d, N / 2], [N / 2 - d, N / 2], [N / 2, N / 2 + d], [N / 2, N / 2 - d]]) { const x = G.map[Math.floor(r)] && G.map[Math.floor(r)][Math.floor(c)]; if (x && (x.t === 'road' || x.t === 'plaza')) return [Math.floor(c) + .5, Math.floor(r) + .5]; } };
 const put = (T, n, ty, x, z) => { const u = T.mkUnit(n, ty, Math.floor(z), Math.floor(x)); u.x = x; u.z = z; u.path = []; return u; };
 
-test('출발 지역엔 탄약 보급소만 먼저 서고, 거점 1·2·3곳 점령 시 평지붕 건물에 전진 기지가 해금된다', () => {
+test('출발 지역엔 탄약 보급소만 먼저 서고, 거점 1·2·3곳 점령 시 거점 곁 빈 땅에 전진 기지가 해금된다', () => {
   const T = loadGame(); const G = setup(T, 3, false);
   for (const n of [0, 1]) {
     const a = fort(T, n, 'asp');
@@ -37,11 +37,7 @@ test('출발 지역엔 탄약 보급소만 먼저 서고, 거점 1·2·3곳 점�
   T.rtTick(.2);
   const fb = fort(T, 0, 'fbat');
   assert.ok(fb, '거점 1곳 점령 후 포병진지 설치 시작');
-  if (fb.inBldg) {
-    const cell = G.map[Math.floor(fb.z)][Math.floor(fb.x)];
-    assert.equal(cell.t, 'bldg');
-    assert.ok(!F(T, 'gableRoof')(cell) && cell.ks !== 'ware' && !cell.lm, '평지붕 건물에만 설치');
-  }
+  assert.ok(!fb.inBldg && F(T, 'siteFoot')('fbat', fb.x, fb.z, 2, fb) >= 0, '옥상이 아니라 건물과 겹치지 않는 땅 위');
 });
 
 test('포병 화력진지가 없으면 포병 사격을 못 부르고, 다시 세워지면 된다. 포탄은 진지에서 날아간다', () => {
@@ -141,4 +137,54 @@ test('AI 대전 한 판이 오류 없이 돈다', () => {
   for (let i = 0; i < 3000 && !T.G.over; i++) T.rtTick(.1);
   assert.deepEqual(JSON.parse(JSON.stringify(T.G.errs.filter(e => /base|06ze/.test(e)))), []);
   assert.ok(T.G.base && Object.keys(T.G.base).length === 2);
+});
+
+// 2026-12-13: 지휘소·포병 진지·헬기장은 옥상이 아니라 건물에 가린 평평한 땅에 짓는다
+const SIZES_MAPS = [['s', 'sym', 3], ['m', 'sym', 5], ['s', 'river', 4], ['s', 'oldtown', 2], ['s', 'port', 4], ['s', 'alpine', 6], ['s', 'country', 1], ['s', 'industrial', 8], ['s', 'forest', 2], ['s', 'suburb', 3], ['s', 'canal', 5], ['s', 'airfield', 7]];
+test('전진 시설은 어느 지도에서나 건물·물과 겹치지 않는 평평한 땅에, 대체로 적 쪽에서 가려진 곳에 선다', () => {
+  let n0 = 0, masks = [];
+  for (const [size, map, seed] of SIZES_MAPS) {
+    const T = loadGame();
+    T.newGame({ slots: ['human', 'human', 'none', 'none'], size, seed, layout: map, fog: false });
+    const G = T.G; G.wx = 'clear'; G.wxLock = true; seedRandom(T, 7); T.rtTick(.1);
+    if (!G.base) continue;
+    G.objs.forEach((o, i) => { G.map[o.r][o.c].owner = i % 2; });
+    for (const n of [0, 1]) for (const k of ['fbat', 'toc', 'farp']) {
+      const sp = F(T, 'baseObjSpot')(n, k, F(T, 'baseOthers')(n, k));
+      if (!sp) continue;
+      const f = F(T, 'baseMake')(n, k, sp, 1); G.base[n][k] = { id: f.id, n: 0, at: 0, needObj: 0 };
+      n0++;
+      assert.ok(!f.inBldg, `${map} ${k}: 옥상 아님`);
+      const h = F(T, 'siteHalf')(k);
+      for (const [a, b] of [[-h, -h], [h, -h], [-h, h], [h, h], [0, 0]]) {
+        const t = G.map[Math.floor(f.z + b)][Math.floor(f.x + a)];
+        assert.ok(t.t !== 'bldg' && t.t !== 'water', `${map} ${k}: 터 귀퉁이가 건물·물(${t.t}) 아님`);
+      }
+      masks.push(sp.mask);
+    }
+  }
+  assert.ok(n0 >= 20, '시설을 충분히 놓아 봄: ' + n0);
+  const avg = masks.reduce((a, b) => a + b, 0) / masks.length;
+  assert.ok(avg > .6, '적 쪽 관측선의 평균 60% 넘게 가림: ' + avg.toFixed(2));
+});
+
+test('포병 진지 변환 새 자리도 옥상이 아니라 땅 위다', () => {
+  const T = loadGame(); const G = setup(T);
+  const fb = fort(T, 0, 'fbat');
+  for (let i = 0; i < 5; i++) {
+    F(T, 'baseScoot')(0, fb);
+    assert.ok(fb.mvTo && fb.mvTo.inBldg === 0, '땅 위');
+    assert.ok(F(T, 'siteFoot')('fbat', fb.mvTo.x, fb.mvTo.z, 2, fb) >= 0, '터가 건물·물과 안 겹침');
+    fb.mv = 0; fb.mvTo = null;
+  }
+});
+
+test('지휘소·구호소 같은 작은 시설도 건물 벽에 박히게 놓을 수 없다', () => {
+  const T = loadGame(); const G = setup(T, 3, false);
+  let wall = null;
+  for (let r = 1; r < T.N - 1 && !wall; r++) for (let c = 1; c < T.N - 1 && !wall; c++) if (G.map[r][c].t === 'bldg' && G.map[r][c + 1].t !== 'bldg' && G.map[r][c + 1].t !== 'water') wall = [r, c + 1];
+  assert.ok(wall);
+  const [r, c] = wall;
+  const why = T.__eval('fortCanPlace')(0, 'cpost', c + .05, r + .5);
+  assert.match(String(why), /건물/);
 });

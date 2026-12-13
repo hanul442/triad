@@ -48,21 +48,15 @@ function baseRnd(){if(!G._bsR||G._bsR.g!==G)Object.defineProperty(G,'_bsR',{valu
 function baseSpots(n){return zoneSpots(n).filter(([r,c])=>{const t=G.map[r][c].t;return t!=='bldg'&&t!=='water'&&navCost('inf',c+.5,r+.5)>0;});}
 const baseAlong=(n,r,c)=>(n<2?r:c)/Math.max(1,N-1);
 const baseBack=(n,r,c)=>[c,N-1-c,r,N-1-r][n]??0;
-function baseSpot(n,k,used){const sp=baseSpots(n);if(!sp.length)return null;const dp=typeof depotOf==='function'?depotOf(n):null;const cp=typeof ccpOf==='function'?ccpOf(n):null;
-  const want={toc:.72,fbat:.2,farp:.5}[k];let best=null,bs=1e9;
-  // 칸 (r,c) 가운데에서 ±.5 안(칸 안쪽, 경계 제외)의 소품: 칸마다 묶는다
-  const PB=new Array(N*N);for(const q of G.props||[]){if(!(q.x>=0&&q.z>=0&&q.x<N&&q.z<N))continue;const k2=Math.floor(q.z)*N+Math.floor(q.x);(PB[k2]||(PB[k2]=[])).push(q);}
-  for(const [r,c] of sp){const x=c+.5,z=r+.5,t=G.map[r][c].t;let s=0;
-    if(used.some(p=>Math.hypot(p.x-x,p.z-z)<BASE.sep))s+=60;
-    if(k==='asp'){if(!dp)continue;const d=Math.hypot(dp.x-x,dp.z-z);s+=d<.5?3:d;if(t==='road')s+=1.5;}   // 보급소 바로 곁(길은 비워 둔다)
-    else{const backW=k==="fbat"?.25:k==="toc"?.45:.65;s+=Math.abs(baseAlong(n,r,c)-want)*N*.45+baseBack(n,r,c)*backW;if(t==='road')s+=2;if(k==='farp'&&!['plaza','park','grass','field','yard'].includes(t))s+=1.5;
-      if(dp&&Math.hypot(dp.x-x,dp.z-z)<1.5)s+=8;if(cp&&Math.hypot(cp.x-x,cp.z-z)<1.5)s+=8;}
-    {const L=PB[r*N+c];if(L)for(const q of L)if(Math.abs(q.x-x)<.5&&Math.abs(q.z-z)<.5)s+=1.2;}   // 주차 차·나무가 적은 빈터를 고른다(소품은 칸별로 묶어 둔 것만 본다: 결과는 전체를 훑을 때와 같다)
-    s+=baseRnd()*.3;if(s<bs){bs=s;best={x,z};}}
-  return best;}
-function baseMake(n,k,p,prog){const ry=typeof fortPose==='function'?fortPose(n,p.x,p.z).ry:0;const d=FORT[k];
-  baseClear(p.x,p.z,Math.max(d.len,d.w)/2+.12);
+function baseMake(n,k,p,prog){let ry=typeof fortPose==='function'?fortPose(n,p.x,p.z).ry:0;if(!p.inBldg)ry=Math.round(ry/(Math.PI/2))*(Math.PI/2);const d=FORT[k];   // 땅 위 시설은 길·건물 줄에 맞춰 놓는다(터 검사도 정사각형)
+  baseClear(p.x,p.z,Math.max(d.len,d.w)/2+(k==='farp'?.4:.12));if(!p.inBldg)baseCut(p.x,p.z,k);   // 헬기장: 회전날개가 닿는 둘레(약 5m)까지 차·소품을 치운다
   const f={id:FORT_ID++,k,nat:n,x:p.x,z:p.z,ry,hp:d.hp,prog:prog??1,paid:0,base:1,inBldg:p.inBldg?1:0};G.forts=G.forts||[];G.forts.push(f);G.fortV=(G.fortV||0)+1;return f;}
+/* 터 닦기: 시설 터 안의 나무를 베어 낸다(화면에서 지우고, 벤 숲 칸은 더는 시야를 가리지 않는다). 헬기 회전날개·포 방렬에 나무가 걸리면 안 된다 */
+function baseCut(x,z,k){if(typeof siteHalf!=='function')return;const h=siteHalf(k);G.fellZ=G.fellZ||[];
+  G.fellZ.push({x:Math.round(x*100)/100,z:Math.round(z*100)/100,r:Math.round((h+.08)*100)/100,cut:1});G.wrkV=(G.wrkV||0)+1;
+  for(let r=Math.floor(z-h+.02);r<=Math.floor(z+h-.02);r++)for(let c=Math.floor(x-h+.02);c<=Math.floor(x+h-.02);c++){if(!inb(r,c))continue;const t=G.map[r][c];
+    // 칸 대부분이 터 안이면 그 칸 숲은 베어진 것으로 본다
+    const ov=(Math.min(c+1,x+h)-Math.max(c,x-h))*(Math.min(r+1,z+h)-Math.max(r,z-h));if(t.t==='park'&&!t.yard&&ov>.5&&!(t.tl>=.6)){t.tl=.6;bump();}}}
 /* 시설 자리의 주차 차·나무·작은 소품을 치운다(기지 터 닦기) */
 function baseClear(x,z,R){const P=G.props||[];const set=new Set();for(const q of P)if(Math.hypot(q.x-x,q.z-z)<R&&!['hedge','bocage','cwall','wall'].includes(q.k))set.add(q);
   if(!set.size)return;if(typeof sxRemove==='function')sxRemove(set);else{G.props=P.filter(q=>!set.has(q));G.navV=(G.navV||0)+1;G.propV=(G.propV||0)+1;}}
@@ -76,27 +70,103 @@ function baseFlatBldg(cell){
   if(cell.bmax&&cell.bhp/cell.bmax<=0.5)return false;
   return true;
 }
+/* ---------- 자리 고르기: 건물·언덕·숲에 가린 평평한 빈 땅 (2026-12-13) ----------
+   전에는 전진 시설(포병 진지·지휘소·헬기장)을 거점 곁 평지붕 건물 옥상에 얹었다. 실제로는
+   곡사포·헬기·지휘 천막은 옥상에 못 올라간다. 이제는
+     1) 시설 터 전체(가장 긴 변 기준 정사각형 + 여유)가 건물·물·잔해·담장과 겹치지 않고
+     2) 터 안 지면 높이차가 시설마다의 한도 안이며(포는 수평 방렬, 헬기는 경사 7° 안쪽)
+     3) 적 쪽에서 건물·언덕 능선·숲에 가려 보이지 않는(직사·관측 차폐, 교리의 '은폐된 후사면/건물 그늘') 땅을 고른다.
+   후보는 칸 가운데와 칸 경계(반 칸 간격)를 다 본다: 건물 사이 두 칸 너비 마당에도 큰 시설이 들어간다.
+   대체 규칙: 거점 둘레 6.5칸 → 9칸·높이차 두 배(산악·구릉) → 출발 지역(후방) → 그래도 없으면 10초 뒤 다시. */
+const SITE={
+  flat:{toc:.8,asp:.7,fbat:.55,farp:.45},        // 터 안 지면 높이차 한도(층, 1층 ≈ 3m, 1칸 ≈ 12m)
+  pad:.06,                                         // 시설 테두리 여유(칸)
+  bad:{fbat:['rubble'],farp:['rubble'],asp:['rubble'],toc:['rubble']},   // 터에 들일 수 없는 땅(물·건물은 늘). 넓혀 찾을 때(높이차 두 배~)는 지휘소만 잔해 터도 쓴다
+  wallK:['wall','cwall','hedge','bocage'],        // 치우지 않는 담장·울타리: 터 안에 있으면 안 된다
+  obsH:.5,tgtH:.7,
+  maskW:{toc:6,fbat:6,farp:5,asp:2},              // 가림 점수 무게(보급소는 트럭이 드나드는 보급소 곁이 먼저)                                 // 적 관측자 눈높이(층), 시설 높이(천막·포·헬기 동체)
+};
+/* 소품을 칸별로 묶어 둔다(담장·울타리 / 치울 차·나무). 소품이 바뀌면 다시 묶는다 */
+function sitePB(){const v=(G.propV||0)+':'+(G.props?G.props.length:0);if(G._sitePB&&G._sitePB.v===v&&G._sitePB.g===G)return G._sitePB;
+  const W=new Map(),O=new Map();for(const q of G.props||[]){if(!(q.x>=0&&q.z>=0&&q.x<N&&q.z<N))continue;const i=Math.floor(q.z)*N+Math.floor(q.x);const M=SITE.wallK.includes(q.k)?W:O;let a=M.get(i);if(!a)M.set(i,a=[]);a.push(q);}
+  const P={v,g:G,W,O};Object.defineProperty(G,'_sitePB',{value:P,writable:true,configurable:true,enumerable:false});return P;}
+const siteHalf=k=>{const d=FORT[k];return Math.max(d.len,d.w)/2+SITE.pad;};
+/* 터 검사: 통과하면 지면 높이차(층), 아니면 -1 */
+function siteFoot(k,x,z,flatMul,self){const h=siteHalf(k),bad=(k==='toc'&&flatMul>=2)?[]:SITE.bad[k]||[];let lo=1e9,hi=-1e9;
+  const n=Math.max(2,Math.ceil(h*2/.22));
+  for(let i=0;i<=n;i++)for(let j=0;j<=n;j++){const px=x-h+2*h*i/n,pz=z-h+2*h*j/n;if(px<0||pz<0||px>=N||pz>=N)return -1;
+    const t=G.map[Math.floor(pz)][Math.floor(px)];if(t.t==='bldg'||t.t==='water'||bad.includes(t.t))return -1;
+    const e=typeof elAt==='function'?elAt(px,pz):0;if(e<lo)lo=e;if(e>hi)hi=e;}
+  const dh=hi-lo;if(dh>(SITE.flat[k]||.8)*(flatMul||1))return -1;
+  if(typeof navCost==='function'&&navCost('inf',x,z)<=0)return -1;
+  {const PB=sitePB();for(let r=Math.floor(z-h-.05);r<=Math.floor(z+h+.05);r++)for(let c=Math.floor(x-h-.05);c<=Math.floor(x+h+.05);c++){const a=PB.W.get(r*N+c);if(a)for(const q of a)if(Math.abs(q.x-x)<h+.05&&Math.abs(q.z-z)<h+.05)return -1;}}
+  for(const f of G.forts||[]){if(!f.base||f===self)continue;const hf=FORT[f.k]?siteHalf(f.k):.5;if(Math.abs(f.x-x)<h+hf&&Math.abs(f.z-z)<h+hf)return -1;}   // 다른 기지 시설(어느 세력이든)과 겹치지 않게
+  return dh;}
+/* 적이 오는 쪽: 우리가 아는 적 부대·적 거점·적 출발 지역. 겹치는 방향은 하나로 */
+function siteThreats(n,x,z){const P=[];
+  for(const e of G.units||[]){if(e.nat===n||UT[e.type].fly||(G.fog&&typeof seen==='function'&&!seen(e,n)))continue;const d=Math.hypot(e.x-x,e.z-z);if(d<14)P.push([e.x,e.z,d]);}
+  for(const o of G.objs||[]){const w=G.map[o.r]&&G.map[o.r][o.c];if(!w||w.owner==null||w.owner===n)continue;const d=Math.hypot(o.c+.5-x,o.r+.5-z);if(d<16)P.push([o.c+.5,o.r+.5,d+2]);}
+  for(const m of G.order||[]){if(m===n||!G.nats[m]||!G.nats[m].alive)continue;const zc=[[1,N/2],[N-1,N/2],[N/2,1],[N/2,N-1]][m];if(zc)P.push([zc[0],zc[1],Math.hypot(zc[0]-x,zc[1]-z)+6]);}
+  P.sort((a,b)=>a[2]-b[2]);const B=[];
+  for(const p of P){const dx=p[0]-x,dz=p[1]-z,L=Math.hypot(dx,dz);if(L<.3)continue;const b=[dx/L,dz/L,p[2]];if(B.some(q=>q[0]*b[0]+q[1]*b[1]>.94))continue;B.push(b);if(B.length>=4)break;}
+  {const dx=N/2-x,dz=N/2-z,L=Math.hypot(dx,dz);if(L>1.5&&B.length<5&&!B.some(q=>q[0]*dx/L+q[1]*dz/L>.94))B.push([dx/L,dz/L,L]);}   // 지도 가운데(싸움터) 쪽은 늘 본다
+  if(!B.length)B.push([1,0,N]);
+  return B;}
+/* 가림 정도 0~1: 적 쪽 세 갈래(정면·좌우 25°) 3·5.5·9·12.5칸 거리(보병 시야 14칸 안)의 땅 위 관측자에게서 시설이 안 보이는 비율 */
+function siteMask(n,x,z,B){B=B||siteThreats(n,x,z);let tot=0,hid=0;const cx=Math.floor(x)+.5,cz=Math.floor(z)+.5;   // 시설 자리와 그 칸 가운데(게임이 '보이는 칸'을 재는 점) 둘 다 가려야 한다
+  for(const b of B){const w=b===B[0]?1.5:1;
+    for(const a of [-.44,0,.44]){const ca=Math.cos(a),sa=Math.sin(a);const ux=b[0]*ca-b[1]*sa,uz=b[0]*sa+b[1]*ca;
+      for(const d of [3,5.5,9,12.5]){const ox=x+ux*d,oz=z+uz*d;if(ox<0||oz<0||ox>=N||oz>=N)continue;
+        tot+=w;if(!losPt(ox,oz,SITE.obsH,x,z,SITE.tgtH)&&!losPt(ox,oz,SITE.obsH,cx,cz,SITE.tgtH))hid+=w;}}}
+  return tot?hid/tot:1;}
+/* 칸 경계까지 반 칸 간격 후보 */
+function siteCands(cx,cz,R0,R1){const o=[];for(let z=Math.max(.5,Math.round((cz-R1)*2)/2);z<=Math.min(N-.5,cz+R1);z+=.5)for(let x=Math.max(.5,Math.round((cx-R1)*2)/2);x<=Math.min(N-.5,cx+R1);x+=.5){const d=Math.hypot(x-cx,z-cz);if(d>=R0&&d<=R1)o.push([x,z,d]);}return o;}
+/* 시설별 터 점수(작을수록 좋음). 가림 정도는 앞선 후보에만 계산한다(시야선이 비싸서) */
+function siteRough(n,k,x,z,used,dh){const t=G.map[Math.floor(z)][Math.floor(x)];let s=dh*1.5;
+  if(used.some(p=>Math.hypot(p.x-x,p.z-z)<BASE.sep))s+=60;
+  if(t.t==='road')s+=k==='toc'?1.2:1.6;                        // 길은 비워 둔다: 곧은 길은 멀리서 훤히 보이고 차가 지나야 한다
+  else if(k==='toc'&&[[0,1],[0,-1],[1,0],[-1,0]].some(([a,b])=>inb(Math.floor(z)+a,Math.floor(x)+b)&&G.map[Math.floor(z)+a][Math.floor(x)+b].t==='road'))s-=.4;   // 지휘소는 길 곁(차량 드나듦)
+  if(t.t==='park'&&!t.yard)s+=k==='toc'?-.3:k==='farp'?2.5:1.2; // 숲: 지휘소는 나무 아래 숨고, 헬기·포는 나무를 베어야 한다
+  const h=siteHalf(k)+.9;let tall=0,near=0;
+  for(let r=Math.floor(z-h);r<=Math.floor(z+h);r++)for(let c=Math.floor(x-h);c<=Math.floor(x+h);c++){if(!inb(r,c))continue;const w=G.map[r][c];if(w.t!=='bldg')continue;near++;tall=Math.max(tall,bldgH(w));}
+  if(k==='farp')s+=Math.max(0,tall-3)*.45;                      // 헬기 진입로: 바로 곁 높은 건물은 장애물
+  if(k==='toc'&&near)s-=.5;                                      // 지휘소: 건물 그늘(골목 마당)에 붙인다
+  {const R=k==='farp'?siteHalf(k)+.3:.5,w=k==='farp'?.25:.4;const PB=sitePB();for(let r=Math.floor(z-R);r<=Math.floor(z+R);r++)for(let c=Math.floor(x-R);c<=Math.floor(x+R);c++){const a=PB.O.get(r*N+c);if(a)for(const q of a)if(Math.abs(q.x-x)<R&&Math.abs(q.z-z)<R)s+=w;}}   // 헬기장은 회전날개 둘레까지 빈 곳   // 치울 차·나무가 적은 빈터
+  return s;}
+function sitePick(n,k,C,used,flatMul,extra,top){const L=[];
+  for(const [x,z,d] of C){const dh=siteFoot(k,x,z,flatMul);if(dh<0)continue;L.push({x,z,s:siteRough(n,k,x,z,used,dh)+(extra?extra(x,z,d):0)});}
+  if(!L.length)return null;L.sort((a,b)=>a.s-b.s);const H=L.slice(0,48);
+  for(const p of H){const B=siteThreats(n,p.x,p.z);const m=siteMask(n,p.x,p.z,B);p.mask=m;p.s+=(1-m)*(SITE.maskW[k]??6);
+    if(B[0]&&B[0][2]<3)p.s+=8;                                   // 적이 3칸 안이면 너무 앞이다
+    p.s+=baseRnd()*.3;}
+  H.sort((a,b)=>a.s-b.s);
+  if(top){const T=H.slice(0,top);return T[Math.floor(baseRnd()*T.length)];}
+  return H[0];}
+/* 출발 지역(후방) 자리: 탄약 보급소, 그리고 거점 곁에 터가 없을 때의 대체 자리 */
+function baseSpot(n,k,used){const dp=typeof depotOf==='function'?depotOf(n):null;const cp=typeof ccpOf==='function'?ccpOf(n):null;
+  const want={toc:.72,fbat:.2,farp:.5}[k];
+  const Z=[];for(let z=.5;z<=N-.5;z+=.5)for(let x=.5;x<=N-.5;x+=.5){const r=Math.floor(z-.01),c=Math.floor(x-.01);if(inZone(n,Math.floor(z),Math.floor(x))||inZone(n,r,c))Z.push([x,z,0]);}
+  if(!Z.length)return null;
+  const ex=(x,z)=>{let s=0;
+    if(k==='asp'){if(!dp)return 1e9;const d=Math.hypot(dp.x-x,dp.z-z);s+=d<.5?3:d;}   // 보급소 바로 곁
+    else{const r=Math.floor(z),c=Math.floor(x);const backW=k==='fbat'?.25:k==='toc'?.45:.65;s+=Math.abs(baseAlong(n,r,c)-(want??.5))*N*.45+baseBack(n,r,c)*backW;
+      if(dp&&Math.hypot(dp.x-x,dp.z-z)<1.5)s+=8;if(cp&&Math.hypot(cp.x-x,cp.z-z)<1.5)s+=8;}
+    return s;};
+  for(const fm of [1,2,3.5]){const p=sitePick(n,k,Z,used,fm,ex);if(p&&p.s<500)return {x:p.x,z:p.z,inBldg:0,mask:p.mask};}
+  return null;}
+/* 거점 곁 전진 자리: 점령한 거점 둘레, 거점보다 우리 쪽(적 반대편)이면서 가린 평지 */
 function baseObjSpot(n,k,used){const objs=baseOwnedObjs(n);if(!objs.length)return null;
-  let best=null,bs=1e9;
-  // 1순위: 거점 인근 6칸 내 평지붕 건물 옥상(뾰족지붕·톱날창고·랜드마크 제외)
-  for(const o of objs){for(let dr=-6;dr<=6;dr++)for(let dc=-6;dc<=6;dc++){
-    const r=o.r+dr,c=o.c+dc;if(!inb(r,c))continue;
-    const cell=G.map[r][c];if(!baseFlatBldg(cell))continue;
-    const x=c+.5,z=r+.5,d=Math.hypot(x-(o.c+.5),z-(o.r+.5));if(d>6.2)continue;
-    let s=d*1.1-((cell.f||1)>=2?0.4:0);
-    if(used.some(p=>Math.hypot(p.x-x,p.z-z)<BASE.sep))s+=60;
-    s+=baseRnd()*.3;if(s<bs){bs=s;best={x,z,inBldg:1};}}}
-  if(best)return best;
-  // 2순위(시골·뾰족지붕만 있는 구역): 거점 옆 평지 마당/공터에 지상 진지로 배치
-  for(const o of objs){for(let dr=-5;dr<=5;dr++)for(let dc=-5;dc<=5;dc++){
-    const r=o.r+dr,c=o.c+dc;if(!inb(r,c))continue;
-    const cell=G.map[r][c];if(!cell||cell.t==='bldg'||cell.t==='water'||cell.t==='road')continue;
-    if(typeof navCost==='function'&&navCost('inf',c+.5,r+.5)<=0)continue;
-    const x=c+.5,z=r+.5,d=Math.hypot(x-(o.c+.5),z-(o.r+.5));if(d<1.2||d>5.2)continue;
-    let s=d;
-    if(used.some(p=>Math.hypot(p.x-x,p.z-z)<BASE.sep))s+=60;
-    s+=baseRnd()*.3;if(s<bs){bs=s;best={x,z,inBldg:0};}}}
-  return best;}
+  const want={fbat:3.5,toc:2.2,farp:3}[k]??2.5;                 // 거점에서 떨어뜨릴 거리(칸): 포는 조금 더 뒤
+  const rearW={toc:.08,farp:.08,fbat:.05}[k]??.06;              // 여러 거점을 가졌으면 우리 출발 지역에 가까운 뒤쪽 거점 곁을 고른다(지휘소·헬기장은 전선 바로 뒤에 두지 않는다)
+  for(const [R1,fm] of [[6.5,1],[9,2]]){const C=[];
+    for(const o of objs){const ox=o.c+.5,oz=o.r+.5;const B=siteThreats(n,ox,oz);const fx=B[0][0],fz=B[0][1];
+      for(const [x,z,d] of siteCands(ox,oz,1.2,R1)){const fwd=((x-ox)*fx+(z-oz)*fz);C.push([x,z,Math.abs(d-want)*.5+Math.max(0,fwd)*.9+baseBack(n,Math.floor(z),Math.floor(x))*rearW]);}}
+    const p=sitePick(n,k,C,used,fm,(x,z,e)=>e);if(p)return {x:p.x,z:p.z,inBldg:0,mask:p.mask};}
+  return baseSpot(n,k,used);}
+/* 진지 변환 자리: 지금 진지에서 1.5~6.5칸, 같은 규칙으로 고른 좋은 자리 여섯 곳 가운데 하나(적이 다음 자리를 짐작 못 하게) */
+function baseScootSpot(n,f,others){const C=siteCands(f.x,f.z,1.6,6.5);
+  for(const fm of [1,2]){const p=sitePick(n,'fbat',C,others,fm,null,6);if(p)return p;}
+  const q=baseSpot(n,'fbat',others);return q;}
 function baseInit(){G.base={};
   const maxObj=Math.max(1,(G.objs||[]).length);
   for(const n of G.order){if(!G.nats[n]||!G.nats[n].alive)continue;const used=[],B={};
@@ -122,7 +192,7 @@ function baseTick(dt){if(BASE.off||!G||G.over||G.scn==='tut')return;if(!G.base){
       if(f.prog<1){const eng=G.units.some(u=>u.nat===nn&&u.type==='eng'&&Math.hypot(u.x-f.x,u.z-f.z)<1.5);
         f.prog=Math.min(1,f.prog+dt/FORT[k].bt*(eng?2:1));if(f.prog>=1){G.fortV=(G.fortV||0)+1;G.fortNV=(G.fortNV||0)+1;if(!isAI(nn)||!G.fog)L(`${natName(nn)} ${FORT[k].n} 다시 운용`);if(typeof tacN==='function')tacN('baseRebuilt');bump();}}
       // 진지 변환이 끝나면 새 자리로
-      if(f.mv&&f.mv<=t&&f.mvTo){f.x=f.mvTo.x;f.z=f.mvTo.z;if(f.mvTo.inBldg!=null)f.inBldg=f.mvTo.inBldg;f.mv=0;f.mvTo=null;G.fortV=(G.fortV||0)+1;bump();}}}
+      if(f.mv&&f.mv<=t&&f.mvTo){f.x=f.mvTo.x;f.z=f.mvTo.z;if(f.mvTo.inBldg!=null)f.inBldg=f.mvTo.inBldg;if(!f.inBldg){baseClear(f.x,f.z,siteHalf(f.k));baseCut(f.x,f.z,f.k);}f.mv=0;f.mvTo=null;G.fortV=(G.fortV||0)+1;bump();}}}
   baseRaid(dt);baseRemember();
   if((G._bsT||0)<=t){G._bsT=t+.5;baseC2Slow();}}
 function baseOthers(n,k){const B=G.base[n],o=[];for(const j in B){if(j===k)continue;const f=baseF(n,j);if(f)o.push(f);}
@@ -179,21 +249,9 @@ regWrap('shellBarrage',6998,'base-fbat',(next,n,r,c,cnt,spread)=>{const f=!BASE.
   f.shotT=G.time||0;
   return;});
 function baseScoot(n,f){const t=G.time||0;const others=baseOthers(n,'fbat');
-  const near=[];
-  // 전진 배치된 포병은 주변 1.5~6.5칸 내 다른 평지붕 건물 또는 비도로 공터로 진지 변환
-  const fr0=Math.floor(f.z),fc0=Math.floor(f.x);
-  for(let dr=-6;dr<=6;dr++)for(let dc=-6;dc<=6;dc++){
-    const r=fr0+dr,c=fc0+dc;if(!inb(r,c))continue;
-    const d=Math.hypot(c+.5-f.x,r+.5-f.z);if(d<=1.5||d>=6.5)continue;
-    const cell=G.map[r][c];
-    if(baseFlatBldg(cell))near.push({r,c,inBldg:1});
-    else if(cell.t!=='bldg'&&cell.t!=='water'&&cell.t!=='road'&&(typeof navCost!=='function'||navCost('inf',c+.5,r+.5)>0))near.push({r,c,inBldg:0});
-  }
-  const sp=near.length?near:baseSpots(n).filter(([r,c])=>{const d=Math.hypot(c+.5-f.x,r+.5-f.z);return d>1.5&&d<6&&G.map[r][c].t!=='road';}).map(([r,c])=>({r,c,inBldg:0}));
-  const ok=sp.filter(p=>!others.some(o=>Math.hypot(o.x-(p.c+.5),o.z-(p.r+.5))<BASE.sep*.8));
-  const C=ok.length?ok:sp;if(!C.length)return;
-  const pick=C[Math.floor(Math.random()*C.length)];
-  f.mv=t+BASE.scootMove;f.mvTo={x:pick.c+.5,z:pick.r+.5,inBldg:pick.inBldg};f._sh=[];if(typeof tacN==='function')tacN('baseScoot');
+  // 둘레 1.5~6.5칸의 가린 평지(건물 옥상은 쓰지 않는다)
+  const pick=baseScootSpot(n,f,others);if(!pick)return;
+  f.mv=t+BASE.scootMove;f.mvTo={x:pick.x,z:pick.z,inBldg:0};f._sh=[];if(typeof tacN==='function')tacN('baseScoot');
   if(!isAI(n)||!G.fog)L(`${natName(n)} 포병 화력진지 진지 변환(대포병 사격 회피) — ${BASE.scootMove}초`);}
 /* 탄약 보급소가 없으면 보급소가 돌지 않는다: 출발 지역 탄약 보충·트럭 적재·보급소 정비로 늘어난 만큼을 되돌린다
    (보급소 자리는 그대로 둔다. 트럭이 돌아갈 곳을 잃지 않게. 트럭이 나눠 준 탄약은 그대로) */
@@ -206,3 +264,20 @@ regWrap('lgTick',6998,'base-asp',(next,dt)=>{if(BASE.off||!G.base)return next(dt
       if(s.a!=null&&u.am>s.a&&!G.units.some(o=>o.type==='sup'&&o.nat===u.nat&&o._srv&&o._srv.includes(u.id)))u.am=s.a;
       if(s.h!=null){if(u.hp>s.h)u.hp=s.h;u._fx=s.fx;if(s.vd&&u.vd){u.vd.mob=s.vd.mob;u.vd.gun=s.vd.gun;if(s.vd.crew)u.vd.crew=s.vd.crew;}}}}});
 regHook('rtTick',6998,'base',dt=>{if(!G||!G.units||G.over)return;baseRemember();baseTick(dt);});
+/* ---------- 작은 야전 시설도 건물 벽을 파고들지 않게 (2026-12-13) ----------
+   지휘소(cpost)·구호소·탄약 집적소·벙커·차량 진지는 칸 가운데만 보고 놓아서, 건물 곁에 찍으면 천막이 벽 속에 박혔다.
+   사람이 놓든 AI가 놓든 시설 터 네 귀퉁이까지 건물·물 칸이 아니어야 한다(참호·철조망·방벽처럼 길을 막는 선형 장애물은 벽에 붙여 막는 게 맞으니 그대로). */
+const SITE_SMALL=new Set(['cpost','aid','ammo','bunker','vpos']);
+{const _cp=fortCanPlace;fortCanPlace=function(n,k,x,z){const why=_cp(n,k,x,z);if(why||!SITE_SMALL.has(k)||!FORT[k])return why;
+   const h=Math.max(FORT[k].len,FORT[k].w)/2+.03;
+   for(const [a,b] of [[-h,-h],[h,-h],[-h,h],[h,h],[0,-h],[0,h],[-h,0],[h,0]]){const t=tileAt(x+a,z+b);if(!t)return '지도 가장자리에 너무 붙었습니다';
+     if(t.t==='bldg')return '건물 벽에 너무 붙었습니다 — 조금 떨어진 빈 땅을 고르세요';if(t.t==='water')return '물가에 너무 붙었습니다';}
+   return null;};}
+/* AI 공성 계획(06j)의 지휘소·구호소·탄약 집적소: 계획한 자리 둘레 0.9칸 안에서 적 쪽에서 가장 가린 빈 땅으로 옮겨 짓는다
+   (교리: 지휘소·구호소는 적 관측·직사에서 은폐된 곳 — 건물 뒤, 능선 뒤, 숲 속) */
+const SITE_HIDE=new Set(['cpost','aid','ammo']);
+if(typeof sgTry==='function'){const _st=sgTry;sgTry=function(n,k,x,z,R,need){if(BASE.off||!SITE_HIDE.has(k)||!inb(Math.floor(z),Math.floor(x)))return _st(n,k,x,z,R,need);
+  let best=null,bs=-1;const B=siteThreats(n,x,z);
+  for(let a=-.9;a<=.91;a+=.3)for(let b=-.9;b<=.91;b+=.3){const d=Math.hypot(a,b);if(d>.95)continue;const px=x+a,pz=z+b;if(fortCanPlace(n,k,px,pz))continue;
+    const s=siteMask(n,px,pz,B)-d*.15;if(s>bs){bs=s;best=[px,pz];}}
+  return best?_st(n,k,best[0],best[1],R,need):_st(n,k,x,z,R,need);};}
