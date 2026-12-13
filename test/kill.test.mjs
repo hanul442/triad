@@ -32,8 +32,8 @@ function near(T, f, d) { const N = T.N; const vx = N / 2 - f.x, vz = N / 2 - f.z
 test('드론이 가까이 보면 적 시설을 식별하고, 멀리서는 모르고, 무엇으로 봤는지 남긴다', () => {
   const T = loadGame(); const G = setup(T);
   const toc = fort(T, 1, 'toc');
-  put(T, 0, 'rifle', ...near(T, toc, 12)); T.bump(); tick(T, 1);
-  assert.equal(kcT(T, 0, toc), undefined, '12칸 밖 소총분대는 모른다');
+  put(T, 0, 'rifle', ...near(T, toc, 15)); T.bump(); tick(T, 1);
+  assert.equal(kcT(T, 0, toc), undefined, '시야(14칸) 밖 소총분대는 모른다(시설은 이제 옥상이 아니라 땅 위라 12칸 직선 길에선 보일 수 있다)');
   put(T, 0, 'drone', ...near(T, toc, 4)); T.bump(); tick(T, 1);
   const K = kcT(T, 0, toc); assert.ok(K, '표적 목록에 오름'); assert.equal(K.lv, 3); assert.equal(K.src, 'drone'); assert.equal(K.ty, 'toc'); assert.equal(K.ph, 'nom');
 });
