@@ -134,7 +134,7 @@ test('건물은 문으로만 드나들고, 안에서는 계단으로 한 층씩 
   // 문은 바깥 면에만 있고, 블록 둘레 칸마다 적어도 하나
   for (let r = 4; r <= 6; r++) for (let c = 4; c <= 6; c++) { const d = dp(r, c); if (r === 5 && c === 5) assert.equal(d.join(''), '0000'); else assert.ok(d.some(Boolean)); }
   const u = T.mkUnit(0, 'rifle', 2, 2); u.x = 2.5; u.z = 2.5;
-  T.orderMoveTo(u, 5.5, 5.5);
+  T.orderMoveTo(u, 5.5, 5.5); u.flT = 4;   // [옥상으로]: 따로 시키지 않으면 맨 위 실내층(3층)에 든다
   // 경로의 어느 구간도 문이 아닌 곳으로 벽을 넘지 않는다
   let px = u.x, pz = u.z; for (const p of u.path) { assert.ok(!wc(u, px, pz, p[0], p[1]), `벽 통과 ${px},${pz}→${p}`); px = p[0]; pz = p[1]; }
   assert.ok(u.path.some(p => p.door === 'b'), '문을 지난다');

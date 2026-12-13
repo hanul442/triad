@@ -18,9 +18,12 @@ test('박공지붕 주택은 옥상에 오를 수 없다: 맨 위 실내층까�
   for (let i = 0; i < 200; i++) T.rtTick(.1);
   assert.equal(u.fl, x.f - 1, '맨 위 실내층에서 멈춘다');
   assert.equal(ev(T, 'onRoof')(u), false);
-  // 평지붕 건물은 옥상까지 오른다
-  const q = findTile(T, y => y.t === 'bldg' && y.f >= 3 && !ev(T, 'gableRoof')(y));
+  // 평지붕 건물도 따로 시키지 않으면 옥상이 아니라 맨 위 실내층에 든다(옥상은 다 드러난다). [옥상으로](flT)를 시키면 오른다
+  const q = findTile(T, y => y.t === 'bldg' && y.f >= 3 && y.f <= 5 && !ev(T, 'gableRoof')(y));
   const v = T.mkUnit(T.G.order[0], 'rifle', q[0], q[1]); v.x = q[1] + .5; v.z = q[0] + .5;
+  for (let i = 0; i < 400; i++) T.rtTick(.1);
+  assert.equal(ev(T, 'onRoof')(v), false);assert.equal(Math.round(v.fl), ev(T, 'roofFl')(T.G.map[q[0]][q[1]]) - 1);
+  v.flT = ev(T, 'topFl')(T.G.map[q[0]][q[1]]);
   for (let i = 0; i < 400; i++) T.rtTick(.1);
   assert.equal(ev(T, 'onRoof')(v), true);
 });
