@@ -10,6 +10,7 @@ function planTagsAt(i){if(!G.plan)return '';const out=[];
   return out.length?` <small class="plan-tag">${out.join(' ')}</small>`:'';}
 function planLine(){if(!G||!G.plan)return '';return G.order.map(n=>{const P=G.plan[n];if(!P||!P.T||!P.T.length)return '';
   const xs=P.T.filter(x=>P.want.includes(x.id)||x.k==='def').slice(0,3).map(x=>`${planBadge(n,x)} ${planName(x)}`);return `${NATS[n].name}: ${xs.join(', ')}`;}).filter(Boolean).join(' · ');}
-if(typeof objLabel==='function'){const _ol=objLabel;objLabel=function(o){const s=_ol(o);if(typeof specOn!=='function'||!specOn())return s;const i=G.objs.indexOf(o);return i<0?s:s+planTagsAt(i);};}
+/* 작전 표시는 HTML이라 지도 위 거점 이름표(objLabelH)에만 붙인다. objLabel은 무전·알림 글자에도 쓰이므로 글자만 돌려준다 */
+function objLabelH(o){const s=objLabel(o);if(typeof specOn!=='function'||!specOn())return s;const i=G.objs.indexOf(o);return i<0?s:s+planTagsAt(i);}
 if(typeof specBar==='function'){const _sb=specBar;specBar=function(){_sb();if(!G||G.over||typeof specFollowed!=='function'||specFollowed())return;
   const ib=typeof document!=='undefined'&&document.querySelector('#actbar #sp-i');if(!ib)return;const l=planLine();if(l&&ib.textContent!==l)ib.textContent=l;};}
