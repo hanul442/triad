@@ -236,9 +236,9 @@ v3Impact=function(x,y,z){if(!V3.on)return;if(!PFX.on)pfxInit();if(!PFX.on)return
   V3.fx=V3.fx.filter((e,i)=>{if(i<n0||!e.o.isSprite||e.o.material.map!==(V3.puffD||V3.puff))return true;V3.G.fx.remove(e.o);e.o.material.dispose();return false;});
   const [x,z]=v3x(r,c);const nf=Math.max(1,f||3);const h=nf*FLOOR_H;const s=.8+Math.min(1.2,nf*.12);
   setTimeout(()=>{if(!V3.on)return;
-    const n=pfxN(30+nf*3);for(let i=0;i<n;i++){const a=i/n*6.283+Math.random()*.3,sp=pfxR(2.2,4.2)*s;pfx({x:x+Math.cos(a)*.35,y:pfxR(.05,.25),z:z+Math.sin(a)*.35,vx:Math.cos(a)*sp,vy:pfxR(.05,.3),vz:Math.sin(a)*sp,drag:1.5,acc:.006,life:pfxR(18,32),s0:.5*s,s1:pfxR(2.2,3.4)*s,col:pfxDustC(),a:.62,fi:.03,rs:(Math.random()-.5)*.2,dl:pfxR(0,.25)});}
-    const m=pfxN(16+nf*2);for(let i=0;i<m;i++){const a=Math.random()*6.283,rr=Math.random()*.4;pfx({x:x+Math.cos(a)*rr,y:pfxR(.1,h*.7),z:z+Math.sin(a)*rr,vx:Math.cos(a)*pfxR(.2,.7),vy:pfxR(.6,1.6),vz:Math.sin(a)*pfxR(.2,.7),drag:.7,acc:.01,life:pfxR(14,24),s0:.4*s,s1:pfxR(1.8,3)*s,col:Math.random()<.3?'#6c635a':'#a99a83',a:.55,fi:.04,dl:pfxR(0,.6)});}
-    pfxEmit({x,y:.1,z,dur:25,rate:1.6,fn:e=>pfx({x:e.x+pfxR(-.5,.5),y:pfxR(.05,.3),z:e.z+pfxR(-.5,.5),vx:pfxR(-.2,.2),vy:pfxR(.1,.3),vz:pfxR(-.2,.2),drag:.4,life:pfxR(10,16),s0:.4,s1:pfxR(1.4,2),col:pfxDustC(),a:.4,fi:.15})});},250);
+    const n=pfxN(30+nf*3);for(let i=0;i<n;i++){const a=i/n*6.283+Math.random()*.3,sp=pfxR(2.2,4.2)*s;pfx({x:x+Math.cos(a)*.35,y:pfxR(.05,.25),z:z+Math.sin(a)*.35,vx:Math.cos(a)*sp,vy:pfxR(.05,.3),vz:Math.sin(a)*sp,drag:1.5,acc:.006,life:pfxR(12,22),s0:.4*s,s1:pfxR(1.8,2.8)*s,col:pfxDustC(),a:.42,fi:.03,rs:(Math.random()-.5)*.2,dl:pfxR(0,.25)});}
+    const m=pfxN(16+nf*2);for(let i=0;i<m;i++){const a=Math.random()*6.283,rr=Math.random()*.4;pfx({x:x+Math.cos(a)*rr,y:pfxR(.1,h*.7),z:z+Math.sin(a)*rr,vx:Math.cos(a)*pfxR(.2,.7),vy:pfxR(.6,1.6),vz:Math.sin(a)*pfxR(.2,.7),drag:.7,acc:.01,life:pfxR(14,24),s0:.4*s,s1:pfxR(1.8,3)*s,col:Math.random()<.3?'#6c635a':'#a99a83',a:.38,fi:.04,dl:pfxR(0,.6)});}
+    pfxEmit({x,y:.1,z,dur:25,rate:1.6,fn:e=>pfx({x:e.x+pfxR(-.5,.5),y:pfxR(.05,.3),z:e.z+pfxR(-.5,.5),vx:pfxR(-.2,.2),vy:pfxR(.1,.3),vz:pfxR(-.2,.2),drag:.4,life:pfxR(10,16),s0:.4,s1:pfxR(1.4,2),col:pfxDustC(),a:.28,fi:.15})});},250);
   return out;};}
 /* 불난 건물: 예전 지붕 연기 스프라이트는 빼고(pfxBldgFires가 그린다), 창 불길·불빛은 그대로 */
 {const _fb=v3FireBuild;v3FireBuild=function(k){const o=_fb.apply(this,arguments);for(const p of o.S){o.g.remove(p.s);p.s.material.dispose();}o.S=[];return o;};}
