@@ -3,10 +3,13 @@
    - 끊긴 경간: 남은 다리 쪽에서 상판 조각이 꺾여 강물에 처박히고, 절단면에서 휘어진 철근이 튀어나오며 콘크리트 잔해 산재
    - 임시 다리(공병이 놓은 것): 베일리교 스타일 측면 강철 트러스 + 상판 철판 띠
    - 공병 버튼 [다리 복구], 폭약 버튼은 다리에도 쓴다. 무너질 때 물보라와 먼지. */
+/* 도로교 칸(철교·끊긴 칸 제외) */
+const brRoad=x=>!!(x&&x.br&&x.br!==3&&x.t!=='water');
+/* 접속 경사판 길이(칸): 다리 끝에서 뭍 칸 안쪽으로 이만큼 교대가 들어가고, 상판 높이에서 길 높이로 내려온다 */
+const BRG_APP=.3;
 function brvBuild(){const T=V3.T;if(!V3.brG){V3.brG=new T.Group();V3.brG.name='bridges';V3.scene.add(V3.brG);}const g=V3.brG;
   for(const o of [...g.children]){g.remove(o);if(o.dispose)o.dispose();}
-  const slab=[],chunk=[],plate=[],pier=[],steel=[],lamp=[];const at=(r,c)=>inb(r,c)?G.map[r][c]:null;
-  const nearWater=(r,c)=>{for(const [dr,dc] of [[-1,0],[1,0],[0,-1],[0,1]]){const y=at(r+dr,c+dc);if(y&&y.t==='water')return true;}return false;};
+  const slab=[],chunk=[],plate=[],pier=[],steel=[],lamp=[],paint=[];const at=(r,c)=>inb(r,c)?G.map[r][c]:null;
 
   for(let r=0;r<N;r++)for(let c=0;c<N;c++){const x=G.map[r][c];const [cx,cz]=v3x(r,c);
     if(x.t==='water'&&x.brX){
@@ -29,52 +32,35 @@ function brvBuild(){const T=V3.T;if(!V3.brG){V3.brG=new T.Group();V3.brG.name='b
       for(let i=0;i<11;i++){const h1=v3Hash(key(r,c),910+i),h2=v3Hash(key(r,c),930+i),h3=v3Hash(key(r,c),950+i);const s=.04+h3*.065;
         chunk.push({x:cx+(h1-.5)*.82,y:.01,z:cz+(h2-.5)*.82,s,sy:s*.55,ry:h1*6,rx:(h2-.5),col:h3<.5?'#6f6b63':'#8c877d'});}
     }
-    else if(x.br&&x.t!=='water'){
-      const H2=x.ro!=='v';
-      const overW=nearWater(r,c);
-      // 1. 콘크리트 교각(수면 아래까지 기둥 2개 + 상부 교각 보)
-      if(overW||(r+c)%2===0){
-        for(const s of [-.34,.34]){
-          pier.push(H2?{x:cx,y:-.14,z:cz+s,sx:.14,sy:.36,sz:.14,col:'#77736b'}:{x:cx+s,y:-.14,z:cz,sx:.14,sy:.36,sz:.14,col:'#77736b'});
-        }
-        pier.push(H2?{x:cx,y:.025,z:cz,sx:.18,sy:.05,sz:.9,col:'#6b6760'}:{x:cx,y:.025,z:cz,sx:.9,sy:.05,sz:.18,col:'#6b6760'});
-      }
-      // 2. 양측 콘크리트 연석 + 강철 가드레일(지주 3개 + 수평 2단 레일)
-      for(const s of [-.45,.45]){
-        slab.push(H2?{x:cx,y:.072,z:cz+s,sx:1.0,sy:.038,sz:.065,col:'#858178'}:{x:cx+s,y:.072,z:cz,sx:.065,sy:.038,sz:1.0,col:'#858178'});
-        for(const hY of [.115,.15]){
-          steel.push(H2?{x:cx,y:hY,z:cz+s,sx:1.0,sy:.012,sz:.016,col:'#4c5256'}:{x:cx+s,y:hY,z:cz,sx:.016,sy:.012,sz:1.0,col:'#4c5256'});
-        }
-        for(const p of [-.35,0,.35]){
-          steel.push(H2?{x:cx+p,y:.115,z:cz+s,sx:.018,sy:.085,sz:.018,col:'#43484c'}:{x:cx+s,y:.115,z:cz+p,sx:.018,sy:.085,sz:.018,col:'#43484c'});
-        }
-      }
-      // 3. 임시 복구 다리(베일리교 철판 + 양측 강철 트러스) vs 상설 강교(워런 트러스 측면 빔)
+    else if(brRoad(x)){
+      // 도로교(콘크리트 거더교). 바깥 가장자리에만 난간을 두고(두 줄 다리 가운데엔 없다), 머리 위에 걸리는 구조물은 없다.
+      const H2=x.ro!=='v',[ar,ac]=H2?[0,1]:[1,0],[lr,lc]=H2?[1,0]:[0,1];
+      const P=(a,l,y,sa,sy,sl,col,ex)=>Object.assign(H2?{x:cx+a,y,z:cz+l,sx:sa,sy,sz:sl,col}:{x:cx+l,y,z:cz+a,sx:sl,sy,sz:sa,col},ex||{});
+      const idx=H2?c:r;const run0=!brRoad(at(r-ar,c-ac)),run1=!brRoad(at(r+ar,c+ac));
+      // 1. 교각: 두 경간마다(다리 끝 칸은 교대가 받친다) 기둥 둘과 머리 보, 물속 기초
+      if(!run0&&!run1&&idx%2===0){for(const s of [-.3,.3]){pier.push(P(0,s,-.15,.13,.34,.13,'#77736b'));pier.push(P(0,s,(typeof WS!=='undefined'?WS.lv:-.19)-.02,.22,.07,.22,'#5f5b54'));}
+        pier.push(P(0,0,.0,.16,.05,.96,'#6b6760'));}
+      // 1b. 운하 다리(강 칸이 아니라 07g가 상판을 안 그린다): 상판·거더·가운데 점선. 난간은 돌 난간(07g5 rail2)
+      if(!x.rv){slab.push(P(0,0,.045,1,.05,1,'#4a4a47'));pier.push(P(0,0,-.025,1,.09,.86,'#8a857b'));
+        const L1=brRoad(at(r+lr,c+lc)),L0=brRoad(at(r-lr,c-lc));if(!L0&&!L1)for(const o of [-.25,.25])paint.push(P(o,0,.072,.2,.004,.02,'#e8e4d8'));   // 가운데 점선
+        else if(L1&&!L0)for(const d of [-.012,.012])paint.push(P(0,.5+d,.072,1,.004,.012,'#d9b23a'));}   // 두 줄 다리 중앙선
+      // 2. 바깥 가장자리: 콘크리트 방호벽 + 강철 난간(지주 셋, 가로대 둘) + 가로등(두 칸마다 엇갈려)
+      for(const s of [-1,1]){if(brRoad(at(r+lr*s,c+lc*s)))continue;const e=s*.465;
+        if(!x.cnl){slab.push(P(0,e,.09,1.0,.05,.06,'#858178'));
+        for(const hY of [.15,.185])steel.push(P(0,e,hY,1.0,.01,.014,'#4c5256'));
+        for(const q of [-.33,0,.33])steel.push(P(q,e,.145,.016,.08,.016,'#43484c'));}
+        if((idx+(s>0?1:0))%2===0){steel.push(P(0,e,.29,.018,.38,.018,'#5c6368'));steel.push(P(0,e-s*.06,.475,.018,.014,.12,'#5c6368'));lamp.push(P(0,e-s*.12,.465,.07,.016,.05,'#f0e6c8'));}}
+      // 3. 다리 끝: 교대(둑에 묻힌 콘크리트 받침)와 접속 경사판. 강이 비스듬하면 둑이 칸 안쪽으로 파여 상판 끝이 떠 보였다
+      for(const [end,d] of [[run0,-1],[run1,1]]){if(!end)continue;const nb=at(r+ar*d,c+ac*d);if(!nb||nb.t==='water'&&!nb.br)continue;
+        const E=BRG_APP,ang=Math.atan2(.07,E);const a=d*(.5+E/2);
+        pier.push(P(a,0,-.16,E,.32,.98,'#7a766e'));
+        slab.push(P(a,0,.018,E/Math.cos(ang),.035,.98,'#4a4a47',H2?{rz:-d*ang}:{rx:d*ang}));
+        for(const s of [-1,1]){if(brRoad(at(r+lr*s,c+lc*s)))continue;slab.push(P(a,s*.465,.06,E,.05,.06,'#858178',H2?{rz:-d*ang}:{rx:d*ang}));}}
+      // 4. 임시 복구 다리(베일리교): 철판 상판 + 양옆 강철 트러스(바깥 가장자리만)
       if(x.rep){
-        for(let i=-2;i<=2;i++)plate.push(H2?{x:cx+i*.19,y:.078,z:cz,sx:.17,sy:.014,sz:.8,col:'#3e423f'}:{x:cx,y:.078,z:cz+i*.19,sx:.8,sy:.014,sz:.17,col:'#3e423f'});
-        for(const s of [-.44,.44]){
-          steel.push(H2?{x:cx,y:.22,z:cz+s,sx:1.0,sy:.02,sz:.024,col:'#525750'}:{x:cx+s,y:.22,z:cz,sx:.024,sy:.02,sz:1.0,col:'#525750'});
-          for(const d of [-.25,.25]){
-            steel.push(H2?{x:cx+d,y:.155,z:cz+s,sx:.24,sy:.016,sz:.016,rz:d>0?.65:-.65,col:'#525750'}
-                        :{x:cx+s,y:.155,z:cz+d,sx:.016,sy:.016,sz:.24,rx:d>0?-.65:.65,col:'#525750'});
-          }
-        }
-      }else if(overW){
-        // 상설 강교 측면 강철 트러스 + 교량 가로등(교차 배치)
-        for(const s of [-.45,.45]){
-          steel.push(H2?{x:cx,y:.27,z:cz+s,sx:1.0,sy:.024,sz:.028,col:'#49525a'}:{x:cx+s,y:.27,z:cz,sx:.028,sy:.024,sz:1.0,col:'#49525a'});
-          for(const d of [-.25,.25]){
-            steel.push(H2?{x:cx+d,y:.175,z:cz+s,sx:.32,sy:.018,sz:.018,rz:d>0?.72:-.72,col:'#49525a'}
-                        :{x:cx+s,y:.175,z:cz+d,sx:.018,sy:.018,sz:.32,rx:d>0?-.72:.72,col:'#49525a'});
-          }
-        }
-        if((r+c)%2===0){
-          // 상부 횡방향 트러스 보 + 가로등 기둥
-          steel.push(H2?{x:cx,y:.27,z:cz,sx:.024,sy:.024,sz:.92,col:'#49525a'}:{x:cx,y:.27,z:cz,sx:.92,sy:.024,sz:.024,col:'#49525a'});
-          const side=(r+c)%4===0?.44:-.44;
-          steel.push(H2?{x:cx,y:.22,z:cz+side,sx:.016,sy:.32,sz:.016,col:'#5c6368'}:{x:cx+side,y:.22,z:cz,sx:.016,sy:.32,sz:.016,col:'#5c6368'});
-          lamp.push(H2?{x:cx,y:.37,z:cz+side*.84,sx:.05,sy:.016,sz:.07,col:'#f0e6c8'}:{x:cx+side*.84,y:.37,z:cz,sx:.07,sy:.016,sz:.05,col:'#f0e6c8'});
-        }
+        for(let i=-2;i<=2;i++)plate.push(P(i*.19,0,.078,.17,.014,.8,'#3e423f'));
+        for(const s of [-1,1]){if(brRoad(at(r+lr*s,c+lc*s)))continue;const e=s*.44;steel.push(P(0,e,.22,1.0,.02,.024,'#525750'));
+          for(const dd of [-.25,.25])steel.push(P(dd,e,.155,.24,.016,.016,'#525750',H2?{rz:dd>0?.65:-.65}:{rx:dd>0?-.65:.65}));}
       }
     }
   }
@@ -83,7 +69,7 @@ function brvBuild(){const T=V3.T;if(!V3.brG){V3.brG=new T.Group();V3.brG.name='b
   const Ms=V3.brMs||(V3.brMs=(()=>{const opt={color:'#ffffff',roughness:.52,metalness:.55};if(maps&&maps.armorN){opt.normalMap=maps.armorN;opt.roughnessMap=maps.armorR;}const m=new T.MeshStandardMaterial(opt);if(typeof v3FowMat==='function')v3FowMat(m);return m;})());
   const Ml=V3.brMl||(V3.brMl=(()=>{const m=new T.MeshStandardMaterial({color:'#f5ebd0',emissive:'#ffe8a8',emissiveIntensity:.5,roughness:.4});return m;})());
   const box=V3.brBox||(V3.brBox=new T.BoxGeometry(1,1,1)),dod=V3.brDod||(V3.brDod=new T.DodecahedronGeometry(1,0));
-  for(const [L,geo,mat] of [[slab,box,M],[pier,box,M],[chunk,dod,M],[plate,box,Ms],[steel,box,Ms],[lamp,box,Ml]]){
+  for(const [L,geo,mat] of [[slab,box,M],[pier,box,M],[chunk,dod,M],[plate,box,Ms],[steel,box,Ms],[lamp,box,Ml],[paint,box,M]]){
     const im=v3Inst(g,geo,mat,L);if(im){im.userData.keepGeo=1;im.userData.keepMat=1;}
   }
   V3.brSeen=G.brV||0;V3.brOf=G;}
