@@ -84,7 +84,7 @@ function aiArmsAdvance(n,u,E,goal){const t=UT[u.type];if(t.fly||t.dteam)return f
   if(t.cap&&gd<1.2)return false;
   // 곡사는 보병 선두 뒤에, 차량은 보병 선두보다 앞서지 않게
   const inf=G.units.filter(o=>o.nat===n&&o!==u&&UT[o.type].cls==='inf'&&!UT[o.type].ind);
-  let stop=t.cap?0:1.5;if(inf.length&&(t.ind||t.cls==='veh')){const front=Math.min(...inf.map(o=>Math.hypot(gx-o.x,gz-o.z)));stop=Math.max(stop,front+(t.ind?(u.type==='spg'?20:14):-1));}
+  let stop=t.cap?0:1.5;if(inf.length&&(t.ind||t.cls==='veh')){const front=Math.min(...inf.map(o=>Math.hypot(gx-o.x,gz-o.z)));stop=Math.max(stop,front+(t.ind?(u.type==='spg'?20:14):.6));}   // 차량은 선두 보병보다 반 칸쯤 뒤(시가전: 보병이 앞에서 길을 열고 전차가 뒤에서 화력 지원). 예전 -1은 한 칸 앞섰다
   if(gd<=stop+1.5)return false;
   // 몇 초 전에 같은 목표로 낸 길을 아직 가는 중이면 그대로 간다(새 길을 다시 내며 끝점이 이리저리 튀지 않게)
   if(u.path&&u.path.length&&u._advG===goal[0]*4096+goal[1]&&(G.time||0)-(u._advPT||0)<6){const e=u.path[u.path.length-1];if(Math.hypot(gx-e[0],gz-e[1])<gd-.3)return true;}
