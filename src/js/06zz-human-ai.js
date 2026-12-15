@@ -290,6 +290,9 @@ function humReflexUnit(u,t,enemies){
   if(typeof pinned==='function'&&pinned(u))return;
 
   humMarkScouted(u,t);
+  // 교차로 앞에서 살핀 뒤(recon-probe 2.5초)엔 가던 길을 그대로 다시 간다. 예전엔 길을 지운 채 다음 AI 판단(몇 초 뒤)까지 서 있어
+  // 교차로마다 3~6초씩 멎었다(점검 5차: 첫 교전 61→124초). 그사이 다른 명령을 받았으면 되살리지 않는다.
+  if(u._humResume&&(u._humLock||0)<=t){const R=u._humResume;u._humResume=null;if(!(u.path&&u.path.length)&&R.tgt===u.tgt&&R.dest===u.dest&&!u.hold&&t-R.t<8)u.path=R.p;}
 
   // 피격/제압 히트맵 학습
   const supp=u.supp||0;
@@ -360,7 +363,7 @@ function humReflexUnit(u,t,enemies){
     if(humIsSilentKillzone(u.nat,nr,nc,t)){
       u._humProbeCd=t+14;
       // 교차로 앞에서 잠깐 멈춰 살핀다(예전엔 옆 엄폐로 비켜 갔다가 2.5초 뒤 원래 길로 돌아와 앞뒤로 흔들렸다).
-      if(Math.hypot(nxt[0]-u.x,nxt[1]-u.z)>.6){u.path=[];u._humState='recon-probe';u._humLock=t+2.5;humStat('recon-probe');return;}
+      if(Math.hypot(nxt[0]-u.x,nxt[1]-u.z)>.6){u._humResume={p:u.path.slice(),t,tgt:u.tgt,dest:u.dest};u.path=[];u._humState='recon-probe';u._humLock=t+2.5;humStat('recon-probe');return;}
     }
   }
 
@@ -517,7 +520,8 @@ regWrap('rtFight',9500,'micro:06zz-ambush',function(_rf,u){
     const myCov=typeof coverAt==='function'?coverAt(u.x,u.z,'inf',objs):0;
     if(myCov>=0.35&&t-(u._humHitT??-99)>8){
       const maxR=UT[u.type].rng[1]||6;
-      const nearE=G.units.find(e=>e.nat!==u.nat&&!UT[e.type].fly&&(!G.fog||seen(e,u.nat))&&canHit(u,e));
+      const R2=(maxR+1.5)*(maxR+1.5);   // 사거리 밖 적은 seen·canHit 전에 거른다(점검 5차: seen 호출 2.9배)
+      const nearE=G.units.find(e=>{if(e.nat===u.nat||UT[e.type].fly)return false;const dx=e.x-u.x,dz=e.z-u.z;if(dx*dx+dz*dz>R2)return false;return (!G.fog||seen(e,u.nat))&&canHit(u,e);});
       if(nearE){
         const d=Math.hypot(nearE.x-u.x,nearE.z-u.z);
         const eCov=typeof coverAt==='function'?coverAt(nearE.x,nearE.z,UT[nearE.type].cls,null):0;

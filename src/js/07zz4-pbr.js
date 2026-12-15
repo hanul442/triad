@@ -133,39 +133,4 @@ if(typeof v3BodyMat==='function'){
     return mat;
   };
 }
-
-// 차량 사격 시 포신/차체 반동 피치
-if(typeof v3FxFire==='function'){
-  const _ff=v3FxFire;
-  v3FxFire=function(a){
-    const r=_ff.apply(this,arguments);
-    try{
-      if(a&&UT[a.type]&&UT[a.type].cls==='veh'&&typeof V3!=='undefined'&&V3.uo&&V3.uo.has(a.id)){
-        const obj=V3.uo.get(a.id);
-        if(obj)obj.userData._recoil=1.0;
-      }
-    }catch(e){}
-    return r;
-  };
-}
-
-if(typeof v3Anim==='function'){
-  const _va=v3Anim;
-  v3Anim=function(dt){
-    const r=_va.apply(this,arguments);
-    try{
-      if(typeof V3!=='undefined'&&V3.uo){
-        for(const obj of V3.uo.values()){
-          if(obj&&obj.userData&&obj.userData._recoil>0.01){
-            obj.userData._recoil*=Math.exp(-(dt||0.016)*11);
-            obj.rotation.x=-obj.userData._recoil*0.09;
-          }else if(obj&&obj.userData&&obj.userData._recoil){
-            obj.userData._recoil=0;
-            obj.rotation.x=0;
-          }
-        }
-      }
-    }catch(e){}
-    return r;
-  };
-}
+/* 사격 반동(v3FxFire→_recoil, v3Anim)은 있지도 않은 v3Anim을 감싸 돌지 않았다. 반동은 07q2-gun 포신 후퇴가 맡는다. 2026-12-15 지움. */

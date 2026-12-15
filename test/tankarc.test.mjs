@@ -131,7 +131,7 @@ test('같은 블록 옆 칸은 지지를 잃어 연쇄로 무너질 수 있고, 
   T.__set('Math', Object.assign(Object.create(Math), { random: () => .01 }));
   F(T, 'scAs')({ x: 8.5, z: 8.5, top: 1, kg: 90 }, () => T.damageBldg(8, 8, 999));
   assert.ok(G._cfq.length >= 1, '옆 칸 차례');
-  G.time = (G.time || 0) + 3; F(T, 'cfTick')();
+  G.time = (G.time || 0) + 7; F(T, 'cfTick')();
   const y = G.map[8][9]; assert.equal(y.t, 'rubble', '옆 동도 무너짐'); assert.equal(y.cdir, 3, '무너진 칸(서쪽)으로 기움');
 });
 

@@ -164,7 +164,8 @@ function falScarFx(r,c,q,kg){if(!V3.on||!V3.T||!q)return;const X=G.map[r][c];if(
   const nx=[0,1,0,-1][q.s],nz=[-1,0,1,0][q.s];
   const fx=nx>0?b[1]:nx<0?b[0]:b[0]+(b[1]-b[0])*q.t,fz=nz>0?b[3]:nz<0?b[2]:b[2]+(b[3]-b[2])*q.t;
   const y=Math.min(v3Top(r,c)-.03,.06+(q.fl+.45)*FLOOR_H);
-  for(let i=0;i<n;i++){const s=.01+Math.random()*.026*Math.min(2.2,big*.6);const out=(.12+Math.pow(Math.random(),1.6)*.85)*Math.min(2.2,.6+big*.3);   // 대부분 벽 밑에, 몇 개만 멀리const lat=(Math.random()-.5)*.8*out;
+  for(let i=0;i<n;i++){const s=.01+Math.random()*.026*Math.min(2.2,big*.6);const out=(.12+Math.pow(Math.random(),1.6)*.85)*Math.min(2.2,.6+big*.3);   // 대부분 벽 밑에, 몇 개만 멀리
+    const lat=(Math.random()-.5)*.8*out;
     chk({x:fx+nx*.03+(nz?0:0)+(Math.random()-.5)*q.R*1.2*Math.abs(nz),y:y+(Math.random()-.5)*q.R,z:fz+nz*.03+(Math.random()-.5)*q.R*1.2*Math.abs(nx),
       vx:nx*out+(nz?lat:0),vy:Math.random()*.6,vz:nz*out+(nx?lat:0),sx:s,col:Math.random()<.4?col:null,own:null,life:24,dl:Math.random()*.15});}
   if(kg>=1.5)falDust(fx+nx*.05,y,fz+nz*.05,.35+big*.1,2);}

@@ -88,24 +88,4 @@ test('V7-3: 보병 3단계 자세(기립/웅크림/포복), CQB 수류탄, 자�
   assert.ok(['stand', 'crouch', 'prone'].includes(a._stance), '3단계 자세 상태 유지');
   assert.ok((G.callouts || []).length >= 1, '전장 말풍선 생성됨');
 });
-
-test('V7-4: Three.js 3D 연출(v3DefSync)이 오류 없이 렌더링되고 런타임 오류가 없다', () => {
-  const T = loadGame(); const G = setup(T);
-  const u = put(T, 0, 'rifle', 10.5, 10.5);
-  u.path = [[14.5, 10.5]];
-  u._fox = { x: 10.5, z: 10.5 };
-  G.airDrops = [{ x: 12.5, z: 12.5, t: 0, exp: 30 }];
-  G.grenades = [{ id: 1, nat: 0, src: u.id, x0: 10.5, z0: 10.5, x1: 12.0, z1: 10.5, t0: 0, T: 1 }];
-
-  const count = T.__eval(`(function(TH){
-    V3.T = TH;
-    V3.scene = new TH.Scene();
-    V3.on = true;
-    UI.sel = G.units[0];
-    v3DefSync();
-    return V3.defG ? V3.defG.children.length : -1;
-  })`)(THREE);
-
-  assert.ok(count >= 5, `3D 연출 메시 생성됨 (${count}개)`);
-  assert.equal((G.errs || []).length, 0, '런타임 에러 0건');
-});
+// V7-4(v3DefSync)는 있지도 않은 v3Render를 감싸 실제 게임에서 한 번도 돌지 않아 2026-12-15 코드와 함께 지웠다(07zz8 머리 주석).

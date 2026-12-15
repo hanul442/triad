@@ -46,7 +46,7 @@ export function build() {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0d1217">
-<meta name="description" content="3D 시가전 턴제 전략 게임. 건물 엄폐·시야 차단·건물 붕괴, 거점 쟁탈, 증원과 화력 지원.">
+<meta name="description" content="3D 실시간 시가전 전술 게임. 건물 엄폐·시야 차단·건물 붕괴, 거점 쟁탈, 증원과 화력 지원.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">

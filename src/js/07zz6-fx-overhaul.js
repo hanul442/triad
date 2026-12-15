@@ -10,28 +10,13 @@
       _pb.apply(this,arguments);
       if(!V3||!V3.on||!V3.T||!V3.G||!V3.G.fx)return;
       const T=V3.T,sc=Math.max(.5,s||1),sq=Math.sqrt(sc);
-      // 1. 3D 반구 충격파 돔 + 지상 폭풍 링
-      const domeGeo=V3._swDome||(V3._swDome=new T.SphereGeometry(1,16,10,0,Math.PI*2,0,Math.PI*.52));
-      const domeMat=new T.MeshBasicMaterial({color:'#ffe4b8',transparent:true,opacity:.48,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide});
-      const dome=new T.Mesh(domeGeo,domeMat);
-      dome.position.set(x,y+.02,z);dome.scale.setScalar(.15*sc);dome.userData.keepGeo=1;
-      V3.G.fx.add(dome);
+      // 1. 지상 폭풍 링(큰 폭발만). 2026-12-15: 빛나는 반구 돔(더하기 혼합 '빛 풍선')은 실제 폭발에 없는 모습이라 지웠다.
+      //    큰 폭발의 충격파는 땅 먼지가 고리로 밀려 나가는 것으로만 보인다(밝은 빛이 아니라 흙빛, 0.5초).
       const t0=performance.now(),dur=360+120*sq;
-      V3.fx.push({o:dome,t0,dur,upd:(m,k)=>{
-        const e=1-Math.pow(1-k,2.4);
-        m.scale.setScalar((.18+e*2.3)*sc);
-        m.material.opacity=.46*(1-k)*(1-k);
-      }});
-      const ringGeo=V3._swRing||(V3._swRing=new T.RingGeometry(.76,1,24).rotateX(-Math.PI/2));
-      const ringMat=new T.MeshBasicMaterial({color:'#d8cbb4',transparent:true,opacity:.55,depthWrite:false,side:T.DoubleSide});
-      const ring=new T.Mesh(ringGeo,ringMat);
-      ring.position.set(x,y+.04,z);ring.scale.setScalar(.2*sc);ring.userData.keepGeo=1;
-      V3.G.fx.add(ring);
-      V3.fx.push({o:ring,t0,dur:dur*1.35,upd:(m,k)=>{
-        const e=1-Math.pow(1-k,2.1);
-        m.scale.setScalar((.25+e*3.1)*sc);
-        m.material.opacity=.5*(1-k);
-      }});
+      if(sc>=1.3){const ringGeo=V3._swRing||(V3._swRing=new T.RingGeometry(.76,1,32).rotateX(-Math.PI/2));
+        const ringMat=new T.MeshBasicMaterial({color:'#b9ad98',transparent:true,opacity:.35,depthWrite:false,side:T.DoubleSide});
+        const ring=new T.Mesh(ringGeo,ringMat);ring.position.set(x,y+.04,z);ring.scale.setScalar(.2*sc);ring.userData.keepGeo=1;V3.G.fx.add(ring);
+        V3.fx.push({o:ring,t0,dur:dur*1.2,upd:(m,k)=>{const e=1-Math.pow(1-k,2.1);m.scale.setScalar((.25+e*2.4)*Math.min(sc,2.6));m.material.opacity=.32*(1-k)*(1-k);}});}
       // 2. 상승 롤링 화염 기둥 + 짙은 흑연 버섯 구름 + 비산 불씨
       if(typeof pfx==='function'&&typeof PFXK==='object'){
         const nCore=Math.min(14,Math.round(5+5*sc));
@@ -46,8 +31,8 @@
         for(let i=0;i<nPlume;i++){
           const a=Math.random()*6.283,r=Math.random()*.25*sc;
           pfx({x:x+Math.cos(a)*r,y:y+.25*sc,z:z+Math.sin(a)*r,
-            vx:Math.cos(a)*(.25+Math.random()*.55)*sc,vy:(.9+Math.random()*1.2)*sq,vz:Math.sin(a)*(.25+Math.random()*.55)*sc,
-            drag:.9,acc:.06,life:(9+Math.random()*7)*sq,s0:.36*sc,s1:(1.45+Math.random()*.9)*sc,
+            vx:Math.cos(a)*(.25+Math.random()*.55)*sq,vy:(.9+Math.random()*1.2)*sq,vz:Math.sin(a)*(.25+Math.random()*.55)*sq,
+            drag:.9,acc:.06,life:(6+Math.random()*5)*Math.min(sq,1.3),s0:.3*Math.min(sc,2),s1:(1.1+Math.random()*.7)*Math.min(sc,2),
             col:i%2?'#1f1c19':'#36312c',a:.88,fi:.04,em:'#ff6b1a',emI:1.35,emK:.045,dl:.06+i*.02,rs:(Math.random()-.5)*.45});
         }
         const nEmb=Math.min(16,Math.round(6+6*sc));
@@ -76,7 +61,7 @@
       pfxEmit({x,y:yy+.06,z,sp,sz,dur,rate:Math.min(5,1.5+(n||2)*.45),fn:e=>{
         pfx({x:e.x+(Math.random()-.5)*e.sp*.6,y:e.y,z:e.z+(Math.random()-.5)*e.sp*.6,
           vy:.12+Math.random()*.18,drag:2,life:.35+Math.random()*.28,
-          s0:.38*e.sz,s1:.62*e.sz,k:PFXK.FLASH,col:'#ff7a22',a:.36,fi:.1,wind:.1});
+          s0:.26*e.sz,s1:.42*e.sz,k:PFXK.FLASH,col:'#ff7a22',a:.22,fi:.1,wind:.1});   // 2026-12-15: 크고 밝아 불 가운데가 하얗게 날아갔다
       }});
       // 2. 열기류를 타고 올라가는 불씨(Embers)
       pfxEmit({x,y:yy+.12,z,sp,sz,dur,rate:Math.min(7,2+(n||2)*.7),fn:e=>{
