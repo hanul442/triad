@@ -34,10 +34,12 @@ test('자리 잡은 뒤 분대는 위층이 비어도 그대로 있는다', () =
   const T = loadGame(); const G = setup(T); bldg(G, 5, 5, 4); T.bump();
   const a = T.mkUnit(0, 'rifle', 5, 5); at(T, a, 5, 5, 0); G.units.push(a);
   const b = T.mkUnit(0, 'rifle', 5, 4); at(T, b, 5, 4); G.units.push(b);
-  for (let i = 0; i < 150; i++) T.rtTick(0.1);
-  T.orderMove(b, 5, 5); for (let i = 0; i < 300; i++) T.rtTick(0.1);
+  // 두 번째 자리(AI)가 사서 보낸 적이 다가와 b가 쏘면(교전 중엔 '자리 잡음'이 아니다) 시험 뜻과 다르게 오른다: 적은 치운다
+  const tick = n => { for (let i = 0; i < n; i++) { T.rtTick(0.1); G.units = G.units.filter(u => u.nat === 0); } };
+  tick(150);
+  T.orderMove(b, 5, 5); tick(300);
   const fb = b.fl; assert.ok(fb < a.fl, `b는 a 아래층 a=${a.fl} b=${fb}`);
-  T.orderMove(a, 5, 1); for (let i = 0; i < 200; i++) T.rtTick(0.1);
+  T.orderMove(a, 5, 1); tick(200);
   assert.notEqual(a.r * 100 + a.c, 505, 'a는 나갔다');
   assert.equal(b.fl, fb, 'b는 자기 층에 그대로');
 });

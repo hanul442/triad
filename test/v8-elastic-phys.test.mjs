@@ -44,70 +44,16 @@ test('V8-1: 탄성 분대(Elastic Squad)는 넓게 산개해 개별 엄폐 슬�
   assert.ok(men.some(m => m.pose === 'kneel' || m.pose === 'prone' || m.inCov), '개별 병사 자율 자세/엄폐 할당됨');
 });
 
-test('V8-2: 차량 스프링-댐퍼 서스펜션이 주포 발사 반동·가속·선회에 반응하고 헬기/전투기 물리 연출이 동작한다', () => {
-  const T = loadGame(); const G = setup(T);
-  const tk = put(T, 0, 'tank', 12.5, 12.5);
-  const gs = put(T, 0, 'gunship', 16.5, 16.5);
-  tk.firedT = G.time || 0;
-
+// V8-2: 차량 서스펜션·헬기 기울기(vehAirPhysTick)는 있지도 않은 v3Render를 감싸 게임에서 한 번도 돌지 않아 2026-12-15 지웠다.
+// 실제로 쓰이는 헬기 항법등·전투기 애프터버너(모형 만들 때 붙임)만 본다.
+test('V8-2: 헬기 항법등과 전투기 애프터버너가 모형에 붙는다', () => {
+  const T = loadGame(); setup(T);
   const res = T.__eval(`(function(TH){
-    V3.T = TH;
-    V3.scene = new TH.Scene();
-    V3.on = true;
-    V3.uo = new Map();
-
-    // 전차 mock 오브젝트 (body + turret)
-    const tkG = new TH.Group();
-    const hull = new TH.Mesh(new TH.BoxGeometry(.6,.3,.4), new TH.MeshBasicMaterial());
-    tkG.add(hull);
-    tkG.userData = { u: G.units[0], body: hull };
-    tkG.position.set(12.5, 0, 12.5);
-    V3.uo.set(G.units[0].id, tkG);
-
-    // 공격헬기 mock 오브젝트
-    const gsG = new TH.Group();
-    gsG.userData = { u: G.units[1] };
-    gsG.position.set(16.5, 1.8, 16.5);
-    V3.uo.set(G.units[1].id, gsG);
-
-    // 초기 틱 -> 전차 발사 반동 + 가속 + 헬기 전진
-    vehAirPhysTick(0.03);
-    const pitchAfterFire = hull.rotation.z;
-    const heaveAfterFire = hull.position.y;
-
-    // 이동 시뮬레이션
-    tkG.position.x += 0.15;
-    tkG.rotation.y += 0.12;
-    gsG.position.x += 0.25;
-    gsG.rotation.y += 0.15;
-    for (let i = 0; i < 6; i++) {
-      tkG.position.x += 0.08;
-      tkG.rotation.y += 0.08;
-      gsG.position.x += 0.12;
-      vehAirPhysTick(0.03);
-    }
-
-    // 전투기 애프터버너 부착 검증
-    const jetG = new TH.Group();
-    attachJetAfterburner(jetG);
-
-    return {
-      pitchAfterFire,
-      heaveAfterFire,
-      rollOnTurn: hull.rotation.x,
-      heliPitch: gsG.rotation.z,
-      heliRoll: gsG.rotation.x,
-      heliLights: !!gsG.userData._navL,
-      jetAfterburner: !!jetG.userData._ab,
-      errs: (G.errs || []).length
-    };
+    V3.T = TH; V3.scene = new TH.Scene(); V3.on = true;
+    const h = new TH.Group(); attachHeliLights(h);
+    const j = new TH.Group(); attachJetAfterburner(j);
+    return { heliLights: !!h.userData._navL, jetAfterburner: !!j.userData._ab };
   })`)(THREE);
-
-  assert.ok(Math.abs(res.pitchAfterFire) > 0.005, `전차 주포 발사 반동 피치 발생 (${res.pitchAfterFire})`);
-  assert.ok(res.heaveAfterFire < 0, `전차 발사 시 서스펜션 하향 압착 (${res.heaveAfterFire})`);
-  assert.ok(Math.abs(res.rollOnTurn) > 0.0005, `선회 시 바디 롤 발생 (${res.rollOnTurn})`);
-  assert.ok(res.heliPitch < -0.05, `헬기 전진 시 기수 숙임(Cyclic Pitch-down: ${res.heliPitch})`);
   assert.equal(res.heliLights, true, '헬기 항법등/스트로브 부착됨');
   assert.equal(res.jetAfterburner, true, '전투기 애프터버너 콘 부착됨');
-  assert.equal(res.errs, 0, '런타임 에러 0건');
 });
