@@ -86,9 +86,11 @@ function aiArmsAdvance(n,u,E,goal){const t=UT[u.type];if(t.fly||t.dteam)return f
   const inf=G.units.filter(o=>o.nat===n&&o!==u&&UT[o.type].cls==='inf'&&!UT[o.type].ind);
   let stop=t.cap?0:1.5;if(inf.length&&(t.ind||t.cls==='veh')){const front=Math.min(...inf.map(o=>Math.hypot(gx-o.x,gz-o.z)));stop=Math.max(stop,front+(t.ind?(u.type==='spg'?20:14):-1));}
   if(gd<=stop+1.5)return false;
+  // 몇 초 전에 같은 목표로 낸 길을 아직 가는 중이면 그대로 간다(새 길을 다시 내며 끝점이 이리저리 튀지 않게)
+  if(u.path&&u.path.length&&u._advG===goal[0]*4096+goal[1]&&(G.time||0)-(u._advPT||0)<6){const e=u.path[u.path.length-1];if(Math.hypot(gx-e[0],gz-e[1])<gd-.3)return true;}
   const P=pathPts(u,gx+(Math.random()-.5)*1.4,gz+(Math.random()-.5)*1.4);if(!P.length)return false;
   // 경로를 따라 최대 7칸, 목표에서 stop만큼 떨어진 곳까지만
   const out=[];let px=ux,pz=uz,left=7;
   for(const p of P){const seg=Math.hypot(p[0]-px,p[1]-pz);const dg=Math.hypot(gx-p[0],gz-p[1]);
     if(seg>left||dg<stop){const f=Math.min(seg>left?left/seg:1,1);if(f>.05)out.push([px+(p[0]-px)*f,pz+(p[1]-pz)*f]);break;}out.push(p);left-=seg;px=p[0];pz=p[1];}
-  if(!out.length)return false;u.path=out;u.tgt=null;u.dest=null;return true;}
+  if(!out.length)return false;u.path=out;u.tgt=null;u.dest=null;u._advG=goal[0]*4096+goal[1];u._advPT=G.time||0;return true;}

@@ -132,14 +132,14 @@ function pfxBlast(x,y,z,s,o){o=o||{};if(!V3.on)return;if(!PFX.on)pfxInit();if(!P
   // 불덩이에서 피어오르는 검은 연기: 처음엔 아래가 불빛으로 주황, 위로 말려 올라가며 바람에 밀린다
   const ns=pfxN(6+5*s*fk);for(let i=0;i<ns;i++){const a=Math.random()*6.283,r=pfxR(0,.3)*s;
     pfx({x:x+Math.cos(a)*r,y:y+pfxR(.05,.3)*s,z:z+Math.sin(a)*r,vx:Math.cos(a)*pfxR(.2,.9)*s,vy:pfxR(.5,1.3)*sq,vz:Math.sin(a)*pfxR(.2,.9)*s,drag:1.1,acc:.04,
-      life:pfxR(7,12)*sq*fk,s0:.25*s,s1:pfxR(1,1.7)*s,col:fk>1?(Math.random()<.5?'#2c2925':'#45403a'):(Math.random()<.5?'#5a5249':'#7a6f61'),a:.85,fi:.03,em:'#ff8030',emI:1.1,emK:.035,dl:pfxR(.03,.12),rs:(Math.random()-.5)*.5});}
+      life:pfxR(6,10)*Math.min(sq,1.3)*Math.min(fk,1.4),s0:.25*s,s1:pfxR(1,1.6)*Math.min(s,2.2),col:fk>1?(Math.random()<.5?'#2c2925':'#45403a'):(Math.random()<.5?'#5a5249':'#7a6f61'),a:.85,fi:.03,em:'#ff8030',emI:1.1,emK:.035,dl:pfxR(.03,.12),rs:(Math.random()-.5)*.5});}
   if(gnd){
     // 바닥을 따라 퍼지는 먼지 고리: 낮게 깔려 오래 머물고 바람에 흘러간다
     const col=o.dust;const nd=pfxN(9+8*s);for(let i=0;i<nd;i++){const a=i/nd*6.283+Math.random()*.5,sp=pfxR(1.6,3.2)*s;
-      pfx({x:x+Math.cos(a)*.1,y:y+pfxR(.04,.14),z:z+Math.sin(a)*.1,vx:Math.cos(a)*sp,vy:pfxR(.05,.25),vz:Math.sin(a)*sp,drag:2.4,acc:.01,life:pfxR(12,24)*sq,s0:.25*s,s1:pfxR(1.1,1.8)*s,col:col||pfxDustC(),a:.6,fi:.03,rs:(Math.random()-.5)*.3});}
+      pfx({x:x+Math.cos(a)*.1,y:y+pfxR(.04,.14),z:z+Math.sin(a)*.1,vx:Math.cos(a)*sp,vy:pfxR(.05,.25),vz:Math.sin(a)*sp,drag:2.4,acc:.03,life:pfxR(6,12)*Math.min(sq,1.3),s0:.25*s,s1:pfxR(1,1.6)*Math.min(s,2.2),col:col||pfxDustC(),a:.5,fi:.03,rs:(Math.random()-.5)*.3});}
     // 솟구치는 흙기둥: 빠르게 올라갔다가 멈춰 걸리고, 흙은 떨어진다
     const nc=pfxN(5+3*s);for(let i=0;i<nc;i++){const a=Math.random()*6.283,sp=pfxR(.1,.6)*s;
-      pfx({x,y:y+.1,z,vx:Math.cos(a)*sp,vy:pfxR(3,5.5)*sq,vz:Math.sin(a)*sp,drag:2.2,acc:-.6,life:pfxR(3,6)*sq,s0:.15*s,s1:pfxR(.7,1.1)*s,col:Math.random()<.5?'#6e6354':'#958871',a:.75,fi:.02,rs:(Math.random()-.5)*.4});}
+      pfx({x,y:y+.1,z,vx:Math.cos(a)*sp,vy:pfxR(3,5.5)*sq,vz:Math.sin(a)*sp,drag:2.2,acc:-.6,life:pfxR(3,5)*Math.min(sq,1.3),s0:.15*s,s1:pfxR(.7,1.1)*s,col:Math.random()<.5?'#6e6354':'#958871',a:.75,fi:.02,rs:(Math.random()-.5)*.4});}
     pfxRing(x,y,z,s);}
   else{const nd=pfxN(5+5*s);for(let i=0;i<nd;i++){const a=Math.random()*6.283,el=pfxR(-.6,.8),sp=pfxR(.8,2)*s;
       pfx({x,y,z,vx:Math.cos(a)*Math.cos(el)*sp,vy:Math.sin(el)*sp,vz:Math.sin(a)*Math.cos(el)*sp,drag:2.5,acc:-.03,life:pfxR(5,10)*sq,s0:.2*s,s1:pfxR(.8,1.4)*s,col:o.dust||'#9c9283',a:.6,fi:.03});}}

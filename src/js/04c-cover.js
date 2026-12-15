@@ -66,7 +66,7 @@ function rawDmg(a,d,counter){const ta=UT[a.type],td=UT[d.type];let v=ta.atk[td.c
   if(eye(a)>=eye(d)+2&&!ta.ind)v*=1.15;
   if(a.supp)v*=.7;v*=1+.1*(a.rank||0);if(counter)v*=.6;
   return v;}
-/* 피해 기댓값 (AI 판단, 턴제식 공격, 경계 사격에 쓴다) */
+/* 피해 기댓값 (AI 판단, 예전 턴제식 공격, 경계 사격에 쓴다) */
 function calcDmg(a,d,counter){const v=rawDmg(a,d,counter);if(!v)return 0;return v*hitP(a,d).p;}
 /* 이 지점 근처에 엄폐가 되는 자리가 있으면 그쪽으로 붙는다 (보병 이동 명령의 도착점) */
 function coverAt(px,pz,cls,objs){const t=tileAt(px,pz);if(!t)return 0;if(t.t==='bldg')return COVK.bldg.v;let b=TT[t.t].cov||0;

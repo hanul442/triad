@@ -59,7 +59,10 @@ function aiThink(n){const N2=G.nats[n];
   for(const u of G.units){if(u.nat!==n||u.job||u.post||u.cqb)continue;const t=UT[u.type];if(t.heli)continue;if(t.kami&&typeof aiFpv==='function'&&aiFpv(n,u,E))continue;if(t.dteam&&E.some(e=>Math.hypot(e.x-u.x,e.z-u.z)<9)&&Math.random()<.85)continue;
     if(u.path&&u.path.length&&Math.random()<.75)continue;
     if(t.ind&&E.some(e=>canHit(u,e))&&Math.random()<.85)continue; // 곡사: 쏠 수 있으면 자리 지킴
-    const goal=aiGoal(n,u,E);if(typeof aiArmsAdvance==='function'&&Math.random()<.7&&aiArmsAdvance(n,u,E,goal))continue;const R=reach(u);let bestT=key(u.r,u.c),bestS=-1e9;const pe=u.path&&u.path.length?u.path[u.path.length-1]:null;const endK=pe?key(Math.floor(pe[1]),Math.floor(pe[0])):-1;
+    const goal=aiGoal(n,u,E);
+    // 앞으로 나아갈지(aiArmsAdvance) 둘레 좋은 자리를 고를지 판단을 부대마다 8~12초 붙든다: 예전엔 생각할 때마다 70% 주사위를 다시 굴려 두 방식이 번갈아 가며 목적지를 반대로 뒤집었다(점검 5차 뒤집힘 111회)
+    const adv=typeof aiArmsAdvance==='function'&&((u._advT||0)>(G.time||0)?u._adv:(u._advT=(G.time||0)+8+Math.random()*4,u._adv=Math.random()<.7));
+    if(adv&&aiArmsAdvance(n,u,E,goal))continue;const R=reach(u);let bestT=key(u.r,u.c),bestS=-1e9;const pe=u.path&&u.path.length?u.path[u.path.length-1]:null;const endK=pe?key(Math.floor(pe[1]),Math.floor(pe[0])):-1;
     for(const k of R.keys()){const r=kr(k),c=kc(k);let s=aiPosScore(u,r,c,goal,E,n);let as=0;
       if(!t.ind)for(const e of E){if(dist(r,c,e.r,e.c)>t.rng[1])continue;const v=aiAtkScore(u,e,r,c,true);if(v>as)as=v;}
       else if(k!==key(u.r,u.c))s-=3;

@@ -76,21 +76,23 @@ function v3JetFlares(j){const g=V3.jets&&V3.jets.get(j.id);if(!g)return;const T=
 /* ---------- 탄착: 포탄과는 급이 다른 큰 폭발 ----------
    가운데 폭탄(P=1)이 제일 크고, 앞뒤 폭탄(P=.6)은 작다. 입자는 07q-pfx(연기·폭발 엔진)에 그리고, 없으면 예전 v3Bomb.
    순서: 화면 전체 섬광 → 큰 불덩이(1초 넘게 굴러 오름) → 버섯구름 기둥 → 바닥을 굴러 나가는 먼지 벽 →
-   흙·잔해, 주변 건물 유리 파편 → 몇 분 남는 검은 연기 기둥과 불. 흔들림·저음은 가까울수록 세다. */
+   흙·잔해, 주변 건물 유리 파편 → 연기 기둥. 흔들림·저음은 가까울수록 세다.
+   2026-12-15: 불덩이·섬광·충격파는 1~2초, 먼지 벽은 5~9초에 걷히고 위로 흩어진다(예전 16~43초 동안 크림색 원판이 깔려 있었음).
+   폭탄 자리 70초짜리 큰 불은 없앴다(구덩이엔 탈 것이 없다): 길바닥은 14초 작은 불, 건물은 건물 불(05h-fire)이 맡는다. */
 const BOOM={P:{main:1,side:.6}};
 function v3ScreenFlash(a){if(typeof document==='undefined'||a<.05)return;let el=V3.flashEl;
   if(!el){el=V3.flashEl=document.createElement('div');el.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:40;opacity:0;background:radial-gradient(circle at 50% 50%,rgba(255,250,236,1) 0%,rgba(255,214,150,.75) 45%,rgba(255,170,90,.35) 100%);mix-blend-mode:screen';document.body.appendChild(el);}
   el.style.transition='none';el.style.opacity=String(Math.min(.95,a));void el.offsetWidth;el.style.transition='opacity .55s cubic-bezier(.2,.7,.3,1)';el.style.opacity='0';}
 // 버섯구름: 불덩이가 솟아오르며 기둥을 끌고, 꼭대기에서 검은 연기가 옆으로 말려 퍼진다
 function pfxMushroom(x,y,z,P){const H=3.4*P,t0=PFX.t,R=.5*P;
-  pfxEmit({x,y,z,dur:2.4,rate:34*P,fn:e=>{const age=PFX.t-t0,h=y+H*(1-Math.exp(-age/.65)),hot=Math.max(0,1-age/1.4);
+  pfxEmit({x,y,z,dur:1.6,rate:30*P,fn:e=>{const age=PFX.t-t0,h=y+H*(1-Math.exp(-age/.65)),hot=Math.max(0,1-age/1.1);
     if(Math.random()<hot*.8)pfx({x:x+pfxR(-R,R)*.6,y:h,z:z+pfxR(-R,R)*.6,vx:pfxR(-.3,.3),vy:pfxR(.3,.8),vz:pfxR(-.3,.3),drag:2,life:pfxR(.5,.9),s0:.5*P,s1:pfxR(.9,1.4)*P,k:PFXK.FIRE,col:'#ffffff',a:.9,fi:.04,rs:(Math.random()-.5)*2,wind:.2});
     const a=Math.random()*6.283,sp=pfxR(.5,1.4)*P;   // 갓: 꼭대기에서 바깥으로 말려 나가는 검은 연기
-    pfx({x:x+Math.cos(a)*R*.5,y:h+pfxR(-.2,.2)*P,z:z+Math.sin(a)*R*.5,vx:Math.cos(a)*sp,vy:pfxR(.1,.5),vz:Math.sin(a)*sp,drag:.9,acc:.02,life:pfxR(16,26),s0:.6*P,s1:pfxR(1.8,2.8)*P,col:Math.random()<.6?'#211e1a':'#3b352e',a:.88,fi:.03,em:'#ff7a2a',emI:hot*1.6,emK:.05,rs:(Math.random()-.5)*.4});
-    if(Math.random()<.6)pfx({x:x+pfxR(-.25,.25)*P,y:y+Math.random()*(h-y),z:z+pfxR(-.25,.25)*P,vx:pfxR(-.1,.1),vy:pfxR(.3,.9),vz:pfxR(-.1,.1),drag:.6,life:pfxR(10,16),s0:.35*P,s1:pfxR(.9,1.4)*P,col:Math.random()<.5?'#5c5248':'#7a6d5c',a:.75,fi:.04,rs:(Math.random()-.5)*.3});}});}
+    pfx({x:x+Math.cos(a)*R*.5,y:h+pfxR(-.2,.2)*P,z:z+Math.sin(a)*R*.5,vx:Math.cos(a)*sp,vy:pfxR(.1,.5),vz:Math.sin(a)*sp,drag:.9,acc:.02,life:pfxR(8,13),s0:.5*P,s1:pfxR(1.3,2)*P,col:Math.random()<.6?'#211e1a':'#3b352e',a:.78,fi:.03,em:'#ff7a2a',emI:hot*1.6,emK:.05,rs:(Math.random()-.5)*.4});
+    if(Math.random()<.6)pfx({x:x+pfxR(-.25,.25)*P,y:y+Math.random()*(h-y),z:z+pfxR(-.25,.25)*P,vx:pfxR(-.1,.1),vy:pfxR(.3,.9),vz:pfxR(-.1,.1),drag:.6,life:pfxR(6,10),s0:.3*P,s1:pfxR(.8,1.2)*P,col:Math.random()<.5?'#5c5248':'#7a6d5c',a:.6,fi:.04,rs:(Math.random()-.5)*.3});}});}
 // 바닥을 굴러 나가는 먼지 벽: 낮고 빠르게 퍼진 뒤 오래 걸려 있다
-function pfxDustWall(x,y,z,P,col){const n=pfxN(40*P);for(let i=0;i<n;i++){const a=i/n*6.283+Math.random()*.3,sp=pfxR(4,7)*P;
-  pfx({x:x+Math.cos(a)*.2,y:y+pfxR(.05,.35)*P,z:z+Math.sin(a)*.2,vx:Math.cos(a)*sp,vy:pfxR(.05,.3),vz:Math.sin(a)*sp,drag:1.5,acc:.01,life:pfxR(16,28),s0:.4*P,s1:pfxR(1.6,2.6)*P,col:col||pfxDustC(),a:.72,fi:.02,rs:(Math.random()-.5)*.3});}}
+function pfxDustWall(x,y,z,P,col){const n=pfxN(30*P);for(let i=0;i<n;i++){const a=i/n*6.283+Math.random()*.3,sp=pfxR(3,5)*P;
+  pfx({x:x+Math.cos(a)*.2,y:y+pfxR(.05,.3)*P,z:z+Math.sin(a)*.2,vx:Math.cos(a)*sp,vy:pfxR(.15,.45),vz:Math.sin(a)*sp,drag:1.8,acc:.03,life:pfxR(5,9),s0:.35*P,s1:pfxR(1.1,1.7)*P,col:col||pfxDustC(),a:.45,fi:.03,rs:(Math.random()-.5)*.3});}}
 // 주변 건물 창이 깨진다: 반짝이는 유리 조각이 벽에서 쏟아진다
 function pfxGlass(x,z,rad){const R=Math.ceil(rad);const r0=Math.floor(z),c0=Math.floor(x);
   for(let r=r0-R;r<=r0+R;r++)for(let c=c0-R;c<=c0+R;c++){if(!inb(r,c)||G.map[r][c].t!=='bldg')continue;const d=Math.hypot(r+.5-z,c+.5-x);if(d>rad+.5||d<.3)continue;
@@ -99,7 +101,7 @@ function pfxGlass(x,z,rad){const R=Math.ceil(rad);const r0=Math.floor(z),c0=Math
       pfx({x:fx,y:pfxR(.2,Math.max(.3,top*.95)),z:fz,vx:-ux*pfxR(.3,1.4),vy:pfxR(-.2,.6),vz:-uz*pfxR(.3,1.4),drag:.6,acc:-4,life:pfxR(.6,1.3),s0:.03,s1:.02,k:PFXK.SPARK,col:'#d6eef6',a:.95,fi:.01,wind:0,dl:pfxR(.03,.2)});}}}
 // 몇 분 남는 검은 연기 기둥
 function pfxPlume(x,y,z,P,dur){pfxEmit({x,y,z,dur,rate:2.4*P,fn:e=>{const age=(PFX.t-e.t1+dur)/dur,k=1-age*.6;
-  pfx({x:e.x+pfxR(-.3,.3)*P,y:e.y+.2,z:e.z+pfxR(-.3,.3)*P,vx:pfxR(-.05,.05),vy:pfxR(.4,.65),vz:pfxR(-.05,.05),drag:.14,acc:0,life:pfxR(18,28),s0:.4*P,s1:pfxR(2.6,3.8)*P*k,col:Math.random()<.6?'#1c1916':'#2e2a25',a:.72*k,fi:.06,em:'#ff6a1a',emI:.8*k,emK:.04,rs:(Math.random()-.5)*.3});}});}
+  pfx({x:e.x+pfxR(-.3,.3)*P,y:e.y+.2,z:e.z+pfxR(-.3,.3)*P,vx:pfxR(-.05,.05),vy:pfxR(.4,.65),vz:pfxR(-.05,.05),drag:.14,acc:0,life:pfxR(12,18),s0:.35*P,s1:pfxR(1.8,2.6)*P*k,col:Math.random()<.6?'#1c1916':'#2e2a25',a:.5*k,fi:.06,em:'#ff6a1a',emI:.8*k,emK:.04,rs:(Math.random()-.5)*.3});}});}
 function sndBigBoom(x,z,P){if(typeof sndVoice!=='function')return;if(typeof sndBoom==='function')sndBoom(x,z,1.6+1.4*P);
   const V=sndVoice(x,z,{vol:1.6*P+.4,dur:7,wet:1.6});if(!V)return;const t=V.t;
   sndTn(V,t,3.6,46,17,1.2*P,'sine',.01);sndNz(V,t+.02,5,'lowpass',180,.5,.9*P,.12,45);            // 땅을 울리는 저음, 길게 구르는 울림
@@ -112,7 +114,7 @@ function v3StrikeBomb(r,c,b){if(!V3.on)return;const main=!b||b.main!==false,P=ma
   v3ScreenFlash((main?.85:.4)*near);if(V3.flash){V3.flash.position.set(x,y+1.2,z);V3.flash.intensity=Math.max(V3.flash.intensity,(main?60:28));V3.flashT=performance.now();}
   pfx({x,y:y+.3,z,life:.18,s0:4*P,s1:8*P,k:PFXK.FLASH,col:'#fff6e0',a:1,fi:.01,wind:0});
   // 불덩이: 포탄(크기 1)의 3배 남짓. 오래 굴러 오르는 큰 불덩이를 덧붙인다
-  pfxBlast(x,y,z,3.2*P,{ground:!onB,fire:2.2});
+  pfxBlast(x,y,z,2.4*P,{ground:!onB,fire:1.6});
   const nf=pfxN(28*P);for(let i=0;i<nf;i++){const a=Math.random()*6.283,el=pfxR(.1,1.3),sp=pfxR(1,2.6)*P;
     pfx({x,y:y+.15,z,vx:Math.cos(a)*Math.cos(el)*sp,vy:Math.sin(el)*sp+.8,vz:Math.sin(a)*Math.cos(el)*sp,drag:3,acc:.5,life:pfxR(.9,1.7),s0:.4*P,s1:pfxR(1,1.6)*P,k:PFXK.FIRE,col:'#ffffff',a:.95,fi:.03,rs:(Math.random()-.5)*2,wind:.2});}
   pfxMushroom(x,y,z,P);
@@ -122,7 +124,9 @@ function v3StrikeBomb(r,c,b){if(!V3.on)return;const main=!b||b.main!==false,P=ma
   if(typeof v3Debris==='function')v3Debris(x,y+.2,z,Math.round(36*P),1.6*P);dsSpray(x,y+.25,z,Math.round(240*P),2.1*P);dsScar('crater',x,z,.55*P);
   if(main)pfxGlass(x,z,2.2);
   // 남는 것: 검은 연기 기둥과 불
-  pfxPlume(x,onB?top*.8:.05,z,P,main?150:60);if(typeof pfxFire==='function')pfxFire(x,z,onB?top*.8:.03,main?7:3,main?70000:35000,.9*P);else dsFires(x,z,5,50000,1.2);
+  // 남는 것: 길바닥에 떨어진 폭탄만 구덩이에서 연기 기둥과 잠깐 타는 불(연료가 없어 오래 안 탄다). 건물에 맞으면 건물 불(05h-fire)이 연기와 불을 맡는다
+  if(!onB){pfxPlume(x,.05,z,P,main?50:25);if(typeof pfxFire==='function')pfxFire(x,z,.03,main?2:1,main?14000:8000,.5*P);else dsFires(x,z,3,14000,.8);}
+  else pfxPlume(x,top*.8,z,P*.7,main?25:12);
   // 흔들림: 가까우면 크게. 땅울림은 조금 늦게 한 번 더
   V3.shake=Math.max(V3.shake,(main?1.25:.6)*near);if(main)V3.fx.push({o:new V3.T.Object3D(),t0:performance.now()+260,dur:60,upd:o=>{if(!o.userData.d){o.userData.d=1;V3.shake=Math.max(V3.shake,.5*near);}}});
   sndBigBoom(x,z,P);if(main&&typeof specStrikeHit==='function')specStrikeHit(x,z);

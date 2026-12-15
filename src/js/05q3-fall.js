@@ -12,7 +12,10 @@
    잔해 칸은 05o-wreck 잔해 더미(엄폐·길 좁힘)를 그대로 쓴다. 숫자(확률·잔해 깊이)는 게임 어림값이다. */
 const CF={
   chain:{panel:.55,apt:.4,ware:.45,house:.35,villa:.3,shop:.35,factory:.35,school:.3,office:.25,tower:.22},chainDef:.35,
-  chainDecay:.55,chainGen:4,delay:[.7,2.2],
+  chainDecay:.5,chainGen:2,delay:[2.6,6.5],   // 2026-12-15: 4대·0.7~2.2초 → 2대·2.6~6.5초(한 블록이 '우다다' 연달아 무너지던 것)
+  joint:{house:0,villa:0,cabin:0},                // 한 필지에 따로 선 집·빌라는 기둥을 나눠 쓰지 않는다 → 번지지 않음
+  tallK:.15,           // 옆 칸이 무너진 칸보다 두 배 넘게 높으면(타워 옆 기단이 무너짐) 지지를 거의 안 잃는다
+  maxBlk:3,            // 한 블록에서 연쇄로 무너질 수 있는 칸 수(한 번 번질 때)
   leanMin:.5,          // 옆면 무게가 전체의 이 비율 넘으면 그쪽으로 쓰러진다
   off:0,               // 1이면 끔(측정용 J_OFF=cf)
   reach:.125,          // 잔해가 닿는 거리 ≈ 높이의 절반: 층 × 3 m × .5 ÷ 12 m = 층 × .125칸
@@ -50,15 +53,21 @@ regWrap('wrkCollapse',5173,'fall-spill',function(next,r,c,f0){const x=G.map[r][c
     const near=G.debris.some(d=>inBox(d,p.x,p.z,.02));if(!near)continue;if(p.k==='car')wrkPropSet(p,'crush');else if(p.k!=='barrier')wrkPropSet(p,'dead');}
   wrkNav();wrkReroute(c+.5+dc*.5,r+.5+dr*.5,2.2);});
 /* 연쇄 붕괴: 같은 블록 옆 칸에 차례를 건다 */
-function cfChain(r,c,blk,f0,gen){gen=gen||(G.map[r][c]._cg||0);if(blk==null||gen>=CF.chainGen)return;const now=G.time||0;const Q=G._cfq||(G._cfq=[]);
+function cfChain(r,c,blk,f0,gen){const x0=G.map[r][c];gen=gen||(x0._cg||0);if(blk==null||gen>=CF.chainGen)return;const now=G.time||0;const Q=G._cfq||(G._cfq=[]);
+  const ks0=x0.ks||(x0.dist==='res'&&(x0.f||f0)<=2?'house':null);if(CF.joint[ks0]===0||x0.cabin)return;   // 따로 선 집: 옆집까지 번지지 않는다
+  const B=G._cfB||(G._cfB={});if((B[blk]||0)>=CF.maxBlk)return;
   for(let s=0;s<4;s++){const [dr,dc]=CF_SIDE[s];const a=r+dr,b=c+dc;if(!inb(a,b))continue;const y=G.map[a][b];if(y.t!=='bldg'||y.blk!==blk)continue;if(Q.some(q=>q.r===a&&q.c===b))continue;
-    Q.push({r:a,c:b,s:(s+2)%4,gen:gen+1,f0,t:now+CF.delay[0]+Math.random()*(CF.delay[1]-CF.delay[0])});}}
+    if(CF.joint[y.ks]===0||y.cabin)continue;
+    // 다음 칸은 앞 칸이 무너지고 한참 뒤에(잔해 무게가 옮겨 가며 서서히): 세대가 내려갈수록 더 늦게
+    Q.push({r:a,c:b,s:(s+2)%4,gen:gen+1,f0,blk,t:now+(CF.delay[0]+Math.random()*(CF.delay[1]-CF.delay[0]))*(1+.5*gen)});}}
 function cfTick(){const Q=G._cfq;if(!Q||!Q.length)return;const now=G.time||0;
   for(const q of Q.slice()){if(q.t>now)continue;Q.splice(Q.indexOf(q),1);const y=G.map[q.r][q.c];if(y.t!=='bldg')continue;
     let p=(CF.chain[y.ks]??CF.chainDef)*Math.pow(CF.chainDecay,q.gen-1);p*=.6+.8*(1-y.bhp/y.bmax);   // 이미 상한 칸은 더 쉽게
     if(Math.min(y.f,q.f0)<=1)p*=.5;                                                                  // 단층은 짧게 끝난다
+    if(y.f>2*Math.max(1,q.f0))p*=CF.tallK;                                                           // 낮은 기단이 무너져도 높은 탑은 서 있다
+    const B=G._cfB||(G._cfB={});if((B[q.blk??y.blk]||0)>=CF.maxBlk)p=0;
     const [dr,dc]=CF_SIDE[q.s];const ctx={chain:q.s,x:q.c+.5+dc*.6,z:q.r+.5+dr*.6,kg:5};
-    if(Math.random()<p){y._cg=q.gen;if(typeof tacN==='function')tacN('cf_chain');
+    if(Math.random()<p){y._cg=q.gen;const bk=q.blk??y.blk;B[bk]=(B[bk]||0)+1;if(typeof tacN==='function')tacN('cf_chain');
       L(`${y.obj!=null&&G.objs[y.obj]?G.objs[y.obj].name+' ':''}연쇄 붕괴 — 같은 건물 옆 동이 무너짐`);
       if(typeof scAs==='function')scAs(ctx,()=>damageBldg(q.r,q.c,y.bhp+y.bmax));else damageBldg(q.r,q.c,y.bhp+y.bmax);}
     else{// 버텼지만 금이 가고 무너진 쪽 위층이 내려앉을 수 있다

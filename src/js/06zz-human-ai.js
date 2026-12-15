@@ -517,7 +517,8 @@ regWrap('rtFight',9500,'micro:06zz-ambush',function(_rf,u){
     const myCov=typeof coverAt==='function'?coverAt(u.x,u.z,'inf',objs):0;
     if(myCov>=0.35&&t-(u._humHitT??-99)>8){
       const maxR=UT[u.type].rng[1]||6;
-      const nearE=G.units.find(e=>e.nat!==u.nat&&!UT[e.type].fly&&(!G.fog||seen(e,u.nat))&&canHit(u,e));
+      const R2=(maxR+1.5)*(maxR+1.5);   // 사거리 밖 적은 seen·canHit 전에 거른다(점검 5차: seen 호출 2.9배)
+      const nearE=G.units.find(e=>{if(e.nat===u.nat||UT[e.type].fly)return false;const dx=e.x-u.x,dz=e.z-u.z;if(dx*dx+dz*dz>R2)return false;return (!G.fog||seen(e,u.nat))&&canHit(u,e);});
       if(nearE){
         const d=Math.hypot(nearE.x-u.x,nearE.z-u.z);
         const eCov=typeof coverAt==='function'?coverAt(nearE.x,nearE.z,UT[nearE.type].cls,null):0;

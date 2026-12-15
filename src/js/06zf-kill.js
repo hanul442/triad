@@ -56,8 +56,11 @@ function kcSee(n,K,key,o,lv,src){const t=kcNow();let T=K.list.get(key);
   return T;}
 const KC_SRC={eye:'관측',drone:'드론',air:'항공 관측',cbr:'대포병 레이더',ew:'전파 방향 탐지'};
 /* ---------- 0.5초마다: 탐지·식별 고치기, 평가 ---------- */
+/* 킬체인은 0.5초마다 도는 느린 판단이라 0.5초 안에 만든 시야(visSet 캐시)면 G.ver가 바뀌었어도 그대로 쓴다.
+   예전엔 매번 모든 세력 시야를 새로 계산해 틱의 35%를 썼다(점검 5차). 시야 계산 자체는 그대로(04b visSet). */
+function kcVis(n){const c=G._vc&&G._vc['v'+n];const tq=Math.floor((G.time||0)*4);if(c&&c.tq!=null&&tq-c.tq<=2&&tq>=c.tq)return c.s;return visSet(n);}
 function kcTick(){const t=kcNow();
-  for(const n of G.order){const N2=G.nats[n];if(!N2||!N2.alive)continue;const K=kcOf(n);const V=visSet(n);
+  for(const n of G.order){const N2=G.nats[n];if(!N2||!N2.alive)continue;const K=kcOf(n);const V=kcVis(n);
     // 1) 시설
     for(const f of G.forts||[]){if(!KC.forts[f.k]||f.nat===n||!hostile(n,f.nat)||f.prog<1)continue;
       if(!V.has(key(Math.floor(f.z),Math.floor(f.x))))continue;const s=kcFortSeer(n,f);
