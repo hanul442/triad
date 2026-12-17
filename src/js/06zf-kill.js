@@ -59,9 +59,9 @@ const KC_SRC={eye:'관측',drone:'드론',air:'항공 관측',cbr:'대포병 레
 /* 킬체인이 묻는 칸만 본다(성능): 예전엔 세력 시야 전체(visSet)를 0.5~0.75초 묵혀 다시 썼는데, 그 계산이 틱의 11%였다.
    이제는 물어본 칸 근처 아군 부대의 시야(unitFov, 부대마다 캐시)만 따진다. 답은 지금 만든 visSet(n).has(칸)과 같다
    (부대가 선 칸 + 시야 점 + 06j 관측소 점). 시야가 닿을 수 없는 먼 부대는 건너뛴다. */
-function kcFovTiles(u){const p=unitFov(u);const c=u._kcT;if(c&&c.p===p)return c.s;const M=N*FOW_R,s=new Set();
+function kcFovTiles(u){const p=unitFov(u);const c=u._kcFv;if(c&&c.p===p)return c.s;const M=N*FOW_R,s=new Set();
   for(const q of p){const i=q%M,j=(q-i)/M;s.add(Math.floor(j/FOW_R)*N+Math.floor(i/FOW_R));}
-  Object.defineProperty(u,'_kcT',{value:{p,s},writable:true,configurable:true,enumerable:false});return s;}
+  Object.defineProperty(u,'_kcFv',{value:{p,s},writable:true,configurable:true,enumerable:false});return s;}
 function kcVis(n){const U=[];for(const u of G.units){if(u.nat!==n)continue;const [x,z]=posOf(u);
     const v=Math.max(visRange(u),typeof visDay==='function'?visDay(u):0)+.3;U.push({u,x,z,v});}
   const memo=new Map();let ops=null;
