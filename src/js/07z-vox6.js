@@ -127,7 +127,7 @@ function v6Variants(k,o,c){const {cs,hq}=c;const n=o.nat??(o.u?o.u.nat:0);const 
       return v6Mix([[`${hq}, 여기는 ${cs}.`,`${hq}, ${cs}.`],[`통제선 ${pl} 통과.`,`${pl} 도착, 계속 간다.`],rest?[`목표까지 ${rest}미터.`,`남은 거리 ${rest}미터.`]:'',
         [`현재 ${c.place}.`,''],[o.foe?'전방에 적 움직임.':'적 접촉 없음.',''],'이상.']);}
     case 'logi':{const s=o.s,e=o.e;const t=voxCsKo(e);
-      return v6Mix([[`${t}, 여기는 ${voxCsKo(s)}.`,`${t}, ${voxCsKo(s)}.`],['보급 나간다.','탄약 싣고 간다.','보급 출발.'],[`${v6Dm(e.x-s.x,e.z-s.z)}.`,''],['뒤쪽에서 받아라.','만날 곳은 너희 뒤쪽.',''],'이상.']);}
+      return v6Mix([[`${t}, 여기는 ${voxCsKo(s)}.`,`${t}, ${voxCsKo(s)}.`],s.type==='fuel'?['급유 나간다.','기름 싣고 간다.','유조차 출발.']:['보급 나간다.','탄약 싣고 간다.','보급 출발.'],[`${v6Dm(e.x-s.x,e.z-s.z)}.`,''],['뒤쪽에서 받아라.','만날 곳은 너희 뒤쪽.',''],'이상.']);}
     case 'resup':{const u=o.u;return v6Mix([[`${hq}, 여기는 ${cs}.`,`${hq}, ${cs}.`],['탄약 보급 받았음.','재보급 완료.','탄약 수령 완료.'],[`${v6Ammo(u.type)} 충분.`,'탄약 양호.'],['임무 복귀한다.','다시 전진한다.','현 위치 사수.'],['끝.','']]);}
     case 'ambgo':{const a=o.a,p=o.p,ak=voxCsKo(a);const d=voxM(Math.hypot(p[0]-a.x,p[1]-a.z));
       return v6Mix([[`${o.cs}, 여기는 ${ak}.`,`${o.cs}, ${ak}.`],['지금 출발.','환자 받으러 간다.','후송 간다.'],[`${d}미터, 곧 도착.`,`${voxPlaceKo(p[0],p[1])}까지 ${d}미터.`],['연막 준비하라.','환자 길가로 옮겨라.','도착하면 연막.'],'이상.']);}}
