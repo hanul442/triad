@@ -108,7 +108,7 @@ function menPlan(u,M){const L=M.filter(menAct);if(!L.length)return;const th=menT
       let hug=0;for(const [p,q] of [[1,0],[-1,0],[0,1],[0,-1]]){const tt=tileAt(x+p*.15,z+q*.15);if(tt&&tt.t==='bldg'){hug=.24;break;}}
       let dyn=0;
       if(G.craters&&G.craters.some(cr=>Math.hypot(cr.x-x,cr.z-z)<(cr.r||.35)+.45))dyn+=.42;
-      if(G.covers&&G.covers.some(co=>Math.hypot(co.x-x,co.z-z)<(co.r||.35)+.65))dyn+=.34;
+      if(G.covers&&covAny(x,z,.65))dyn+=.34;   // 칸 묶음으로(같은 답, 성능)
       if(apcs.some(v=>Math.hypot(v.x-x,v.z-z)<1.25&&((x-v.x)*ux+(z-v.z)*uz)<.15))dyn+=.38;
       if(u._fox&&Math.hypot(u._fox.x-x,u._fox.z-z)<.6)dyn+=.45;
       C.push({x,z,cov:cov+hug+dyn,s:cov+hug+dyn-rad*.11+(t.t==='rubble'?.08:0)+(typeof trenchAt==='function'&&trenchAt(x,z)?.65:0)});}}
