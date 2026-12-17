@@ -32,6 +32,7 @@ function brvBuild(){const T=V3.T;if(!V3.brG){V3.brG=new T.Group();V3.brG.name='b
       for(let i=0;i<11;i++){const h1=v3Hash(key(r,c),910+i),h2=v3Hash(key(r,c),930+i),h3=v3Hash(key(r,c),950+i);const s=.04+h3*.065;
         chunk.push({x:cx+(h1-.5)*.82,y:.01,z:cz+(h2-.5)*.82,s,sy:s*.55,ry:h1*6,rx:(h2-.5),col:h3<.5?'#6f6b63':'#8c877d'});}
     }
+    else if(brRoad(x)&&x.avlb)continue;   // 교량 전차가 펼친 다리는 07zv6-engr가 그린다
     else if(brRoad(x)){
       // 도로교(콘크리트 거더교). 바깥 가장자리에만 난간을 두고(두 줄 다리 가운데엔 없다), 머리 위에 걸리는 구조물은 없다.
       const H2=x.ro!=='v',[ar,ac]=H2?[0,1]:[1,0],[lr,lc]=H2?[1,0]:[0,1];
