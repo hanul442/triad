@@ -207,9 +207,12 @@ test('증원은 집결지에만, 화력 지원은 쿨다운이 지나야 다시'
   const sp = T.deploySpots(0, 'rifle')[0];
   assert.ok(T.buy(0, 'rifle', T.kr(sp), T.kc(sp)));
   assert.equal(G.nats[0].cp, 27);
+  { const m = T.mkUnit(0, 'mortar', mid + 4, mid); m.path = []; }   // 연막은 실제 박격포가 쏜다(06zg-gear)
   assert.ok(T.support(0, 'smoke', mid, mid));
   assert.equal(T.support(0, 'smoke', mid, mid), false, '곧바로 두 번째 지원은 거부');
-  assert.equal(G.map[mid][mid].smoke, 3);
+  assert.ok(!(G.map[mid][mid].smoke > 0), '포탄이 떨어지기 전엔 아직');
+  for (let i = 0; i < 60; i++) T.rtTick(.1);
+  assert.equal(G.map[mid][mid].smoke, 3, '포탄이 떨어진 뒤 연막');
   G.time += 25;
   assert.ok(T.support(0, 'smoke', mid, mid), '쿨다운 뒤에는 가능');
 });
@@ -740,7 +743,8 @@ test('미사일: 다연장 로켓은 로켓 여러 발을 띄우고, 탄도미�
   T.rtTick(0.1); assert.equal(G.shells.filter(s => s.type === 'mlrs').length, 12);
   const e = T.mkUnit(1, 'rifle', 20, 8), sp = T.mkUnit(0, 'drone', 20, 4); e.hold = sp.hold = true; G.nats[0].cp = 99; G.nats[0].supT = 0;
   assert.ok(T.support(0, 'tbm', 20, 8)); const hp0 = e.hp; T.rtRun(4); assert.equal(e.hp, hp0, '아직 안 떨어짐');
-  T.rtRun(5); assert.ok(!G.units.includes(e) || e.hp < hp0, '떨어진 뒤 피해');
+  for (let i = 0; i < 60 && G.units.includes(e) && e.hp >= hp0; i++) T.rtRun(1);   // 발사 차량이 나가 미사일을 세워 쏜다(06zg-gear)
+  assert.ok(!G.units.includes(e) || e.hp < hp0, '떨어진 뒤 피해');
 });
 
 test('전투 기록: 붕괴·격파·거점·탄흔이 남고, 끝나면 통계와 주요 장면이 나온다', () => {
