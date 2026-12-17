@@ -59,7 +59,9 @@ test('바스토뉴: 날씨가 개기 전엔 지원 사격을 못 부르고, 보�
   const u = G.units.find(v => v.nat === 0 && v.type === 'rifle'); u.am = 1;
   G.time = 420; T.rtRun(.3);
   assert.equal(G.camp.st.drop, 1); assert.equal(G.wx, 'clear');
-  assert.ok(u.am > 1, '재보급'); assert.equal(T.canSupport(0, 'smoke', X.r, X.c), true, '날씨가 개면 지원 가능');
+  assert.ok(u.am > 1, '재보급');
+  { const c2 = X.c + 3 < T.N ? X.c + 3 : X.c - 3; const m = T.mkUnit(0, 'mortar', X.r, c2); m.x = c2 + .5; m.z = X.r + .5; m.path = []; }   // 연막은 실제 박격포가 쏜다(06zg-gear)
+  assert.equal(T.canSupport(0, 'smoke', X.r, X.c), true, '날씨가 개면 지원 가능');
 });
 
 test('바스토뉴: 제4기갑사단 선봉이 시내 교차로에 닿으면 성공', () => {
