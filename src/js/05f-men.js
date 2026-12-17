@@ -108,7 +108,7 @@ function menPlan(u,M){const L=M.filter(menAct);if(!L.length)return;const th=menT
       let hug=0;for(const [p,q] of [[1,0],[-1,0],[0,1],[0,-1]]){const tt=tileAt(x+p*.15,z+q*.15);if(tt&&tt.t==='bldg'){hug=.24;break;}}
       let dyn=0;
       if(G.craters&&G.craters.some(cr=>Math.hypot(cr.x-x,cr.z-z)<(cr.r||.35)+.45))dyn+=.42;
-      if(G.covers&&G.covers.some(co=>Math.hypot(co.x-x,co.z-z)<(co.r||.35)+.65))dyn+=.34;
+      if(G.covers&&covAny(x,z,.65))dyn+=.34;   // 칸 묶음으로(같은 답, 성능)
       if(apcs.some(v=>Math.hypot(v.x-x,v.z-z)<1.25&&((x-v.x)*ux+(z-v.z)*uz)<.15))dyn+=.38;
       if(u._fox&&Math.hypot(u._fox.x-x,u._fox.z-z)<.6)dyn+=.45;
       C.push({x,z,cov:cov+hug+dyn,s:cov+hug+dyn-rad*.11+(t.t==='rubble'?.08:0)+(typeof trenchAt==='function'&&trenchAt(x,z)?.65:0)});}}
@@ -163,7 +163,7 @@ function menTick(u,dt){let M=u._men;if(!M)M=menInit(u);const t=G.time||0;
       m.pose=m.pr>0?'prone':(m.inCov?'kneel':(u._stance==='prone'?'prone':(u._stance==='crouch'?'kneel':null)));}            // 개별 병사 자율 자세
     // 곧장 못 가면(벽·건물 경계) 분대장이 지나간 발자국을 거꾸로 따라간다: 지금 자리에서 곧게 보이는 가장 앞쪽 발자국으로
     if(Math.hypot(gx-m.x,gz-m.z)>.006&&!menClear(u,m.x,m.z,gx,gz)){const w=menVia(u,m,t,gx,gz);if(w){gx=w[0];gz=w[1];}}
-    if(typeof vegPush==='function'){const q=vegPush(gx,gz,m.x,m.z);if(q&&menClear(u,gx,gz,q[0],q[1])){gx=q[0];gz=q[1];}}   // 설 자리가 나무·덤불 안이면 바깥으로(05f4-veg)
+    if(typeof vegPush==='function'){const q=vegPush(gx,gz,m.x,m.z);if(q&&(q[0]!==gx||q[1]!==gz)&&menClear(u,gx,gz,q[0],q[1])){gx=q[0];gz=q[1];}}   // 밀 곳이 제자리면 검사할 것 없다(성능)   // 설 자리가 나무·덤불 안이면 바깥으로(05f4-veg)
     let dx=gx-m.x,dz=gz-m.z,d=Math.hypot(dx,dz);
     if(d>.006&&typeof vegSteer==='function'&&!(m.vfree>t)){const s=vegSteer(m.x,m.z,dx/d,dz/d,Math.min(d,.12));dx=s[0]*d;dz=s[1]*d;}   // 앞에 줄기가 있으면 돌아간다
     if(d>.3)dash=Math.max(dash,1.7);else if(d>.12)dash=Math.max(dash,1.25);if(m.cat)dash=Math.max(dash,2);   // 뒤처진 병사는 달려서 따라붙는다

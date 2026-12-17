@@ -166,9 +166,7 @@ function dynCoverOf(u){
     }
   }
   // 파괴 차량 잔해·바리케이드 엄폐
-  for(const o of G.covers||[]){
-    if(Math.hypot(o.x-u.x,o.z-u.z)<(o.r||.35)+.85)return 'wreck';
-  }
+  if(covAny(u.x,u.z,.85))return 'wreck';   // 칸 묶음으로 가까운 것만(같은 답, 성능)
   // 포탄 구덩이(G.craters) 엄폐
   for(const cr of G.craters||[]){
     if(Math.hypot(cr.x-u.x,cr.z-u.z)<(cr.r||.35)+.55)return 'crater';
