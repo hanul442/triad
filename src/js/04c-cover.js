@@ -13,6 +13,16 @@ const VOLLEY={rifle:4,mg:6,at:1,sniper:1,eng:2,mortar:1,ifv:3,tank:1,drone:1};
 function coverGrid(){const C=G.covers||[];let g=G._cg;if(g&&g.ref===C&&g.n===C.length&&g.N===N)return g.m;
   const m=new Map();for(const c of C){const k=Math.floor(c.z)*N+Math.floor(c.x);let a=m.get(k);if(!a)m.set(k,a=[]);a.push(c);}
   Object.defineProperty(G,'_cg',{value:{ref:C,n:C.length,N,m},writable:true,configurable:true,enumerable:false});return m;}
+/* 엄폐물 가까이 있나: some(co=>hypot(co.x-x,co.z-z)<(co.r||.35)+pad)와 같은 답을 칸 묶음으로 빨리(성능: 큰 지도는 엄폐물이 천 개가 넘는다).
+   지도 밖 좌표는 가장자리 칸에 묶고, 좌표가 이상한 것은 따로 늘 본다. 목록이 바뀌면(새 배열·길이·마지막 원소) 다시 묶는다 */
+function covIdx(){const C=G.covers||[];let g=G._cvi;if(g&&g.ref===C&&g.n===C.length&&g.last===C[C.length-1]&&g.N===N)return g;
+  const m=new Map(),odd=[];let rm=0;for(const c of C){if(!Number.isFinite(c.x)||!Number.isFinite(c.z)){odd.push(c);continue;}const rr=c.r||.35;if(rr>rm)rm=rr;
+    const k=Math.max(0,Math.min(N-1,Math.floor(c.z)))*N+Math.max(0,Math.min(N-1,Math.floor(c.x)));let a=m.get(k);if(!a)m.set(k,a=[]);a.push(c);}
+  g={ref:C,n:C.length,last:C[C.length-1],N,m,odd,rm};Object.defineProperty(G,'_cvi',{value:g,writable:true,configurable:true,enumerable:false});return g;}
+function covAny(x,z,pad){const C=G.covers;if(!C||!C.length)return false;if(C.length<48)return C.some(co=>Math.hypot(co.x-x,co.z-z)<(co.r||.35)+pad);
+  const g=covIdx();for(const co of g.odd)if(Math.hypot(co.x-x,co.z-z)<(co.r||.35)+pad)return true;if(!Number.isFinite(x)||!Number.isFinite(z))return false;
+  const R=g.rm+pad+1e-6,c0=Math.max(0,Math.min(N-1,Math.floor(x-R))),c1=Math.max(0,Math.min(N-1,Math.floor(x+R))),r0=Math.max(0,Math.min(N-1,Math.floor(z-R))),r1=Math.max(0,Math.min(N-1,Math.floor(z+R)));
+  for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++){const a=g.m.get(r*N+c);if(a)for(const co of a)if(Math.hypot(co.x-x,co.z-z)<(co.r||.35)+pad)return true;}return false;}
 /* 세워 둔 차·불탄 차는 땅에 선 사람 눈높이를 가린다: 시야선이 그 위를 낮게(PROP_LOS_H층 아래) 지나가면 막힌다.
    바로 붙어 있는 쪽(엄폐로 쓰는 쪽)은 위나 옆으로 내다보니 막지 않는다. 낮은 소품(방호벽·모래주머니·덤불)은 시야를 막지 않는다. */
 const PROP_LOS={car:1,wreck:1},PROP_LOS_H=.7;
