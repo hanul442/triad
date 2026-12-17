@@ -81,7 +81,7 @@ test('M1-4: 구난차는 회수하러 갈 때만 전방에 들어가고, 일이 
   const r = unit(T, 0, 'rec', 8.5, 10.5), v = unit(T, 0, 'tank', 33.5, 10.5); g(T, 'vdOf')(v).mob = 1;
   g(T, 'recSend')(r, v);
   assert.equal(r.lj && r.lj.k, 'fix');
-  let maxX = 0; for (let i = 0; i < 400 && v.vd.mob; i++) { T.rtTick(.1); maxX = Math.max(maxX, r.x); }
+  let maxX = 0; for (let i = 0; i < 400 && v.vd.mob; i++) { T.rtTick(.1); G.units = G.units.filter(u => u.nat === 0); maxX = Math.max(maxX, r.x); }   // 상대 AI가 사서 들이는 부대가 운에 따라 구난차를 쫓아내지 않게
   assert.ok(maxX > 29, `회수하러 전방에 들어간다 (최대 x=${maxX.toFixed(1)})`);
   const T2 = loadGame(); flat(T2); seedRandom(T2, 6);
   const idle = unit(T2, 0, 'rec', 33.5, 14.5);   // 고칠 차가 없는 판
