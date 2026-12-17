@@ -56,23 +56,35 @@ function kcSee(n,K,key,o,lv,src){const t=kcNow();let T=K.list.get(key);
   return T;}
 const KC_SRC={eye:'관측',drone:'드론',air:'항공 관측',cbr:'대포병 레이더',ew:'전파 방향 탐지'};
 /* ---------- 0.5초마다: 탐지·식별 고치기, 평가 ---------- */
-/* 킬체인은 0.5초마다 도는 느린 판단이라 0.5초 안에 만든 시야(visSet 캐시)면, 부대 수가 같을 때 G.ver가 바뀌었어도 그대로 쓴다.
-   예전엔 매번 모든 세력 시야를 새로 계산해 틱의 35%를 썼다(점검 5차). 시야 계산 자체는 그대로(04b visSet). */
-function kcVis(n){const c=G._vc&&G._vc['v'+n];const tq=Math.floor((G.time||0)*4);const nu=G.units.length;
-  if(c&&c.tq!=null&&tq-c.tq<=2&&tq>=c.tq&&c.nu===nu)return c.s;   // 부대가 새로 들거나 빠졌으면(드론 띄움 등) 새로 계산
-  const s=visSet(n);const c2=G._vc&&G._vc['v'+n];if(c2)c2.nu=nu;return s;}
+/* 킬체인이 묻는 칸만 본다(성능): 예전엔 세력 시야 전체(visSet)를 0.5~0.75초 묵혀 다시 썼는데, 그 계산이 틱의 11%였다.
+   이제는 물어본 칸 근처 아군 부대의 시야(unitFov, 부대마다 캐시)만 따진다. 답은 지금 만든 visSet(n).has(칸)과 같다
+   (부대가 선 칸 + 시야 점 + 06j 관측소 점). 시야가 닿을 수 없는 먼 부대는 건너뛴다. */
+function kcFovTiles(u){const p=unitFov(u);const c=u._kcFv;if(c&&c.p===p)return c.s;const M=N*FOW_R,s=new Set();
+  for(const q of p){const i=q%M,j=(q-i)/M;s.add(Math.floor(j/FOW_R)*N+Math.floor(i/FOW_R));}
+  Object.defineProperty(u,'_kcFv',{value:{p,s},writable:true,configurable:true,enumerable:false});return s;}
+function kcVis(n){const U=[];for(const u of G.units){if(u.nat!==n)continue;const [x,z]=posOf(u);
+    const v=Math.max(visRange(u),typeof visDay==='function'?visDay(u):0)+.3;U.push({u,x,z,v});}
+  const memo=new Map();let ops=null;
+  return {at(r,c){if(r<0||c<0||r>=N||c>=N)return false;const k=r*N+c;let a=memo.get(k);if(a!==undefined)return a;a=false;
+    for(const o of U){if(o.u.r===r&&o.u.c===c){a=true;break;}}
+    if(!a)for(const o of U){const dx=o.x<c?c-o.x:o.x>c+1?o.x-c-1:0,dz=o.z<r?r-o.z:o.z>r+1?o.z-r-1:0;if(dx*dx+dz*dz>o.v*o.v)continue;
+      if(kcFovTiles(o.u).has(k)){a=true;break;}}
+    if(!a&&typeof sgOpList==='function'&&G.map[r][c].t!=='bldg'){if(!ops)try{ops=sgOpList(n);}catch(e){ops=[];}
+      const R=FOW_R,rr=typeof SG!=='undefined'?SG.opR:0;
+      for(const f of ops){for(let j=r*R;j<r*R+R&&!a;j++)for(let i=c*R;i<c*R+R;i++){if(Math.hypot((i+.5)/R-f.x,(j+.5)/R-f.z)<=rr){a=true;break;}}if(a)break;}}
+    memo.set(k,a);return a;}};}
 function kcTick(){const t=kcNow();
   for(const n of G.order){const N2=G.nats[n];if(!N2||!N2.alive)continue;const K=kcOf(n);const V=kcVis(n);
     // 1) 시설
     for(const f of G.forts||[]){if(!KC.forts[f.k]||f.nat===n||!hostile(n,f.nat)||f.prog<1)continue;
-      if(!V.has(key(Math.floor(f.z),Math.floor(f.x))))continue;const s=kcFortSeer(n,f);
+      if(!V.at(Math.floor(f.z),Math.floor(f.x)))continue;const s=kcFortSeer(n,f);
       kcSee(n,K,'f'+f.id,{k:'fort',id:f.id,ty:f.k,nat:f.nat,x:f.x,z:f.z},s.lv,s.src);}
     // 2) 고가치 부대: 보이고 식별된 것만
     for(const e of G.units){if(e.nat===n||!KC.hpt[e.type]||!hostile(n,e.nat)||e.pax||e.inV)continue;
-      if(!V.has(key(e.r,e.c))||!seen(e,n)||!identified(e,n))continue;
+      if(!V.at(e.r,e.c)||!seen(e,n)||!identified(e,n))continue;
       kcSee(n,K,'u'+e.id,{k:'unit',id:e.id,ty:e.type,nat:e.nat,x:e.x,z:e.z,real:typeof awReal==='function'?awReal(e):''},3,'eye');}
     // 3) 목록 정리·평가
-    for(const T of [...K.list.values()]){const tile=V.has(key(Math.floor(T.z),Math.floor(T.x)));
+    for(const T of [...K.list.values()]){const tile=V.at(Math.floor(T.z),Math.floor(T.x));
       if(T.ph==='fire'){if(t>=T.fire.due)kcBda(n,K,T,tile);continue;}
       if(T.ph==='bda'){if(tile)kcBda(n,K,T,true);else if(t-T.bdaW>KC.bdaWait){T.ph='nom';T.res='?';}continue;}
       // 알던 자리를 보는데 표적이 없다(옮겼거나 부서졌는데 몰랐다)
