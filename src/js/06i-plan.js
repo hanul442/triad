@@ -14,7 +14,7 @@
    부관(06f)에게 플레이어가 목표를 주었으면 그 목표가 먼저다. 계획은 소대 목표(tacPickObj)와 aiGoal만 바꾸니
    이동·엄폐·사격·무전 지연은 예전 두뇌가 그대로 한다.
    G.plan[n] = {t, T:[과제], main(과제 id), a:{무리 id: 과제 id}, log}. 과제 = {id,k:'atk'|'def',x,z,r,c,obj,v(가치),need,est,go,asm:[x,z],why} */
-const PLAN={cons:45,hyst:18,every:4,thr:6,est0:4,ratio:2.5,defK:1.3,min:5,asmD:5.5,go:.65,goT:50,counter:75,keep:1.35};
+const PLAN={cons:45,consR:12,hyst:18,every:4,thr:6,est0:4,ratio:2.5,defK:1.3,min:5,asmD:5.5,go:.65,goT:50,counter:75,keep:1.35};
 const PLAN_JOB={plan:1};
 function planOf(n){G.plan=G.plan||{};return G.plan[n]||(G.plan[n]={t:-99,T:[],main:null,a:{},lost:{}});}
 const planStr=u=>tacCost(u.type)*Math.max(.15,u.hp/hpMax(u));
@@ -43,16 +43,18 @@ function planAsm(n,x,z,G0){const S=G0.reduce((a,g)=>a+g.s,0);const d=depotOf(n);
 /* ---------- 과제 만들기 ---------- */
 function planTasks(n,K){const t=G.time||0;const P=planOf(n);const T=[];const M=planMission(n);
   // 거점 주인 기억(빼앗기면 역습 시각)
-  P.cap=P.cap||{};for(let i=0;i<G.objs.length;i++){const o=G.objs[i];const own=G.map[o.r][o.c].owner;const k='o'+i;if(P[k]===n&&own!==n)P.lost[i]=t;else if(own===n){delete P.lost[i];if(P[k]!==n&&P[k]!==undefined)P.cap[i]=t;}P[k]=own;}
+  P.cap=P.cap||{};for(let i=0;i<G.objs.length;i++){const o=G.objs[i];const own=G.map[o.r][o.c].owner;const k='o'+i;if(P[k]===n&&own!==n)P.lost[i]=t;else if(own===n){delete P.lost[i];if(P[k]!==n&&P[k]!==undefined){P.cap[i]=t;(P.capFrom||(P.capFrom={}))[i]=P[k];}}P[k]=own;}
   const objs=M&&M.objs?M.objs:G.objs.map((o,i)=>({i,v:10}));
   for(let q of objs){const o=G.objs[q.i];if(!o)continue;const x=o.c+.5,z=o.r+.5;const own=G.map[o.r][o.c].owner;
     if(own===n){if(q.def===0)continue;const est=planEst(n,K,x,z,PLAN.thr,own);
-      const cons=P.cap&&P.cap[q.i]!=null&&t-P.cap[q.i]<PLAN.cons;   // 막 잡은 거점: 자리를 굳히고 재편성(역습 대비)
+      // 막 잡은 거점: 자리를 굳히고 재편성(역습 대비). 다만 아무도 없던 빈 거점을 차지했고 둘레(PLAN.consR칸)에 아는 적도 없으면
+      // 역습이 올 데가 없으니 굳히지 않는다(거점 경계 분대 하나만 남기고 다음 목표로). 예전엔 이것 때문에 첫 빈 거점에서 공격 소대가 통째로 45초씩 섰다(첫 교전 약 2분).
+      const cons=P.cap&&P.cap[q.i]!=null&&t-P.cap[q.i]<PLAN.cons&&(P.capFrom&&P.capFrom[q.i]!=null||K.some(e=>Math.hypot(e.x-x,e.z-z)<PLAN.consR));
       if(cons&&!q.def)q={...q,def:1.5};
       if(est>0||q.def)T.push({id:'d'+q.i,k:'def',obj:q.i,x,z,r:o.r,c:o.c,v:q.v*(q.def||1)+est,est,need:Math.max(est*PLAN.defK,q.def?PLAN.min*q.def:0)-planHeld(n,x,z,3.5)*.5,why:est>0?'위협받는 거점 방어':'거점 확보 유지'});}
     else{if(q.atk===0)continue;const est=planEst(n,K,x,z,5,own);
       const cnt=P.lost[q.i]!=null&&t-P.lost[q.i]<PLAN.counter;   // 빼앗긴 지 얼마 안 됐으면 역습
-      T.push({id:'a'+q.i,k:'atk',obj:q.i,x,z,r:o.r,c:o.c,v:q.v*(q.atk||1)+(cnt?12:0)+(own==null?3:0),est,need:Math.max(PLAN.min,est*PLAN.ratio),cnt,why:cnt?'역습':own==null?'빈 거점 점령':'적 거점 공격'});}}
+      T.push({id:'a'+q.i,k:'atk',obj:q.i,x,z,r:o.r,c:o.c,v:q.v*(q.atk||1)+(cnt?12:0)+(own==null?3:0),est,need:Math.max(PLAN.min,est*PLAN.ratio),cnt,unk:est<=PLAN.est0&&!K.some(e=>Math.hypot(e.x-x,e.z-z)<PLAN.consR),why:cnt?'역습':own==null?'빈 거점 점령':'적 거점 공격'});}}
   if(M&&M.extra)for(const x of M.extra)T.push(x);
   return T;}
 /* 과제 순서: 방어(위협 큰 것) → 역습 → 공격(가치/거리/수비) */
@@ -89,6 +91,9 @@ function planMake(n){const t=G.time||0;const P=planOf(n);const K=tacKnown(n);con
   const prevT=Object.fromEntries((P.T||[]).map(x=>[x.id,x]));
   for(const x of want){if(x.k!=='atk')continue;const pv=prevT[x.id];x.go=pv?!!pv.go:false;x.asm=pv&&pv.asm?pv.asm:x.asm0||null;x.arr=pv?pv.arr:null;
     if(x.go)continue;if(x.cnt||x.est<=PLAN.est0*.6){x.go=true;continue;}
+    // 적이 어디 있는지 모르는 목표(아는 적이 둘레 consR칸에 없고 진지도 모름)는 집결지에서 기다리지 않고 접적 전진(FM 3-90 movement to contact).
+    // 예전엔 '모르면 소대 하나쯤 있다'(est0)로 보고 집결지에서 최대 50~120초를 기다려 첫 교전이 2분 넘게 늦었다(2026-12-17).
+    if(x.unk){x.go=true;continue;}
     const mine=free.filter(g=>A[g.id]===x.id);const tot=mine.reduce((a,g)=>a+g.s,0);x.asm=x.asm||planAsm(n,x.x,x.z,mine);if(!x.asm){x.go=true;continue;}
     const near=mine.filter(g=>Math.hypot(g.x-x.asm[0],g.z-x.asm[1])<3.5||Math.hypot(g.x-x.x,g.z-x.z)<PLAN.asmD).reduce((a,g)=>a+g.s,0);
     if(x.arr==null&&near>0)x.arr=t;
