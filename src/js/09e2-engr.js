@@ -205,12 +205,17 @@ regWrap('aiThink',9060,'engr-hide',function(next,n){const hid=[];
 if(typeof aiArmsW==='function'){const _w=aiArmsW;aiArmsW=function(n,E,cnt,total){const w=_w.apply(this,arguments);
   const S=G.nats[n]._sv;if(w&&typeof w==='object'&&!(S&&S.until>(G.time||0)&&w[S.t]>0)){
     // 교량 전차: 끊긴 다리·대전차호가 길을 막고 있으면 하나
-    let gaps=0;for(const f of G.forts||[])if(f.k==='ditch'&&f.nat!==n&&f.prog>=1&&(!G.fog||seenPt(n,f.x,f.z)))gaps++;
-    for(const g of avGaps())if(G.map[g.r][g.c].brX)gaps++;
-    w.avlb=cnt('avlb')>=1||total<6?0:gaps>=2?.2:0;
+    // 세는 건 10초에 한 번(지도 전체를 훑으니 매번 하면 큰 지도에서 무겁다)
+    const C=G._engAw||Object.defineProperty(G,'_engAw',{value:{},writable:true,configurable:true,enumerable:false})._engAw;let k=C[n];
+    if(!k||k.t<(G.time||0)){let gaps=0,obs=0;
+      for(const f of G.forts||[]){if(f.nat===n||f.prog<1)continue;
+        if(f.k==='ditch'&&(!G.fog||seenPt(n,f.x,f.z)))gaps++;
+        else if((f.k==='mine'||f.k==='wire')&&(f.k==='mine'?(typeof mineSeen==='function'&&mineSeen(f,n)):(!G.fog||seenPt(n,f.x,f.z))))obs++;}
+      for(let r=0;r<N&&gaps<2;r++)for(let c=0;c<N;c++){const x=G.map[r][c];if(x.brX&&x.t==='water'){gaps++;break;}}
+      k=C[n]={t:(G.time||0)+10,gaps,obs};}
+    w.avlb=cnt('avlb')>=1||total<6?0:k.gaps>=2?.2:0;
     // 지뢰 개척 차량: 적 지뢰·철조망이 셋 넘게 보이면 하나
-    let obs=0;for(const f of G.forts||[])if((f.k==='mine'||f.k==='wire')&&f.nat!==n&&f.prog>=1&&(f.k==='mine'?(typeof mineSeen==='function'&&mineSeen(f,n)):(!G.fog||seenPt(n,f.x,f.z))))obs++;
-    w.mclv=cnt('mclv')>=1||total<6?0:obs>=3?.25:0;}
+    w.mclv=cnt('mclv')>=1||total<6?0:k.obs>=3?.25:0;}
   return w;};}
 
 /* ---------- 화면 정보 ---------- */
