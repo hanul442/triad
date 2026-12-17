@@ -402,9 +402,11 @@ test('박격포: 건물 안에서는 못 쏘고, 포탄이 날아가 떨어진 �
 });
 
 test('포탄이 날아가다 건물에 걸리면 그 벽에서 터진다', () => {
-  const T = loadGame(); const G = setup(T);
+  // 신관(05q2-fuze)은 무작위로 근접 신관(공중 폭발)이나 불발(약 3%)이 나와 건물을 안 다치게 할 수 있다(main에서도 40번에 1~3번 실패):
+  // 이 시험은 '날아가다 벽에 걸리는지'만 보니 순발 신관으로 쏘고 난수를 고정한다
+  const T = loadGame(); seedRandom(T, 1); const G = setup(T);
   bldg(G, 5, 6, 8); T.bump(); const b0 = G.map[5][6].bhp;
-  const s = T.shellLaunch({ x0: 2.5, z0: 5.5, h0: .5, tx: 6.5, tz: 5.5, n: 0, spread: 0, ap: 1, T: 1 });
+  const s = T.shellLaunch({ x0: 2.5, z0: 5.5, h0: .5, tx: 6.5, tz: 5.5, n: 0, spread: 0, ap: 1, T: 1, fz: 'pd' });
   s.x1 = 6.5; s.z1 = 5.5;
   for (let i = 0; i < 20 && T.G.shells.length; i++) { T.G.time += .1; T.shellTick(); }
   assert.ok(G.map[5][6].bhp < b0 || G.map[5][6].t !== 'bldg', '건물이 맞았다');
