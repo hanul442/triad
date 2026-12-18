@@ -276,8 +276,15 @@ const SITE_SMALL=new Set(['cpost','aid','ammo','bunker','vpos']);
 /* AI 공성 계획(06j)의 지휘소·구호소·탄약 집적소: 계획한 자리 둘레 0.9칸 안에서 적 쪽에서 가장 가린 빈 땅으로 옮겨 짓는다
    (교리: 지휘소·구호소는 적 관측·직사에서 은폐된 곳 — 건물 뒤, 능선 뒤, 숲 속) */
 const SITE_HIDE=new Set(['cpost','aid','ammo']);
+/* sgWho(06j)가 고를 수 있는 병사가 (x,z) R칸 안에 하나라도 있나: sgWho의 거르기 조건보다 넓게(06c9의 건물 잔류 제외는 안 봄) 본다.
+   false면 sgWho는 그 둘레 어느 자리에서도 null이다. sgWho 조건을 넓히면 여기도 같이 넓힐 것 */
+function sgAnyWorker(n,x,z,k,R,need){for(const u of G.units){if(u.nat!==n||u.job||(u.path&&u.path.length)||u.brk||u.cqb||u.pax||u.post||u.hold&&!aiRun(n)||u.man)continue;
+    if(need&&u.type!=='eng')continue;if(u.type==='sniper'||u.type==='mortar')continue;if(Math.hypot(u.x-x,u.z-z)>R)continue;if(!fortKinds(u.type).includes(k))continue;return true;}
+  return false;}
 if(typeof sgTry==='function'){const _st=sgTry;sgTry=function(n,k,x,z,R,need){if(BASE.off||!SITE_HIDE.has(k)||!inb(Math.floor(z),Math.floor(x)))return _st(n,k,x,z,R,need);
   let best=null,bs=-1;const B=siteThreats(n,x,z);
+  // 성능: 지을 병사가 둘레에 아무도 없으면 어느 자리를 골라도 0(못 지음)이다 → 비싼 가림 계산(siteMask) 없이 같은 답
+  if(!sgAnyWorker(n,x,z,k,R+1,need)){for(let a=-.9;a<=.91;a+=.3)for(let b=-.9;b<=.91;b+=.3){if(Math.hypot(a,b)>.95)continue;if(!fortCanPlace(n,k,x+a,z+b))return 0;}return _st(n,k,x,z,R,need);}
   for(let a=-.9;a<=.91;a+=.3)for(let b=-.9;b<=.91;b+=.3){const d=Math.hypot(a,b);if(d>.95)continue;const px=x+a,pz=z+b;if(fortCanPlace(n,k,px,pz))continue;
     const s=siteMask(n,px,pz,B)-d*.15;if(s>bs){bs=s;best=[px,pz];}}
   return best?_st(n,k,best[0],best[1],R,need):_st(n,k,x,z,R,need);};}

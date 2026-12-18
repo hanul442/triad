@@ -27,9 +27,19 @@ function covAny(x,z,pad){const C=G.covers;if(!C||!C.length)return false;if(C.len
    바로 붙어 있는 쪽(엄폐로 쓰는 쪽)은 위나 옆으로 내다보니 막지 않는다. 낮은 소품(방호벽·모래주머니·덤불)은 시야를 막지 않는다. */
 const PROP_LOS={car:1,wreck:1},PROP_LOS_H=.7;
 function propBlocks(x1,z1,h1,x2,z2,h2){const HM=typeof PLH_MAX==='number'?Math.max(PROP_LOS_H,PLH_MAX):PROP_LOS_H;if(h1>=HM&&h2>=HM)return false;const C=G.covers;if(!C||!C.length)return false;
-  const m=coverGrid();const dx=x2-x1,dz=z2-z1,L=Math.hypot(dx,dz);if(L<.5)return false;const seen=new Set();
+  const m=coverGrid();const dx=x2-x1,dz=z2-z1,L=Math.hypot(dx,dz);if(L<.5)return false;
+  // 이미 본 칸 표시: 호출마다 Set을 만들지 않고 세대 번호 표(성능). 열쇠 k는 예전 그대로(지도 밖이면 이웃 줄로 넘어가는 값도 같게)
+  let S=propBlocks._s;if(!S||S.N!==N){S=propBlocks._s={N,o:N+2,a:new Int32Array(N*N+2*N+6),g:0};}if(++S.g>2e9){S.a.fill(0);S.g=1;}const st=S.a,gen=S.g,off=S.o;
+  // 엄폐물이 있는 열쇠 표(coverGrid와 같이 다시 만든다): 빈 칸은 Map을 찾지 않는다
+  let H=G._cgH;if(!H||H.m!==m){H={m,a:new Uint8Array(st.length),out:false,sa:new Int32Array((N+1)*(N+1))};for(const k of m.keys()){const ki=k+off;if(ki>=0&&ki<H.a.length)H.a[ki]=1;else H.out=true;}
+    const W=N+1,sa=H.sa;for(let r=0;r<N;r++)for(let c=0;c<N;c++)sa[(r+1)*W+c+1]=H.a[r*N+c+off]+sa[r*W+c+1]+sa[(r+1)*W+c]-sa[r*W+c];   // 칸 합 표: 네모 안 엄폐물 칸 수
+    Object.defineProperty(G,'_cgH',{value:H,writable:true,configurable:true,enumerable:false});}const ha=H.a,hout=H.out;
+  // 빠른 길: 시야선이 밟을 칸 네모(±.2 여백)가 지도 안이고 그 안에 엄폐물 칸이 하나도 없으면 막는 것도 없다
+  if(!hout){const c0=Math.floor(Math.min(x1,x2)-.2),c1=Math.floor(Math.max(x1,x2)+.2),r0=Math.floor(Math.min(z1,z2)-.2),r1=Math.floor(Math.max(z1,z2)+.2);
+    if(c0>=0&&r0>=0&&c1<N&&r1<N){const W=N+1,sa=H.sa;if(sa[(r1+1)*W+c1+1]-sa[r0*W+c1+1]-sa[(r1+1)*W+c0]+sa[r0*W+c0]===0)return false;}}
   const n=Math.ceil(L/.3);for(let i=0;i<=n;i++){const px=x1+dx*i/n,pz=z1+dz*i/n;
-    for(const [ox,oz] of [[-.2,-.2],[.2,-.2],[-.2,.2],[.2,.2]]){const k=Math.floor(pz+oz)*N+Math.floor(px+ox);if(seen.has(k))continue;seen.add(k);const a=m.get(k);if(!a)continue;
+    for(let q=0;q<4;q++){const ox=q&1?.2:-.2,oz=q&2?.2:-.2;const k=Math.floor(pz+oz)*N+Math.floor(px+ox);const ki=k+off;
+      if(ki>=0&&ki<st.length){if(st[ki]===gen)continue;st[ki]=gen;if(!ha[ki])continue;}else if(!hout)continue;const a=m.get(k);if(!a)continue;
       for(const o of a){if(!PROP_LOS[o.kind])continue;const R=(o.r??.2)*.85;
         const t=((o.x-x1)*dx+(o.z-z1)*dz)/(L*L);if(t<=0||t>=1)continue;const qx=x1+dx*t,qz=z1+dz*t;if(Math.hypot(qx-o.x,qz-o.z)>R)continue;
         if(Math.hypot(o.x-x1,o.z-z1)<R+.3||Math.hypot(o.x-x2,o.z-z2)<R+.3)continue;
@@ -81,7 +91,18 @@ function calcDmg(a,d,counter){const v=rawDmg(a,d,counter);if(!v)return 0;return 
 /* 이 지점 근처에 엄폐가 되는 자리가 있으면 그쪽으로 붙는다 (보병 이동 명령의 도착점) */
 function coverAt(px,pz,cls,objs){const t=tileAt(px,pz);if(!t)return 0;if(t.t==='bldg')return COVK.bldg.v;let b=TT[t.t].cov||0;
   if(cls==='inf'&&typeof trenchAt==='function'&&trenchAt(px,pz))b=Math.max(b,COVK.trench.v);
-  for(const [p,q] of DIR8){const L=Math.hypot(p,q);b=Math.max(b,dirCoverAt(px,pz,q/L,p/L,cls,null,objs).cov);}return b;}
+  // 여덟 방향 dirCoverAt(...).cov 중 가장 큰 값과 같다. 성능: 가까운 엄폐물 목록을 한 번만 만들고 방향마다 다시 훑지 않는다
+  const own=tileAt(px,pz);
+  for(const [p,q] of DIR8){const L=Math.hypot(p,q),ux=q/L,uz=p/L;let w=0;
+    for(const k of [.15,.3,.45]){const qx=px+ux*k,qz=pz+uz*k;const r=Math.floor(qz),c=Math.floor(qx);if(!inb(r,c))break;const x=G.map[r][c];
+      if(x.t==='bldg'&&x!==own){const bb=bldgBox(r,c);if(qx>=bb[0]&&qx<=bb[1]&&qz>=bb[2]&&qz<=bb[3]){const v=cls==='veh'?.2:COVK.wall.v;if(v>w)w=v;break;}}
+      if(x.t==='rubble'&&x!==own&&.2>w)w=.2;}
+    if(w>b)b=w;}
+  if(cls==='inf'){const LL=objs||coverObjs(null);const L0=LL.near?LL.near(px,pz):LL;
+    for(const o of L0){const vx=o.x-px,vz=o.z-pz,d=Math.hypot(vx,vz);const R=(o.r??.25)+.35;if(d>R||d<.02)continue;
+      const v=o.cov??(COVK[o.kind]||COVK.prop).v;if(!(v>b))continue;
+      for(const [p,q] of DIR8){const L=Math.hypot(p,q);if((vx*(q/L)+vz*(p/L))/d>.45){b=v;break;}}}}
+  return b;}
 function coverSnap(u,x,z){if(UT[u.type].cls!=='inf')return [x,z];const objs=coverObjs(u);const c0=coverAt(x,z,'inf',objs);if(c0>=.3)return [x,z];
   let best=[x,z],bs=c0+.05;
   for(const rad of [.25,.45,.65])for(let i=0;i<12;i++){const a=i/12*Math.PI*2;const px=x+Math.cos(a)*rad,pz=z+Math.sin(a)*rad;if(!walkable(u,px,pz))continue;
