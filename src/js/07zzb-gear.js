@@ -32,16 +32,38 @@ function grTel(f){const T=V3.T,M=grMats();const outer=new T.Group();const g=new 
   const by=typeof v3Top==='function'?v3Top(Math.floor(f.z),Math.floor(f.x)):0;outer.position.set(f.x,by,f.z);outer.rotation.y=f.ry||0;return outer;}
 regWrap('v3FortMesh',7930,'gear-tel',(next,f)=>f.k==='tel'?grTel(f):next(f));
 
-/* ---------- 헬기장에 세워 둔 헬기 ---------- */
-function grPark(o,f){const T=V3.T;const P=o.userData.park||(o.userData.park={});const n=f.nat;
+/* ---------- 헬기장 셋과 세워 둔 헬기 ----------
+   가운데 헬기장(시설 모형) 양옆에 같은 크기의 패드 둘을 더 깐다(콘크리트 원판·노란 원·흰 H·유도등 넷).
+   헬기마다 자기 패드에 서 있고, 나간 헬기만 빈자리. 먼저 돌아온 헬기는 다른 헬기를 기다리지 않고 바로 자기 패드에 보인다.
+   주기 헬기는 헬기장 축을 보고, 내려앉은 직후엔 회전날개가 천천히 멈춘다. */
+function grPad(){const T=V3.T,B=v3BaseMats();const g=new T.Group();const add=(geo,m,x,y,z,rx)=>{const o=new T.Mesh(geo,m);o.position.set(x,y,z);if(rx)o.rotation.x=rx;o.receiveShadow=true;g.add(o);return o;};
+  add(new T.CylinderGeometry(.28,.31,.016,16),B.pad,0,.008,0);add(new T.RingGeometry(.215,.24,32),B.paintY,0,.017,0,-Math.PI/2);
+  add(new T.BoxGeometry(.032,.003,.2),B.paintW,-.062,.018,0);add(new T.BoxGeometry(.032,.003,.2),B.paintW,.062,.018,0);add(new T.BoxGeometry(.124,.003,.032),B.paintW,0,.018,0);
+  for(const [lx,lz] of [[-.25,-.25],[.25,-.25],[-.25,.25],[.25,.25]]){add(new T.CylinderGeometry(.012,.016,.026,8),B.steel,lx,.014,lz);add(new T.SphereGeometry(.013,8,6),B.lightG,lx,.03,lz);}
+  g.scale.setScalar(2.15);return g;}
+function grSpin(obj,w){obj.traverse(m=>{if(m.userData.rotor)m.rotation.y+=w;if(m.userData.trot)m.rotation.z+=w*1.4;});}
+function grPark(o,f){const T=V3.T;const P=o.userData.park||(o.userData.park={});const n=f.nat;const now=G.time||0;
   if(!P.a){P.a=[0,1].map(()=>{const g=new T.Group();const c=acApacheTpl().clone();c.scale.setScalar(MU);g.add(c);o.add(g);return g;});
-    P.t=acHuey(n);for(const p of P.t.userData.pax||[])p.visible=false;o.add(P.t);}
+    P.t=acHuey(n);for(const p of P.t.userData.pax||[])p.visible=false;o.add(P.t);P.pads=[];}
   const sl=farpSlots(f),S=gearS(n),by=o.position.y,ry=f.ry||0,c=Math.cos(ry),s=Math.sin(ry);
-  const loc=(p,obj)=>{const dx=p[0]-f.x,dz=p[1]-f.z;obj.position.set(dx*c-dz*s,(v3TopAt(p[0],p[1])-by),dx*s+dz*c);obj.rotation.set(0,0,0);};
-  const ready=f.prog>=1&&!(f.mv>(G.time||0));
-  const atkIn=ready&&S.atk.st!=='out'&&S.atk.st!=='lost';
-  P.a.forEach((g,i)=>{g.visible=atkIn;if(atkIn)loc(sl[i],g);});
-  const trIn=ready&&S.trn.st!=='out'&&S.trn.st!=='lost'&&!((V3.grFly||{})[n]>0);P.t.visible=trIn;if(trIn)loc(sl[2],P.t);}
+  const loc=(p,obj,lift)=>{const dx=p[0]-f.x,dz=p[1]-f.z;obj.position.set(dx*c-dz*s,(v3TopAt(p[0],p[1])-by)+(lift||0),dx*s+dz*c);obj.rotation.set(0,0,0);};
+  const ready=f.prog>=1&&!(f.mv>now);
+  // 옆 패드 둘(가운데는 시설 모형의 패드)
+  const pk=sl.map(p=>p.join(',')).join(';');if(P.pk!==pk){for(const g of P.pads)o.remove(g);P.pads=[];for(let i=1;i<sl.length;i++){const g=grPad();o.add(g);P.pads.push(g);}P.pk=pk;}
+  P.pads.forEach((g,i)=>{g.visible=f.prog>=1;loc(sl[i+1],g,.004);});
+  // 공격헬기: 나간 기체 가운데 돌아온 것은 바로 자기 패드에
+  const st=S.atk.st,ids=S.atk.ids||[],home=S.atk.home||[],slot=S.atk.slot||{};
+  P.land=P.land||{};
+  [0,1].forEach(i=>{const g=P.a[i];let vis=ready;
+    if(st==='out'||st==='lost'){const id=ids.find(x=>(slot[x]??ids.indexOf(x))===i);vis=ready&&id!=null&&home.includes(id);if(vis&&P.land['a'+i]==null)P.land['a'+i]=now;}
+    else if(st==='rearm'&&ids.length){const id=ids.find(x=>(slot[x]??ids.indexOf(x))===i);if(id!=null&&home.includes(id)&&P.land['a'+i]==null)P.land['a'+i]=now;}
+    if(st==='park')P.land['a'+i]=null;
+    if(!vis&&st==='out')P.land['a'+i]=null;
+    g.visible=vis;if(vis){loc(sl[i],g);const k=P.land['a'+i]!=null?Math.max(0,1-(now-P.land['a'+i])/8):0;if(k>0)grSpin(g,k*k*.9);}});
+  // 수송헬기: 투입에서 돌아와 내려앉았으면 바로 보인다(헬기장 시각을 grHome에 적어 둠)
+  const tq=S.trn.q,hm=(V3.grHome||{})[n];const back=S.trn.st==='out'&&tq&&hm!=null&&hm>=tq.t0;
+  const trIn=ready&&S.trn.st!=='lost'&&!((V3.grFly||{})[n]>0)&&(S.trn.st!=='out'||back);P.t.visible=trIn;
+  if(trIn){loc(sl[2],P.t);if(hm!=null){const k=Math.max(0,1-(now-hm)/8);if(k>0){if(P.t.userData.hub)P.t.userData.hub.rotation.y-=k*k*.9;if(P.t.userData.trot)P.t.userData.trot.rotation.z+=k*k*1.2;}}}}
 
 /* ---------- 포 견인 행군 ---------- */
 function grColumn(f){V3.grCol=V3.grCol||new Map();let C=V3.grCol.get(f.id);const T=V3.T;
@@ -93,6 +115,13 @@ regHook('v3FortFrame',7930,'gear',()=>{if(!G||!V3.fortObj)return;const t=G.time|
   if(A.ph==='lift'){const y=_y(u);const k=1-Math.max(0,(A.phT-t)/H.lift);return g+(y-g)*k*k*(3-2*k);}
   if(A.ph==='land'){if(u._gly==null)u._gly=_y(u);const k=1-Math.max(0,(A.phT-t)/H.land);return g+(u._gly-g)*(1-k*k*(3-2*k));}
   return _y(u);};}
+/* 지상·이륙·착륙 중엔 공중에서처럼 위아래로 출렁이거나 기수를 숙이지 않는다: 주기 헬기 모습과 똑같이 */
+{const _a=v3AnimUnits;v3AnimUnits=function(dt,now){_a(dt,now);if(!V3.uo||!G)return;
+  for(const o of V3.uo.values()){const u=o.userData.u;if(!u||u.type!=='gunship'||!u.air||!u.air.ph||u.air.ph==='fly')continue;const b=o.userData.body;
+    o.position.x=u.x;o.position.z=u.z;o.position.y=v3UnitY(u);
+    if(b){const k=Math.min(1,dt*6),ud=o.userData;ud.pz=(ud.pz??0)*(1-k);ud.bx=(ud.bx??0)*(1-k);b.rotation.z=ud.pz;b.rotation.x=ud.bx;
+      b.rotation.y=-(u.face||0)*Math.PI/180;   // 논리 쪽이 이미 헬기장 축으로 천천히 돌려 놓았다
+      if(u.air.ph==='spool'){const sp=Math.min(1,1-(u.air.phT-(G.time||0))/GEAR.heli.spool);b.traverse(x=>{if(x.userData.rotor)x.rotation.y-=dt*30*(1-sp*sp);});}}}};}
 
 /* ---------- 수송헬기: 헬기장 주기 자리에서 뜨고, 돌아와 내린다 ---------- */
 {const _vh=v3Heli;v3Heli=function(r,c,n){if(!V3.on||GEAR._go||typeof farpUp!=='function'||!farpUp(n))return _vh.apply(this,arguments);
@@ -104,7 +133,8 @@ regHook('v3FortFrame',7930,'gear',()=>{if(!G||!V3.fortObj)return;const t=G.time|
   V3.hueys=V3.hueys||new Map();V3.hueys.set(key(r,c),H);
   const psiTo=(dx,dz)=>Math.atan2(-dz,dx);const ang=psiTo(-ux,-uz);
   const gF=v3TopAt(fx,fz);const t0=G.time;let lastT=t0,dustT=0,pitch=0,roll=0,spin=0;const hs={};let cruise=gF+F.hov;acAltSmooth(hs,cruise,t0);
-  const dep={x,z,y:y0,psi:ang,v:0,ph:0,lt:0};let done=false;
+  const padPsi=f.ry||0;let yw=padPsi;const dep={x,z,y:y0,psi:ang,v:0,ph:0,lt:0};let done=false;V3.grHome=V3.grHome||{};V3.grHome[n]=null;
+  const home=()=>{V3.grHome[n]=G.time;};
   if(typeof sndTrack==='function')try{sndTrack(H,'rotor');}catch(e){}
   V3.fx.push({o:H,t0:performance.now(),dur:1e9,upd:(o)=>{if(done)return false;const t=G.time-t0;const now=performance.now();const dt=Math.max(0,Math.min(.1,G.time-lastT));lastT=G.time;
     spin=Math.min(1,spin+dt/Math.max(.5,tS));if(H.userData.hub)H.userData.hub.rotation.y-=Math.max(.02,dt*34*spin);if(H.userData.trot)H.userData.trot.rotation.z+=Math.max(.03,dt*48*spin);
@@ -123,10 +153,12 @@ regHook('v3FortFrame',7930,'gear',()=>{if(!G||!V3.fortObj)return;const t=G.time|
         if(d>1.2){dep.v=Math.min(Hh.trnV,dep.v+dt*2.2);const st=Math.min(d,dep.v*dt);dep.x+=Math.cos(dep.psi)*st;dep.z+=-Math.sin(dep.psi)*st;
           const tg=Math.max(gF+F.hov,acLook(dep.x,dep.z,Math.cos(dep.psi),-Math.sin(dep.psi),3,1)+F.clr);dep.y+=(tg-dep.y)*Math.min(1,dt*1.5);wp=-.1*Math.min(1,dep.v/Hh.trnV);wr=dp*.3;dep.lt=0;}
         else{dep.lt+=dt;const k=Math.min(1,dep.lt/Hh.land);dep.x+=(fx-dep.x)*Math.min(1,dt*2);dep.z+=(fz-dep.z)*Math.min(1,dt*2);dep.y=dep.y+(gF-dep.y)*acSm(k);wp=.06*(1-k);
-          if(k>=1){done=true;V3.grFly[n]=Math.max(0,(V3.grFly[n]||1)-1);V3.G.fx.remove(H);o.visible=false;return false;}}
-        px=dep.x;pz=dep.z;py=dep.y;psi=dep.psi;
-        if(t>LAND+40){done=true;V3.grFly[n]=Math.max(0,(V3.grFly[n]||1)-1);V3.G.fx.remove(H);o.visible=false;return false;}}}
-    if(t>=tL&&t<tA+F.Ta)psi=ang;
+          if(k>=1&&Math.abs(Math.atan2(Math.sin(yw-padPsi),Math.cos(yw-padPsi)))<.03){done=true;home();V3.grFly[n]=Math.max(0,(V3.grFly[n]||1)-1);V3.G.fx.remove(H);o.visible=false;return false;}}
+        px=dep.x;pz=dep.z;py=dep.y;psi=d>1.2?dep.psi:padPsi;
+        if(t>LAND+40){done=true;home();V3.grFly[n]=Math.max(0,(V3.grFly[n]||1)-1);V3.G.fx.remove(H);o.visible=false;return false;}}}
+    if(t<tL)psi=padPsi;else if(t<tA+F.Ta)psi=ang;
+    // 기수는 정해진 빠르기(초당 1.6 rad)로만 돈다: 주기 방향 → 착륙지 방향 → 헬기장 방향. 내려앉을 땐 헬기장 축과 똑같이
+    {let dp=psi-yw;while(dp>Math.PI)dp-=6.283;while(dp<-Math.PI)dp+=6.283;yw+=Math.max(-1.6*dt,Math.min(1.6*dt,dp));if(t<tS)yw=padPsi;psi=yw;}
     const kk=Math.min(1,dt*3.5);pitch+=(wp-pitch)*kk;roll+=(Math.max(-.45,Math.min(.45,wr))-roll)*kk;
     H.position.set(px,py,pz);h.rotation.set(roll,psi,pitch);
     const ag=py-v3TopAt(px,pz);if(t>tS*.6&&ag<1.4&&now-dustT>150-ag*60){dustT=now;const I=1-ag/1.4;const gy=v3TopAt(px,pz)+.03;

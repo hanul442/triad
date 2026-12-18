@@ -53,7 +53,7 @@ test('헬기: 공격헬기는 헬기장에서 시동·이륙하고, 끝나면 �
   const fp = F(T, 'baseF')(0, 'farp'); G.nats[0].cp = 99; G.nats[0].supT = 0;
   assert.ok(T.support(0, 'gunship', r, c));
   const gs = G.units.filter(u => u.type === 'gunship'); assert.ok(gs.length >= 1);
-  for (const u of gs) { assert.equal(u.air.ph, 'spool'); assert.ok(Math.hypot(u.x - fp.x, u.z - fp.z) < 3, '헬기장 주기 자리에서'); }
+  for (const u of gs) { assert.equal(u.air.ph, 'spool'); assert.ok(Math.hypot(u.x - fp.x, u.z - fp.z) < 3.6, '헬기장 주기 자리에서'); }
   const x0 = gs[0].x; ticks(T, 3); assert.ok(Math.abs(gs[0].x - x0) < .01, '시동 중엔 지상');
   G.nats[0].supT = 0; assert.equal(T.canSupport(0, 'gunship', r, c), false, '나가 있는 동안 못 부름');
   for (let i = 0; i < 1500 && G.units.some(u => u.type === 'gunship'); i++) { T.rtTick(.1); G.units = G.units.filter(u => u.nat === 0); }

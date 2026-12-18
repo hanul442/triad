@@ -207,7 +207,7 @@ test('증원은 집결지에만, 화력 지원은 쿨다운이 지나야 다시'
   const sp = T.deploySpots(0, 'rifle')[0];
   assert.ok(T.buy(0, 'rifle', T.kr(sp), T.kc(sp)));
   assert.equal(G.nats[0].cp, 27);
-  { const m = T.mkUnit(0, 'mortar', mid + 4, mid); m.path = []; }   // 연막은 실제 박격포가 쏜다(06zg-gear)
+  { const m = T.mkUnit(0, 'mortar', mid + 4, mid); m.path = []; m.hold = true; }   // 연막은 실제 박격포가 쏜다(06zg-gear). 자리 고수: 앞이 막혀 진지를 옮기면(06zr-mask) 연막을 못 쏜다
   assert.ok(T.support(0, 'smoke', mid, mid));
   assert.equal(T.support(0, 'smoke', mid, mid), false, '곧바로 두 번째 지원은 거부');
   assert.ok(!(G.map[mid][mid].smoke > 0), '포탄이 떨어지기 전엔 아직');
