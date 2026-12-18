@@ -26412,15 +26412,22 @@ function bfxLater(ms,fn){V3.fx.push({o:new V3.T.Object3D(),t0:performance.now()+
   if(typeof dsScar==='function'){dsScar('crater',x,z,(big?.62:.3)*P);if(big)dsScar('scorch',x,z,1.1*P);}
   if(big&&typeof pfxGlass==='function')pfxGlass(x,z,2.4*P);
   // 남는 것: 몇 분 가는 검은 연기 기둥, 탄착점과 둘레 여러 곳의 불
-  if(big&&typeof pfxPlume==='function'){const d=BFX.plume[kind];pfxPlume(x,onB?top*.8:.05,z,P*1.15,d);bfxLater(2500,()=>pfxPlume(x+bfxR(-.4,.4),.05,z+bfxR(-.4,.4),P*.7,d*.6));}
+  if(big){const d=BFX.plume[kind];bfxPlume(x,onB?top*.8:.05,z,P*1.2,d);bfxLater(2500,()=>bfxPlume(x+bfxR(-.5,.5),.05,z+bfxR(-.5,.5),P*.75,d*.6));bfxHaze(x,z,P,d*.4);}
   const nfire=big?(kind==='tbm'?7:5):1;for(let i=0;i<nfire;i++){const a=Math.random()*6.283,rd=i?bfxR(.4,1.3)*P:0;const px=x+Math.cos(a)*rd,pz=z+Math.sin(a)*rd;const py=v3TopAt(px,pz);
-    pfxFire(px,pz,py>.2?py*.75:py+.03,i?bfxR(1,2.2):3,(i?bfxR(35,70):(big?110:25))*1000,i?.35:.6*P);}
+    pfxFire(px,pz,py>.2?py*.75:py+.03,i?bfxR(1,2.2):3,i?bfxR(35,70):(big?110:25),i?.35:.6*P);}
   // 흔들림: 바로 한 번, 땅울림이 조금 늦게 한 번 더
   V3.shake=Math.max(V3.shake,(big?1.35:.5)*Math.max(.35,near));if(big)bfxLater(260,()=>{V3.shake=Math.max(V3.shake,.55*Math.max(.3,near));});
   if(big&&typeof sndBigBoom==='function')sndBigBoom(x,z,P);
   // 몇 초 동안 띄엄띄엄 잔폭(연료·탄약이 터진다)
   if(big){const n=4+(Math.random()*3|0);for(let i=0;i<n;i++){const a=Math.random()*6.283,rd=.4+Math.random()*1.1*P,px=x+Math.cos(a)*rd,pz=z+Math.sin(a)*rd;
     bfxLater(800+i*650+Math.random()*900,()=>{const yy=v3TopAt(px,pz)*.5+.15;pfxBlast(px,yy,pz,.7,{fire:2});if(typeof dsSpray==='function')dsSpray(px,yy,pz,24,.5);V3.shake=Math.max(V3.shake,.08*near);if(typeof sndBoom==='function')sndBoom(px,pz,.5);});}}};}
+
+// 몇 분 가는 연기 기둥: 굵고 짙게, 검은빛과 잿빛이 섞여 어두운 시가지 위에서도 보인다. 시간이 갈수록 가늘고 옅어진다
+function bfxPlume(x,y,z,P,dur){pfxEmit({x,y,z,dur,rate:3.6*P,fn:e=>{const age=(PFX.t-e.t1+dur)/dur,k=1-age*.55;const r=Math.random();
+  pfx({x:e.x+pfxR(-.35,.35)*P,y:e.y+.2,z:e.z+pfxR(-.35,.35)*P,vx:pfxR(-.06,.06),vy:pfxR(.5,.85),vz:pfxR(-.06,.06),drag:.12,acc:.01,life:pfxR(16,24),s0:.45*P,s1:pfxR(2.4,3.4)*P*k,col:r<.45?'#1e1b18':r<.8?'#38322b':'#5b544b',a:.62*k,fi:.05,em:'#ff6a1a',emI:.9*k,emK:.04,wind:1.1,rs:(Math.random()-.5)*.3});}});}
+// 탄착점 둘레에 낮게 깔려 흘러가는 잿빛 연기·먼지
+function bfxHaze(x,z,P,dur){pfxEmit({x,y:.05,z,dur,rate:1.6*P,fn:e=>{const a=Math.random()*6.283,rd=pfxR(.3,1.6)*P;
+  pfx({x:e.x+Math.cos(a)*rd,y:pfxR(.05,.3),z:e.z+Math.sin(a)*rd,vx:pfxR(-.15,.15),vy:pfxR(.05,.2),vz:pfxR(-.15,.15),drag:.4,life:pfxR(10,16),s0:.4,s1:pfxR(1.4,2.2)*P,col:Math.random()<.5?'#6d665c':'#857c6f',a:.32,fi:.15,wind:1});}});}
 
 /* ---------- 2) 미사일 꼬리 연기와 발사 ---------- */
 // 꼬리 연기: 따로 만드는 스프라이트 대신 빛을 받는 입자. 하늘에 오래(수명 ×1.8) 남아 퍼지는 비행운
