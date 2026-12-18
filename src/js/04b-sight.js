@@ -21,12 +21,15 @@ const eye=u=>{const e=eyeAt(u.type,u.r,u.c);if(UT[u.type].cls!=='inf'||cell(u.r,
 function bldgH(x){if(x.t!=='bldg')return 0;return Math.max(1,x.f-(x.lost||0));}
 function blockH(x){if(x.smoke>0)return 99;return bldgH(x);}
 /* 건물 칸의 상자 [x0,x1,z0,z1]. 같은 블록 건물과 붙은 면은 여백 없이 잇는다. */
-function bldgBox(r,c){const x=G.map[r][c];const same=(a,b)=>inb(a,b)&&G.map[a][b].t==='bldg'&&x.blk!=null&&G.map[a][b].blk===x.blk;
+function bldgBox(r,c){const M=G.map,x=M[r][c],bk=x.blk;if(bk==null)return [c+BLD_IN,c+1-BLD_IN,r+BLD_IN,r+1-BLD_IN];   // 블록 없는 건물은 네 면 모두 여백
+  const same=(a,b)=>{if(!inb(a,b))return false;const y=M[a][b];return y.t==='bldg'&&y.blk===bk;};
   return [c+(same(r,c-1)?0:BLD_IN),c+1-(same(r,c+1)?0:BLD_IN),r+(same(r-1,c)?0:BLD_IN),r+1-(same(r+1,c)?0:BLD_IN)];}
 /* 선분(x1,z1)→(x2,z2)이 상자를 지나는 구간 [t0,t1], 안 지나면 null */
-function segBox(x1,z1,x2,z2,b){let t0=0,t1=1;const dx=x2-x1,dz=z2-z1;
-  for(const [p,d,lo,hi] of [[x1,dx,b[0],b[1]],[z1,dz,b[2],b[3]]]){if(Math.abs(d)<1e-9){if(p<lo||p>hi)return null;continue;}
-    let a=(lo-p)/d,c=(hi-p)/d;if(a>c)[a,c]=[c,a];t0=Math.max(t0,a);t1=Math.min(t1,c);if(t0>t1)return null;}
+function segBox(x1,z1,x2,z2,b){let t0=0,t1=1;const dx=x2-x1,dz=z2-z1;   // x 축 다음 z 축(예전 반복문을 풀어 씀: 호출마다 배열을 안 만든다)
+  if(Math.abs(dx)<1e-9){if(x1<b[0]||x1>b[1])return null;}
+  else{let a=(b[0]-x1)/dx,c=(b[1]-x1)/dx;if(a>c){const w=a;a=c;c=w;}t0=Math.max(t0,a);t1=Math.min(t1,c);if(t0>t1)return null;}
+  if(Math.abs(dz)<1e-9){if(z1<b[2]||z1>b[3])return null;}
+  else{let a=(b[2]-z1)/dz,c=(b[3]-z1)/dz;if(a>c){const w=a;a=c;c=w;}t0=Math.max(t0,a);t1=Math.min(t1,c);if(t0>t1)return null;}
   return [t0,t1];}
 /* 시야선: 실제 좌표 사이. 지나는 칸을 DDA로 차례로 밟는다.
    건물 안(눈높이가 건물 높이보다 낮음)에 있는 끝점은 창으로만 밖이 보인다:
