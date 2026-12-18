@@ -100,14 +100,27 @@ function fbatMarch(n,f,t){if(!(f.mv>t)||!f.mvTo){if(f._mv0){f._mv0=null;f.gp=nul
 /* ===================== 4) 헬기: 헬기장에 세워 두고 뜨고 내린다 ===================== */
 const farpF=n=>gearOn(n)?baseF(n,'farp'):null;
 const farpUp=n=>{const f=farpF(n);return !!(f&&baseUp(n,'farp'));};
-/* 헬기장 둘레 주기 자리 셋: [공격헬기 1, 공격헬기 2, 수송헬기]. 건물·물이 아닌 곳 */
-function farpSlots(f){if(f._slots&&f._slots.k===f.x+','+f.z)return f._slots.p;const ok1=(x,z)=>{const r=Math.floor(z),c=Math.floor(x);if(!inb(r,c))return false;const t=G.map[r][c].t;return t!=='bldg'&&t!=='water';};
-  const ok=(x,z)=>{if(!ok1(x,z))return false;for(let i=0;i<8;i++){const a=i*Math.PI/4;if(!ok1(x+Math.cos(a)*.62,z+Math.sin(a)*.62))return false;}return true;};   // 회전날개 둘레(약 7m)까지 건물이 없어야
-  const P=[[f.x,f.z]];const ax=Math.cos(f.ry||0),az=-Math.sin(f.ry||0);
-  const C=[];for(const R of [1.2,1.6,2.1,2.7])for(let i=0;i<12;i++){const a=Math.atan2(az,ax)+(i%2?1:-1)*Math.ceil(i/2)*Math.PI/6+Math.PI/2;C.push([f.x+Math.cos(a)*R,f.z+Math.sin(a)*R]);}
-  for(const q of C){if(P.length>=3)break;if(!ok(q[0],q[1]))continue;if(P.some(p=>Math.hypot(p[0]-q[0],p[1]-q[1])<1.05))continue;P.push(q);}
-  while(P.length<3)P.push([f.x+(P.length-1.5)*.9,f.z]);
-  f._slots={k:f.x+','+f.z,p:P};return P;}
+/* 헬기장 셋: [공격헬기 1, 공격헬기 2, 수송헬기]. 가운데 헬기장(시설 터) + 그 양옆으로 한 줄(헬기장 축 ±x)에 패드 둘.
+   패드 사이는 회전날개가 닿지 않게 1.55칸(약 19m) 넘게, 패드 둘레 .62칸(약 7m)까지 건물·물이 없고 땅이 평평한 곳.
+   세 헬기는 모두 같은 방향(헬기장 축, padHd)으로 내려앉아 서 있다. */
+function farpSlots(f){if(f._slots&&f._slots.k===f.x+','+f.z+','+(f.ry||0))return f._slots.p;const ok1=(x,z)=>{const r=Math.floor(z),c=Math.floor(x);if(!inb(r,c))return false;const t=G.map[r][c].t;return t!=='bldg'&&t!=='water';};
+  const e0=typeof elAt==='function'?elAt(f.x,f.z):0;
+  const oth=(G.forts||[]).filter(o=>o!==f&&o.id!==f.id&&FORT[o.k]&&(o.base||FORT[o.k].len>=.5));
+  const ok=(x,z)=>{if(!ok1(x,z))return false;if(oth.some(o=>Math.hypot(o.x-x,o.z-z)<(FORT[o.k].len||.5)*.6+.75))return false;if((G.objs||[]).some(o=>Math.hypot(o.c+.5-x,o.r+.5-z)<1.5))return false;   // 거점 표지물(탑·깃대)과도   // 다른 시설(포병진지·지휘소 등) 터와 겹치지 않게
+if(typeof elAt==='function'&&Math.abs(elAt(x,z)-e0)>.5)return false;for(let i=0;i<8;i++){const a=i*Math.PI/4;const px=x+Math.cos(a)*.62,pz=z+Math.sin(a)*.62;if(!ok1(px,pz))return false;if(typeof elAt==='function'&&Math.abs(elAt(px,pz)-e0)>.6)return false;}return true;};   // 회전날개 둘레(약 7m)까지 건물이 없어야
+  const P=[[f.x,f.z]];const b=-(f.ry||0);   // 헬기장 축(앞 = 세계 각 b)
+  const A=[0,Math.PI,Math.PI/6,-Math.PI/6,Math.PI+Math.PI/6,Math.PI-Math.PI/6,Math.PI/3,-Math.PI/3,Math.PI+Math.PI/3,Math.PI-Math.PI/3];   // 한 줄(옆) 먼저, 연료 쪽(+z)·바람자루 쪽은 마지막
+  const C=[];for(const R of [1.6,1.9,2.3,2.8,3.3])for(const a of A)C.push([f.x+Math.cos(b+a)*R,f.z+Math.sin(b+a)*R]);
+  for(const R of [1.9,2.6,3.3])for(const a of [Math.PI/2,-Math.PI/2])C.push([f.x+Math.cos(b+a)*R,f.z+Math.sin(b+a)*R]);
+  for(const q of C){if(P.length>=3)break;if(!ok(q[0],q[1]))continue;if(P.some(p=>Math.hypot(p[0]-q[0],p[1]-q[1])<1.55))continue;P.push(q);}
+  for(const q of C){if(P.length>=3)break;if(!ok1(q[0],q[1]))continue;if(P.some(p=>Math.hypot(p[0]-q[0],p[1]-q[1])<1.3))continue;P.push(q);}   // 빈터가 모자라면 덜 넓은 곳이라도
+  while(P.length<3){const i=P.length;P.push([f.x+Math.cos(b)*(i===1?1.6:-1.6),f.z+Math.sin(b)*(i===1?1.6:-1.6)]);}
+  f._slots={k:f.x+','+f.z+','+(f.ry||0),p:P};return P;}
+/* 헬기장에 내려앉은 헬기가 보는 방향(도, u.hd 단위): 헬기장 축. 화면의 주기 헬기와 같다 */
+function padHd(f){return -(f.ry||0)*180/Math.PI;}
+/* 패드 자리 정리: 둘레 차·나무를 치운다(가운데 헬기장은 터 닦기가 이미 함) */
+function farpPadClear(f){const k=f.x+','+f.z+','+(f.ry||0);if(f._padClr===k)return;f._padClr=k;const sl=farpSlots(f);
+  for(let i=1;i<sl.length;i++){const [x,z]=sl[i];try{if(typeof baseClear==='function')baseClear(x,z,1.1);G.fellZ=G.fellZ||[];G.fellZ.push({x:Math.round(x*100)/100,z:Math.round(z*100)/100,r:.8,cut:1});G.wrkV=(G.wrkV||0)+1;}catch(e){}}}
 function heliWhy(n,w){if(!gearOn(n)||!G.base[n].farp)return '';const S=gearS(n)[w],t=gearT();const nm=w==='atk'?'공격헬기':'수송헬기';
   if(S.st==='out')return `${nm} 임무 중`;if(S.st==='rearm'&&t<S.t)return `${nm} 재무장·급유 중 ${Math.ceil(S.t-t)}초`;if(S.st==='lost'&&t<S.t)return `${nm} 교체 기체 도착까지 ${Math.ceil(S.t-t)}초`;return '';}
 /* 헬기장에서 착륙지(r,c)까지: 수송헬기가 날아가는 시간 */
@@ -140,23 +153,26 @@ regWrap('support',6999,'gear',(next,n,kind,r,c)=>{
   const ids=kind==='gunship'?new Set(G.units.map(u=>u.id)):null;const ok=next(n,kind,r,c);if(!ok||kind!=='gunship'||!farpUp(n))return ok;
   try{const f=farpF(n),sl=farpSlots(f),t=gearT(),H=GEAR.heli;const gs=G.units.filter(u=>!ids.has(u.id)&&u.nat===n&&u.type==='gunship'&&u.air);
     gs.sort((a,b)=>(a.wing!=null)-(b.wing!=null));const S=gearS(n).atk;S.st='out';S.ids=gs.map(u=>u.id);S.home=[];S.lost=0;
-    gs.forEach((u,i)=>{const p=sl[Math.min(i,1)];u.x=p[0];u.z=p[1];rtCell(u);const A=u.air;A.home=[p[0],p[1]];A.ph='spool';A.phT=t+H.spool;A.vx=0;A.vz=0;
-      const tr=Math.hypot(A.cx-p[0],A.cz-p[1])/(UT.gunship.mv*SPD_K);A.until=(A.until||t)+H.spool+H.lift+tr;u.face=u.hd=Math.atan2(A.cz-p[1],A.cx-p[0])*180/Math.PI;});
+    const ph=padHd(f);S.slot={};gs.forEach((u,i)=>{const p=sl[Math.min(i,1)];S.slot[u.id]=Math.min(i,1);u.x=p[0];u.z=p[1];rtCell(u);const A=u.air;A.home=[p[0],p[1]];A.phd=ph;A.ph='spool';A.phT=t+H.spool;A.vx=null;A.vz=null;
+      const tr=Math.hypot(A.cx-p[0],A.cz-p[1])/(UT.gunship.mv*SPD_K);A.until=(A.until||t)+H.spool+H.lift+tr;u.face=u.hd=ph;});
     if(gs.length)gearLog(n,`공격헬기 ${gs.length}대 헬기장에서 시동`);}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}
   return ok;});
 {const _g=gunshipTick;gunshipTick=function(u,dt){const A=u.air;if(!A||!A.home)return _g(u,dt);const t=gearT(),H=GEAR.heli;
-  if(A.ph==='spool'){u.path=[];if(t>=A.phT){A.ph='lift';A.phT=t+H.lift;}return;}
-  if(A.ph==='lift'){u.path=[];if(t>=A.phT)A.ph='fly';return;}
-  if(A.ph==='land'){if(t>=A.phT)gsHome(u);return;}
+  // 지상·이륙·착륙 중엔 헬기장 축을 본 채로(주기한 모습 그대로) 있는다
+  if(A.ph==='spool'){u.path=[];if(A.phd!=null)u.face=u.hd=A.phd;if(t>=A.phT){A.ph='lift';A.phT=t+H.lift;}return;}
+  if(A.ph==='lift'){u.path=[];if(A.phd!=null)u.face=u.hd=A.phd;if(t>=A.phT){A.ph='fly';A.vx=0;A.vz=0;}return;}
+  if(A.ph==='land'){u.path=[];if(A.phd!=null)u.face=u.hd=A.phd;A.vx=null;A.vz=null;if(t>=A.phT)gsHome(u);return;}
   // 편대장이 돌아가면 윙맨도
   if(!A.leave&&u.wing!=null){const Lu=G.units.find(o=>o.id===u.wing&&o.air);if(Lu&&Lu.air.leave)A.leave=1;}
   if(!A.leave&&t>=A.until){A.leave=1;L(`${natName(u.nat)} 공격헬기 복귀`);}
   if(!A.leave)return _g(u,dt);
   if(!farpUp(u.nat)){A.home=null;return _g(u,dt);}          // 헬기장을 잃었으면 지도 밖 후방으로
   const [hx,hz]=A.home,dx=hx-u.x,dz=hz-u.z,d=Math.hypot(dx,dz),sp=UT.gunship.mv*SPD_K;
-  if(d<.12){u.x=hx;u.z=hz;A.vx=0;A.vz=0;A.ph='land';A.phT=t+H.land;rtCell(u);return;}
+  // 패드 위에 오면 제자리 비행으로 기수를 헬기장 축에 맞춘 뒤 내려앉는다(내려앉은 뒤 모습이 바뀌지 않게)
+  const turnTo=(want,rate)=>{let dd=want-(u.hd??want);while(dd>180)dd-=360;while(dd<-180)dd+=360;const st=Math.max(-rate*dt,Math.min(rate*dt,dd));u.hd=(u.hd??want)+st;u.face=u.hd;return Math.abs(dd-st);};
+  if(d<.12){u.x=hx;u.z=hz;A.vx=0;A.vz=0;u.path=[];rtCell(u);const left=A.phd!=null?turnTo(A.phd,60):0;if(left<1){if(A.phd!=null)u.face=u.hd=A.phd;A.vx=null;A.vz=null;A.ph='land';A.phT=t+H.land;}return;}
   const v=Math.min(sp,Math.max(.3,Math.sqrt(2*1.3*d)));A.vx=dx/d*v;A.vz=dz/d*v;const st=Math.min(d,v*dt);u.x+=dx/d*st;u.z+=dz/d*st;
-  const want=Math.atan2(dz,dx)*180/Math.PI;u.hd=typeof vTurn==='function'?vTurn(u.hd??want,want,50*dt):want;u.face=u.hd;u.path=[];rtCell(u);};}
+  const want=d<.9&&A.phd!=null?A.phd:Math.atan2(dz,dx)*180/Math.PI;turnTo(want,50);u.path=[];rtCell(u);};}
 function gsHome(u){const S=gearS(u.nat).atk;(S.home=S.home||[]).push(u.id);airRemove(u);gearLog(u.nat,'공격헬기 헬기장 착륙 — 재무장·급유');}
 function atkTick(n){const S=gearS(n).atk,t=gearT();
   if(S.st==='out'){const live=(S.ids||[]).filter(id=>G.units.some(u=>u.id===id));if(live.length)return;
@@ -205,4 +221,5 @@ regHook('rtTick',6999,'gear',dt=>{if(!G||!G.units||G.over||GEAR.off)return;const
     if(!B.tel){let p=null;try{p=baseSpot(n,'tel',baseOthers(n,'tel'));}catch(e){}if(p){const f=baseMake(n,'tel',p,1);f.ry=Math.round((f.ry||0)/(Math.PI/2))*(Math.PI/2);B.tel={id:f.id,n:0,at:0,needObj:0,_last:{x:f.x,z:f.z}};telInit(f);}else B.tel={id:null,n:0,at:t+10,needObj:0};}
     const tf=telF(n);if(tf)telTick(n,tf,dt);
     const fb=baseF(n,'fbat');if(fb)fbatMarch(n,fb,t);
+    const fp=baseF(n,'farp');if(fp&&fp.prog>=1&&!(fp.mv>t))farpPadClear(fp);
     trnTick(n);atkTick(n);}});

@@ -53,13 +53,15 @@ test('헬기: 공격헬기는 헬기장에서 시동·이륙하고, 끝나면 �
   const fp = F(T, 'baseF')(0, 'farp'); G.nats[0].cp = 99; G.nats[0].supT = 0;
   assert.ok(T.support(0, 'gunship', r, c));
   const gs = G.units.filter(u => u.type === 'gunship'); assert.ok(gs.length >= 1);
-  for (const u of gs) { assert.equal(u.air.ph, 'spool'); assert.ok(Math.hypot(u.x - fp.x, u.z - fp.z) < 3, '헬기장 주기 자리에서'); }
+  for (const u of gs) { assert.equal(u.air.ph, 'spool'); assert.ok(Math.hypot(u.x - fp.x, u.z - fp.z) < 3.6, '헬기장 주기 자리에서'); }
   const x0 = gs[0].x; ticks(T, 3); assert.ok(Math.abs(gs[0].x - x0) < .01, '시동 중엔 지상');
   G.nats[0].supT = 0; assert.equal(T.canSupport(0, 'gunship', r, c), false, '나가 있는 동안 못 부름');
   for (let i = 0; i < 1500 && G.units.some(u => u.type === 'gunship'); i++) { T.rtTick(.1); G.units = G.units.filter(u => u.nat === 0); }
   const S = F(T, 'gearS')(0).atk; assert.equal(S.st, 'rearm', '돌아와 재무장');
   assert.ok((S.home || []).length >= 1);
-  ticks(T, 61); G.nats[0].supT = 0; G.nats[0].cp = 99; assert.ok(T.canSupport(0, 'gunship', r, c), '재무장 뒤 다시');
+  ticks(T, 61); assert.equal(S.st, 'park', '재무장 끝');
+  G.units = G.units.filter(u => u.type !== 'drone'); eye(T, r, c);   // 시야용 드론은 2분쯤 뒤 돌아가니 다시 띄운다
+  G.nats[0].supT = 0; G.nats[0].cp = 99; assert.ok(T.canSupport(0, 'gunship', r, c), '재무장 뒤 다시');
 });
 
 test('수송헬기 투입은 헬기장에서 시동 걸고 떠난 뒤에 분대가 내린다', () => {
