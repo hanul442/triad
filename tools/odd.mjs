@@ -1,5 +1,5 @@
 // 어색한 장면 찾기: AI끼리 여러 판을 돌리며 사람 눈에 이상해 보일 만한 순간을 센다.
-// 사용: node tools/odd.mjs [판 수=8] [크기=m] [동시 실행 수=코어 수]
+// 사용: node tools/odd.mjs [판 수=8] [크기=m] [동시 실행 수=코어 수]   (OFF=모듈.off 이름 쉼표로: 끈 채 비교)
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { cpus } from 'node:os';
 if (isMainThread) {
@@ -21,7 +21,7 @@ if (isMainThread) {
   const { loadGame, playAI } = await import('../test/harness.mjs');
   parentPort.on('message', async seed => { if (seed == null) process.exit(0); parentPort.postMessage(await one(seed)); });
   async function one(seed) {
-    const T = loadGame(); const S = { seed }; const inc = (k, v = 1) => S[k] = (S[k] || 0) + v; const UT = T.UT;
+    const T = loadGame(); for (const k of (process.env.OFF || '').split(',').filter(Boolean)) T.__eval(k + '.off=1'); const S = { seed }; const inc = (k, v = 1) => S[k] = (S[k] || 0) + v; const UT = T.UT;
     const wrap = (name, fn) => { const o = T.__get(name); T.__set(name, fn(o)); };
     wrap('harm', o => function (u, amt, by, opt) { if (by && u && by.nat === u.nat && by !== u) inc('ff'); return o(u, amt, by, opt); });
     wrap('kill', o => function (u, by) { if (by && by.nat === u.nat) inc('ffK'); if (UT[u.type].cls === 'inf') { inc('deathN'); const c = T.__get('coverOf')(u); if (c.cov <= 0 && u.path && u.path.length) inc('openDeath'); } return o(u, by); });
