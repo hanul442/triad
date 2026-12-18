@@ -24,12 +24,21 @@ function plan2Road(n,K,x,z,G0){if(!G0.length)return 0;const S=G0.reduce((a,g)=>a
 /* 2) 공격 과제마다 잃은 힘: 맡은 무리마다 전투력이 줄어든 만큼(늘어난 것은 셈하지 않음).
    무리가 통째로 사라지면(전멸·해체) 남았던 힘을 잃은 셈, 다른 과제로 옮겨 가면 셈하지 않는다 */
 function plan2Bleed(n,P,G0){const t=G.time||0;const B=P.bleed||(P.bleed={});const gs={};for(const g of G0)gs[g.id]=g;
-  for(const id in B){const b=B[id];if(b.stop)continue;for(const gid in b.g){const g=gs[gid];
-      if(!g){b.lost+=b.g[gid];delete b.g[gid];continue;}
-      if(P.a[gid]!==id){delete b.g[gid];continue;}
-      if(g.s<b.g[gid])b.lost+=b.g[gid]-g.s;b.g[gid]=g.s;}}
+  // 잃은 힘은 병사·차량마다 센다: 죽거나 다친 만큼만. 무리에서 빠져나간 부대(거점 경계로 남긴 분대, 낙오·재편성으로 옮긴 분대)는 잃은 것이 아니다.
+  // 예전엔 무리 전투력이 줄어든 만큼을 셌더니, 빈 거점에 경계 분대를 하나 남기기만 해도 '길목에서 손실이 커 돈좌'가 나서
+  // 적을 보지도 못한 채 주공을 바꾸며 오락가락했다(첫 교전이 늦은 원인 하나, 2026-12-18).
+  const U=new Map();for(const u of G.units)U.set(u.id,u);
+  const mem=g=>g.p?tacMembers(g.p):g.u?[g.u]:[];
+  const snap=g=>{const o={};for(const u of mem(g))o[u.id]=planStr(u);return o;};
+  for(const id in B){const b=B[id];if(b.stop)continue;for(const gid in b.g){const g=gs[gid];const prev=b.g[gid];
+      if(g&&P.a[gid]!==id){delete b.g[gid];continue;}
+      for(const uid in prev){const u=U.get(+uid);
+        if(!u||u.hp<=0){b.lost+=prev[uid];delete prev[uid];continue;}
+        const s=planStr(u);if(s<prev[uid])b.lost+=prev[uid]-s;prev[uid]=s;}
+      if(!g){delete b.g[gid];continue;}
+      for(const u of mem(g))if(prev[u.id]==null)prev[u.id]=planStr(u);}}
   for(const g of G0){const id=P.a&&P.a[g.id];if(!id||id[0]!=='a')continue;const b=B[id]||(B[id]={lost:0,g:{},near:false});if(b.stop)continue;
-    if(b.g[g.id]==null)b.g[g.id]=g.s;const T=P.T.find(x=>x.id===id);if(T&&Math.hypot(g.x-T.x,g.z-T.z)<PLAN2.near)b.near=true;}
+    if(b.g[g.id]==null)b.g[g.id]=snap(g);const T=P.T.find(x=>x.id===id);if(T&&Math.hypot(g.x-T.x,g.z-T.z)<PLAN2.near)b.near=true;}
   for(const id in B){const b=B[id];
     if(b.stop){if(t>=b.stop)delete B[id];continue;}
     const T=P.T.find(x=>x.id===id);if(!T){delete B[id];continue;}
