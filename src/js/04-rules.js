@@ -61,9 +61,10 @@ function deploySpots(n,type){const out=[];const O=occ();const inc=new Set(G.unit
   // 이 세력 거점 둘레 1칸 중 적이 없는 거점 둘레를 미리 표시해 둔다(칸마다 모든 거점을 보지 않게. objFree는 상태를 바꾸지 않으니 미리 불러도 같다)
   const near=new Uint8Array(N*N);for(let i=0;i<G.objs.length;i++){const o=G.objs[i];if(G.map[o.r][o.c].owner!==n||!objFree(i))continue;
     for(let r=Math.max(0,o.r-1);r<=Math.min(N-1,o.r+1);r++)for(let c=Math.max(0,o.c-1);c<=Math.min(N-1,o.c+1);c++)near[r*N+c]=1;}
-  for(let r=0;r<N;r++)for(let c=0;c<N;c++){const x=G.map[r][c];if(O.has(key(r,c))||inc.has(key(r,c)))continue;if(mcost(type,x)===Infinity)continue;
-    const ok=inZone(n,r,c)||near[r*N+c]===1;
-    if(ok)out.push(key(r,c));}return out;}
+  // 출발 지역(inZone은 가장자리 두 줄에서만 참)도 표시해 두고, 표시된 칸만 본다(성능: 큰 지도 전체 칸을 돌며 Set을 찾던 것). 순서는 그대로 줄 순서
+  for(let i=0;i<N;i++)for(const j of [0,1,N-2,N-1]){if(j<0||j>=N)continue;if(inZone(n,i,j))near[i*N+j]=1;if(inZone(n,j,i))near[j*N+i]=1;}
+  for(let i=0,NN=N*N;i<NN;i++){if(!near[i])continue;const r=(i/N)|0,c=i-r*N;const x=G.map[r][c];if(O.has(key(r,c))||inc.has(key(r,c)))continue;if(mcost(type,x)===Infinity)continue;
+    out.push(key(r,c));}return out;}
 let UID=1;
 function mkUnit(n,type,r,c){const u={id:UID++,nat:n,type,r,c,x:c+.5+(Math.random()-.5)*.3,z:r+.5+(Math.random()-.5)*.3,hp:UT[type].hpMax||10,done:false,moved:false,supp:0,ow:false,kills:0,rank:0,path:[],cd:Math.random()*1.5,tgt:null,tgtTile:null,face:n===1?180:n===2?90:n===3?270:0};G.units.push(u);bump();return u;}
 function buy(n,type,r,c){const N2=G.nats[n];const t=UT[type];if(N2.cp<t.cost)return null;if(!deploySpots(n,type).includes(key(r,c)))return null;
