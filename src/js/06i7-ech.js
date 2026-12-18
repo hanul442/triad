@@ -72,7 +72,8 @@ function echAssign(n,P,C){const {T,free,gid,want,atk,def,old,A,have,byId}=C;let 
   const cnt=atk.find(x=>x.cnt&&x!==main);
   const others=atk.filter(x=>x!==main&&!x.stall);
   // 주공 중대(mc)가 있으면 자기 위치에서 가장 가까운 축선 거점을 우선 검증
-  if(mc&&atk.length&&!(G.nats[n]&&G.nats[n].intent)){
+  // 접적 전(06i8 mtcOn)에는 쓰지 않는다: 적을 모를 때 가장 가까운 빈 거점만 골라 자기 진영 가장자리를 훑느라 첫 교전이 늦었다
+  if(mc&&atk.length&&!(G.nats[n]&&G.nats[n].intent)&&!(typeof mtcOn==='function'&&mtcOn(n))){
     const mcx=mc.gs.reduce((a,g)=>a+g.x,0)/mc.gs.length,mcz=mc.gs.reduce((a,g)=>a+g.z,0)/mc.gs.length;
     const bestMc=atk.slice().sort((a,b)=>(b.sc-Math.hypot(b.x-mcx,b.z-mcz)*1.6)-(a.sc-Math.hypot(a.x-mcx,a.z-mcz)*1.6))[0];
     if(bestMc&&(!main||bestMc.id!==main.id&&Math.hypot(bestMc.x-mcx,bestMc.z-mcz)+4<Math.hypot(main.x-mcx,main.z-mcz))){
