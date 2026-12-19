@@ -107,22 +107,22 @@ function alCall(n,k,r,c){const x=c+.5,z=r+.5;const S=alS(n,k);const lz=alLZ(n,x,
   return true;}
 function alSpawn(n,k,home,lz,call,ph){const ty=alType(k);const r=Math.max(0,Math.min(N-1,Math.floor(home.z))),c=Math.max(0,Math.min(N-1,Math.floor(home.x)));
   const u=mkUnit(n,ty,r,c);u.x=Math.min(N-.05,Math.max(.05,home.x));u.z=Math.min(N-.05,Math.max(.05,home.z));u.path=[];u.flares=k==='med'?2:3;
-  const t=alT();u.alh={k,ph,T:ph==='spool'?t+AL.spool:t,lz,call,home,load:[],t0:t,hold:null,v:ph==='spool'?0:UT[ty].mv*SPD_K};
+  const t=alT();u.mh={k,ph,T:ph==='spool'?t+AL.spool:t,lz,call,home,load:[],t0:t,hold:null,v:ph==='spool'?0:UT[ty].mv*SPD_K};
   u.air={cx:lz[0],cz:lz[1],until:1e9};u.face=u.hd=ph==='spool'&&home.hd!=null?home.hd:Math.atan2(lz[1]-u.z,lz[0]-u.x)*180/Math.PI;rtCell(u);
   const S=alS(n,k);S.id=u.id;S.q=null;return u;}
 function alQTick(){if(!G.al)return;const t=alT();for(const k0 in G.al){const n=+k0;for(const k of ['med','cargo']){const S=G.al[n][k];if(!S.q||S.q.t>t)continue;
   if(!G.nats[n]||!G.nats[n].alive){S.q=null;S.st='ready';continue;}const u=alSpawn(n,k,S.home,S.lz,S.call,'go');alLog(n,`${alNm(k)} 진입`);}}}
 
 /* ---------- 비행 ---------- */
-function alFly(u,tx,tz,dt,stop){const M=u.alh,sp=UT[u.type].mv*SPD_K;const dx=tx-u.x,dz=tz-u.z,d=Math.hypot(dx,dz);
+function alFly(u,tx,tz,dt,stop){const M=u.mh,sp=UT[u.type].mv*SPD_K;const dx=tx-u.x,dz=tz-u.z,d=Math.hypot(dx,dz);
   if(d<.05){u.x=tx;u.z=tz;M.v=0;u.air.vx=0;u.air.vz=0;rtCell(u);return 0;}
   let v=Math.min(sp,(M.v||0)+dt*sp*.6);if(stop)v=Math.min(v,Math.max(.25,Math.sqrt(2*1.2*d)));M.v=v;const st=Math.min(d,v*dt);u.x+=dx/d*st;u.z+=dz/d*st;u.air.vx=dx/d*v;u.air.vz=dz/d*v;
   const want=Math.atan2(dz,dx)*180/Math.PI;let dd=want-(u.hd??want);while(dd>180)dd-=360;while(dd<-180)dd+=360;u.hd=(u.hd??want)+Math.max(-80*dt,Math.min(80*dt,dd));u.face=u.hd;
   u.x=Math.min(N+3,Math.max(-3,u.x));u.z=Math.min(N+3,Math.max(-3,u.z));if(u.x>=0&&u.z>=0&&u.x<N&&u.z<N)rtCell(u);return d-st;}
 const alOut=u=>u.x<=.02||u.z<=.02||u.x>=N-.02||u.z>=N-.02;
-const alGround=u=>{const p=u.alh&&u.alh.ph;return p==='desc'||p==='ground'||p==='sling'||p==='up'||p==='spool'||p==='lift'||p==='land'||p==='desc2'||p==='unload';};
+const alGround=u=>{const p=u.mh&&u.mh.ph;return p==='desc'||p==='ground'||p==='sling'||p==='up'||p==='spool'||p==='lift'||p==='land'||p==='desc2'||p==='unload';};
 /* 뒤쪽(헬기장 쪽) 대기 지점 */
-function alHoldPt(u){const M=u.alh;const hx=M.home.x,hz=M.home.z;const dx=hx-M.lz[0],dz=hz-M.lz[1],d=Math.hypot(dx,dz)||1;
+function alHoldPt(u){const M=u.mh;const hx=M.home.x,hz=M.home.z;const dx=hx-M.lz[0],dz=hz-M.lz[1],d=Math.hypot(dx,dz)||1;
   return [Math.min(N-.5,Math.max(.5,M.lz[0]+dx/d*AL.holdBack)),Math.min(N-.5,Math.max(.5,M.lz[1]+dz/d*AL.holdBack))];}
 /* 병원: 우리 종합병원 거점 헬기장(쓸 수 있으면) 가운데 가장 가까운 곳, 없으면 후방 */
 function alDest(u){const n=u.nat;let best=null,bd=1e9;
@@ -130,12 +130,12 @@ function alDest(u){const n=u.nat;let best=null,bd=1e9;
     if(typeof ohpIs==='function'&&ohpIs(o)&&typeof ohpUsable==='function'&&!ohpUsable(n,i))continue;
     let x=o.c+.5,z=o.r+.5;if(typeof ohpIs==='function'&&ohpIs(o)){const g=ohpGeo(i);x=g.x;z=g.z;}const d=Math.hypot(x-u.x,z-u.z);if(d<bd){bd=d;best={k:'hosp',x,z,oi:i};}}
   if(best)return best;const e=airEdge(n,u.x,u.z);return {k:'edge',x:e[0],z:e[1]};}
-function alAbort(u,why){const M=u.alh;if(why)alLog(u.nat,`${alNm(M.k)} ${why}`);
+function alAbort(u,why){const M=u.mh;if(why)alLog(u.nat,`${alNm(M.k)} ${why}`);
   if(alGround(u)&&M.ph!=='spool'&&M.ph!=='lift'){M.ph='up';M.T=alT()+AL.lift*.7;M.after=M.k==='med'&&M.load.length?'xfer':'rtb';return;}
   M.ph=M.k==='med'&&M.load.length?'xfer':'rtb';if(M.ph==='xfer')M.dest=alDest(u);}
 
 /* ---------- 의무후송: 싣기 ---------- */
-function alLoadOne(u){const M=u.alh,n=u.nat;if(M.load.length>=AL.med.cap)return false;let best=null,bd=AL.med.pickR;
+function alLoadOne(u){const M=u.mh,n=u.nat;if(M.load.length>=AL.med.cap)return false;let best=null,bd=AL.med.pickR;
   for(const o of G.alLz||[]){if(o.n!==n)continue;const d=Math.hypot(o.x-u.x,o.z-u.z);if(d<bd+.4){G.alLz=G.alLz.filter(q=>q!==o);M.load.push({u:o.u,i:o.i,w:o.w});return true;}}
   for(const o of G.cas||[]){if(o.nat!==n)continue;const d=Math.hypot(o.x-u.x,o.z-u.z);if(d<bd){bd=d;best={o};}}
   for(const s of G.units){if(s.nat!==n||!s.ws||UT[s.type].cls!=='inf')continue;const Mn=menOf(s);for(const m of Mn){const w=s.ws[m.i];if(!w||w.s!=='hw'||w.y)continue;const d=Math.hypot(m.x-u.x,m.z-u.z);if(d<bd){bd=d;best={s,m,w};}}}
@@ -152,19 +152,19 @@ function alMore(u){const n=u.nat;if((G.evac||[]).some(p=>p.nat===n&&p.ph==='out'
 /* 후송조가 업고 온 부상자를 받는다(05m medSites/medAdmit에 끼움) */
 // 헬기를 부르면 분대는 멀리 환자집결지까지 업고 가지 않고 착륙 지대(LZ)로 데려와 기다린다(의무후송 요청 뒤 LZ 확보).
 {const _ms=medSites;medSites=function(n,amb){const out=_ms.apply(this,arguments);if(AL.off||amb===false||!G||!G.units)return out;
-  for(const u of G.units)if(u.nat===n&&u.type==='medh'&&u.alh&&u.alh.ph==='ground'&&u.alh.load.length<AL.med.cap)out.push({k:'mh',x:u.x,z:u.z,id:'h'+u.id,u:u.id});
+  for(const u of G.units)if(u.nat===n&&u.type==='medh'&&u.mh&&u.mh.ph==='ground'&&u.mh.load.length<AL.med.cap)out.push({k:'mh',x:u.x,z:u.z,id:'h'+u.id,u:u.id});
   const S=G.al&&G.al[n]&&G.al[n].med;if(S&&S.st==='out'&&S.lz&&!S.hold&&!out.some(o=>o.k==='mh'))out.push({k:'lz',x:S.lz[0],z:S.lz[1],id:'lz'+n});
   return out;};}
 {const _ma=medAdmit;medAdmit=function(c,p,cw){const uid=p.cas&&p.cas.u!=null?p.cas.u:null,ci=p.cas?p.cas.i:null;
   if(c&&c.k==='mh'){const h=G.units.find(z=>z.id===c.u);
-    if(h&&h.alh&&h.alh.ph==='ground'){cw.a=1;h.alh.load.push({u:uid,i:ci,w:cw});h.alh.lt=alT();return;}
+    if(h&&h.mh&&h.mh.ph==='ground'){cw.a=1;h.mh.load.push({u:uid,i:ci,w:cw});h.mh.lt=alT();return;}
     c={k:'base',...ccpBase(p.nat)};}
   if(c&&c.k==='lz'){cw.a=1;(G.alLz=G.alLz||[]).push({n:p.nat,u:uid,i:ci,w:cw,x:c.x+(Math.random()-.5)*.5,z:c.z+(Math.random()-.5)*.5});return;}
   return _ma(c,p,cw);};}
 // 헬기가 오지 않게 되면 LZ에서 기다리던 부상자는 구급차·트럭으로 환자집결지에 간 것으로
 function alLzFlush(){if(!G.alLz||!G.alLz.length)return;G.alLz=G.alLz.filter(o=>{const S=alS(o.n,'med');if(S.st==='out')return true;medQueue(o.n,{k:'base',...ccpBase(o.n)},o.u,o.i);return false;});}
 MED.mh={p:.25,t:90,n:'의무후송 헬기'};
-function alDeliver(u,dest){const M=u.alh,n=u.nat;if(!M.load.length)return;const c=dest&&dest.k==='hosp'?{k:'hosp',x:dest.x,z:dest.z,oi:dest.oi}:{k:'air',...ccpBase(n)};
+function alDeliver(u,dest){const M=u.mh,n=u.nat;if(!M.load.length)return;const c=dest&&dest.k==='hosp'?{k:'hosp',x:dest.x,z:dest.z,oi:dest.oi}:{k:'air',...ccpBase(n)};
   for(const l of M.load)medQueue(n,c,l.u,l.i);alLog(n,`의무후송 헬기 부상자 ${M.load.length}명을 ${c.k==='hosp'?(G.objs[c.oi]?G.objs[c.oi].name:'병원'):AL.air.n}에 넘김`);
   const S=casStats(n);S.airEvac=(S.airEvac||0)+M.load.length;M.load=[];if(typeof tacN==='function')tacN('alMedevac');}
 
@@ -193,7 +193,7 @@ regHook('shellBoom',7110,'airlift-cache',(s,x,z)=>{try{alCacheBlast(x,z,.6);}cat
 if(typeof jetDrop==='function'){const _jd=jetDrop;jetDrop=function(j){const r=_jd.apply(this,arguments);try{alCacheBlast(j.c+.5,j.r+.5,1.2);}catch(e){alErr(e);}return r;};}
 
 /* ---------- 한 대의 매 틱 ---------- */
-function alTick(u,dt){const M=u.alh,t=alT(),n=u.nat,A=u.air;u.path=[];u.tgt=null;
+function alTick(u,dt){const M=u.mh,t=alT(),n=u.nat,A=u.air;u.path=[];u.tgt=null;
   {const S=alS(n,M.k);S.lz=M.lz;S.hold=M.ph==='hold'||(M.ph!=='go'&&M.ph!=='desc'&&M.ph!=='ground'&&M.ph!=='spool'&&M.ph!=='lift');}
   if(A.leave&&!M.left){M.left=1;if(!['rtb','land','xfer','desc2','unload'].includes(M.ph))alAbort(u,'피격 — 임무 버리고 이탈');}
   switch(M.ph){
@@ -225,22 +225,23 @@ function alTick(u,dt){const M=u.alh,t=alT(),n=u.nat,A=u.air;u.path=[];u.tgt=null
     if(H.k==='pad'){const left=alFly(u,H.x,H.z,dt,1);if(left<.03){const want=H.hd??u.hd;let dd=want-u.hd;while(dd>180)dd-=360;while(dd<-180)dd+=360;const st=Math.max(-60*dt,Math.min(60*dt,dd));u.hd+=st;u.face=u.hd;if(Math.abs(dd-st)<1){M.ph='land';M.T=t+AL.desc;}}return;}
     const e=airEdge(n,u.x,u.z);alFly(u,e[0]+(e[0]<1?-6:e[0]>N-1?6:0),e[1]+(e[1]<1?-6:e[1]>N-1?6:0),dt,0);if(alOut(u)){if(M.load.length)alDeliver(u,{k:'edge'});alGone(u);}return;}
   case 'land':if(t>=M.T){alLog(n,`${alNm(M.k)} 헬기장 착륙 — 정비·급유`);alGone(u);}return;}}
-function alPadOk(u){const F=typeof ohpFarpReal==='function'?ohpFarpReal(u.nat):(typeof farpUp==='function'&&farpUp(u.nat)?farpF(u.nat):null);return !!F&&F.id===u.alh.home.f;}
+function alPadOk(u){const F=typeof ohpFarpReal==='function'?ohpFarpReal(u.nat):(typeof farpUp==='function'&&farpUp(u.nat)?farpF(u.nat):null);return !!F&&F.id===u.mh.home.f;}
 /* 임무 끝: 기체를 지도에서 치운다(격추가 아님) */
-function alGone(u){const M=u.alh,S=alS(u.nat,M.k);S.st='turn';S.id=null;S.t=alT()+AL[M.k].turn+(M.home.k==='edge'?12:0);S.last=M.home.k;airRemove(u);}
+function alGone(u){const M=u.mh,S=alS(u.nat,M.k);S.st='turn';S.id=null;S.t=alT()+AL[M.k].turn+(M.home.k==='edge'?12:0);S.last=M.home.k;airRemove(u);}
 // 부서지면: 실린 환자도 죽고, 교체 기체는 늦게 온다
-{const _k=kill;kill=function(u,by){if(u&&u.alh&&G.units.includes(u)){const M=u.alh;const S=alS(u.nat,M.k);S.st='lost';S.id=null;S.t=alT()+AL.lost;
+{const _k=kill;kill=function(u,by){if(u&&u.mh&&(u.mh.k==='med'||u.mh.k==='cargo')&&G.units.includes(u)){   // u.mh는 쥐구멍 파기(05n-under)도 쓴다: 후송·보급 헬기만
+const M=u.mh;const S=alS(u.nat,M.k);S.st='lost';S.id=null;S.t=alT()+AL.lost;
     if(M.load.length){const C=casStats(u.nat);for(const l of M.load){C.dow++;C.kia++;if(typeof wiaDn==='function')wiaDn(C);const s=l.u!=null?G.units.find(z=>z.id===l.u):null;
         if(s&&s.ws&&s.ws[l.i]&&s.ws[l.i].s==='evac'){s.ws[l.i].s='kia';const m=s._men&&s._men[l.i];if(m){m.x=u.x;m.z=u.z;manFlags(s,m);}}}
       L(`${natName(u.nat)} 의무후송 헬기 격추 — 실린 부상자 ${M.load.length}명 사망`);M.load=[];}
     else L(`${natName(u.nat)} ${alNm(M.k)} 격추`);}
   return _k.apply(this,arguments);};}
 // 날아다니는 것 처리(05f airTick → gunshipTick)에 끼운다
-{const _g=gunshipTick;gunshipTick=function(u,dt){if(u&&u.alh){try{alTick(u,dt);}catch(e){alErr(e);}return;}return _g.apply(this,arguments);};}
+{const _g=gunshipTick;gunshipTick=function(u,dt){if(u&&u.mh){try{alTick(u,dt);}catch(e){alErr(e);}return;}return _g.apply(this,arguments);};}
 // 땅에 있거나 낮게 떠 있으면 더 잘 맞는다
-{const _a=airAcc;airAcc=function(a,d,dd){const k=_a.apply(this,arguments);if(d&&d.alh&&alGround(d))return Math.min(.9,k*AL.hitK);return k;};}
+{const _a=airAcc;airAcc=function(a,d,dd){const k=_a.apply(this,arguments);if(d&&d.mh&&alGround(d))return Math.min(.9,k*AL.hitK);return k;};}
 // 사람이 옮기라고 해도 임무를 한다(경로는 매 틱 비운다). 맞으면 기억
-{const _h=harm;harm=function(u,amt){if(u&&u.alh)u._hitT=alT();return _h.apply(this,arguments);};}
+{const _h=harm;harm=function(u,amt){if(u&&u.mh)u._hitT=alT();return _h.apply(this,arguments);};}
 
 /* ---------- 지원 버튼 ---------- */
 if(typeof OHP_K==='object'){OHP_K.delete('airdrop');OHP_K.delete('medevac');}
