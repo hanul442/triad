@@ -92,7 +92,7 @@ function bfxFbatShot(f,s){const o=V3.fortObj&&V3.fortObj.get(f.id);const T=V3.T;
   if(b){const el=b.userData.elev,mz=b.userData.muz;
     // 포 한 문이 표적 쪽으로 포신을 돌리고 올린다(고각 사격이면 더 높이)
     o.updateMatrixWorld(true);const p=b.parent.worldToLocal(new T.Vector3(s.x1,0,s.z1));b.rotation.y=Math.atan2(-(p.x-b.position.x),-(p.z-b.position.z));
-    el.rotation.x=s.hiA?1.05:.6;o.updateMatrixWorld(true);
+    el.rotation.x=typeof layFbCur==='function'&&f._ly&&!LAY.off?layFbCur(f).e*Math.PI/180:s.hiA?1.05:.6;   // 06zt-lay가 이미 돌려 놓은 사각o.updateMatrixWorld(true);
     const w=new T.Vector3();mz.getWorldPosition(w);X=w.x;Y=w.y;Z=w.z;const d=new T.Vector3(0,0,-1).transformDirection(el.matrixWorld);dx=d.x;dy=d.y;dz=d.z;
     // 포신 주퇴: 한순간 뒤로 밀렸다가 천천히 제자리로
     const z0=el.userData.z0;V3.fx.push({o:el,t0:performance.now(),dur:900,upd:(q,k)=>{const r=k<.04?k/.04:Math.pow(1-(k-.04)/.96,2);q.position.z=z0+.055*r;if(k>=1)q.position.z=z0;}});}

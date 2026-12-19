@@ -14,7 +14,7 @@ function withRandom(T, v, fn) { const M = Object.create(Math); M.random = () => 
 
 test('대공 미사일이 공격헬기에 맞으면 떨어지거나 부서져 돌아간다', () => {
   const T = loadGame(); const G = setup(T);
-  const a = T.mkUnit(0, 'aa', 20, 20); a.hold = true;
+  const a = T.mkUnit(0, 'aa', 20, 20); a.hold = true; a.face = 180; /* 헬기 쪽을 겨눈 채(06zt-lay) */
   const g = T.__get('callGunship')(1, 20, 14); g.x = 16.5; g.z = 20.5; g.flares = 0;
   withRandom(T, .01, () => T.rtShoot(a, g));
   assert.ok(!G.units.includes(g), '명중하면(60%) 격추');
@@ -28,7 +28,7 @@ test('대공 미사일이 공격헬기에 맞으면 떨어지거나 부서져 �
 
 test('헬기는 미사일 경보에 플레어를 뿌린다: 속으면 피해 없음, 한 번에 한 회분', () => {
   const T = loadGame(); const G = setup(T);
-  const a = T.mkUnit(0, 'aa', 20, 20); a.hold = true;
+  const a = T.mkUnit(0, 'aa', 20, 20); a.hold = true; a.face = 180; /* 헬기 쪽을 겨눈 채(06zt-lay) */
   const g = T.__get('callGunship')(1, 20, 14); g.x = 16.5; g.z = 20.5;
   assert.equal(g.flares, 6, '공격헬기 플레어 6회분');
   withRandom(T, .2, () => T.rtShoot(a, g));   // .2 < 플레어에 속을 확률 .35
