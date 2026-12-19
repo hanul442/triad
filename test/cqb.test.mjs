@@ -60,6 +60,8 @@ function clearScene(T, defFl) {
 
 test('돌입: 문 옆에서 대기하고 수류탄을 던진 뒤 들어가 층마다 올라 소탕한다', () => {
   const T = loadGame(); const { G, a, d } = clearScene(T, 2);
+  // 치운 AI 증원의 중상자를 실으러 오는 의무후송 헬기(06zu)도 이 시험이 보는 것이 아니다
+  T.__eval('AL.off=1');
   assert.ok(T.__get('orderClear')(a, 5, 6));
   const seen = new Set(); let bangs = 0; const fx = []; G.fxh = null;
   const bang0 = T.__get('cqbBang'); T.__set('cqbBang', (u, r, c, fl, en) => { bangs++; fx.push({ fl, en }); return bang0(u, r, c, fl, en); });
