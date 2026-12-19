@@ -229,14 +229,15 @@ function alPadOk(u){const F=typeof ohpFarpReal==='function'?ohpFarpReal(u.nat):(
 /* 임무 끝: 기체를 지도에서 치운다(격추가 아님) */
 function alGone(u){const M=u.mh,S=alS(u.nat,M.k);S.st='turn';S.id=null;S.t=alT()+AL[M.k].turn+(M.home.k==='edge'?12:0);S.last=M.home.k;airRemove(u);}
 // 부서지면: 실린 환자도 죽고, 교체 기체는 늦게 온다
-{const _k=kill;kill=function(u,by){if(u&&u.mh&&u.mh.load&&G.units.includes(u)){const M=u.mh;const S=alS(u.nat,M.k);if(S){S.st='lost';S.id=null;S.t=alT()+AL.lost;}
+{const _k=kill;kill=function(u,by){if(u&&u.mh&&(u.mh.k==='med'||u.mh.k==='cargo')&&G.units.includes(u)){   // u.mh는 쥐구멍 파기(05n-under)도 쓴다: 후송·보급 헬기만
+const M=u.mh;const S=alS(u.nat,M.k);S.st='lost';S.id=null;S.t=alT()+AL.lost;
     if(M.load.length){const C=casStats(u.nat);for(const l of M.load){C.dow++;C.kia++;if(typeof wiaDn==='function')wiaDn(C);const s=l.u!=null?G.units.find(z=>z.id===l.u):null;
         if(s&&s.ws&&s.ws[l.i]&&s.ws[l.i].s==='evac'){s.ws[l.i].s='kia';const m=s._men&&s._men[l.i];if(m){m.x=u.x;m.z=u.z;manFlags(s,m);}}}
       L(`${natName(u.nat)} 의무후송 헬기 격추 — 실린 부상자 ${M.load.length}명 사망`);M.load=[];}
     else L(`${natName(u.nat)} ${alNm(M.k)} 격추`);}
   return _k.apply(this,arguments);};}
 // 날아다니는 것 처리(05f airTick → gunshipTick)에 끼운다
-{const _g=gunshipTick;gunshipTick=function(u,dt){if(u&&u.mh&&u.mh.load){try{alTick(u,dt);}catch(e){alErr(e);}return;}return _g.apply(this,arguments);};}
+{const _g=gunshipTick;gunshipTick=function(u,dt){if(u&&u.mh){try{alTick(u,dt);}catch(e){alErr(e);}return;}return _g.apply(this,arguments);};}
 // 땅에 있거나 낮게 떠 있으면 더 잘 맞는다
 {const _a=airAcc;airAcc=function(a,d,dd){const k=_a.apply(this,arguments);if(d&&d.mh&&alGround(d))return Math.min(.9,k*AL.hitK);return k;};}
 // 사람이 옮기라고 해도 임무를 한다(경로는 매 틱 비운다). 맞으면 기억

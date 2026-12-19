@@ -7,16 +7,16 @@
 function scView(){const T=V3.T,g=V3.G.city;if(!G||!g||!T||typeof cxInst!=='function')return;const m=cxMats(),G2=cxGeos();const H=v3Hash,FH=FLOOR_H,IN=.08;
   const HO=[],SO=[],SG=[],RI=[],IR=[],PA=[];const BRKON=typeof brkVOn==='function'&&brkVOn();
   const conc=['#6e6a63','#7d786f','#5f5b55','#857f75'];
-  for(let r=0;r<N;r++)for(let c=0;c<N;c++){const x=G.map[r][c];if(x.t!=='bldg'||x.lm)continue;const sc=x.scar,burnt=x.burnt||(x.gut||0)>.45;if(!(sc&&sc.length)&&!burnt&&!x.lost)continue;
-    const k=key(r,c),top=.06+bldgH(x)*FH,nf=Math.max(1,Math.round(bldgH(x)));
+  for(let r=0;r<N;r++)for(let c=0;c<N;c++){const x=G.map[r][c];if(x.t!=='bldg')continue;const sc=x.scar,burnt=x.burnt||(x.gut||0)>.45;if(!(sc&&sc.length)&&!burnt&&!x.lost)continue;
+    const k=key(r,c),top=.06+bldgH(x)*FH,nf=Math.max(1,Math.round(bldgH(x)));const BRKT=BRKON&&typeof BRKP!=='undefined'&&BRKP&&BRKP.has(k);   // 07zw5가 실제로 뚫는 칸(거점 모형 건물은 제외)
     const op=s=>{const dr=[-1,0,1,0][s],dc=[0,1,0,-1][s];return !inb(r+dr,c+dc)||G.map[r+dr][c+dc].t!=='bldg';};
     const dmg=1-x.bhp/x.bmax;const same=(a,b)=>inb(a,b)&&G.map[a][b].t==='bldg'&&x.blk!=null&&G.map[a][b].blk===x.blk&&G.map[a][b].bhp/G.map[a][b].bmax>.5&&dmg<.5;   // 07w-city와 같은 외벽 자리
     const x0=c+(same(r,c-1)?0:IN),x1=c+1-(same(r,c+1)?0:IN),z0=r+(same(r-1,c)?0:IN),z1=r+1-(same(r+1,c)?0:IN);
     const faces=cxFaces(r,c,x0,x1,z0,z1);const side=f=>f.nz<-.5?0:f.nx>.5?1:f.nz>.5?2:3;const F=[null,null,null,null];for(const f of faces)F[side(f)]=f;
     // 벽 구멍 하나: 면 f, 면 위 거리 d, 높이 y
     const hole=(f,d,y,w,hh,seed,full)=>{const at=(dd,o)=>cxAt(f,dd,o);const [px,pz]=at(d,.02);const cy0=y-hh/2+.02;
-      // 07zw5-break가 벽을 실제로 뚫으면 여기서는 그을음만 남긴다
-      if(BRKON)return;
+      // 07zw5-break가 벽을 실제로 뚫은 칸은 그리지 않는다
+      if(BRKT)return;
       // 깨져 나간 둘레(밝은 콘크리트 속살) 위에 검은 속: 덩어리 몇 개를 돌려 겹쳐 불규칙하게
       for(let i=0;i<7;i++){const a=i/7*6.283+H(seed,40+i)*.7,rr=.4+H(seed,41+i)*.12;const [qx,qz]=at(d+Math.cos(a)*w*rr,.012+i*.0004);
         HO.push({x:qx,y:y+Math.sin(a)*hh*rr,z:qz,sx:w*(.35+H(seed,42+i)*.25),sy:hh*(.25+H(seed,43+i)*.2),sz:.012,ry:f.ry,rz:H(seed,44+i)*3,col:H(seed,45+i)<.5?'#8f8a80':'#7c776e',k,cy:cy0});}
@@ -39,7 +39,7 @@ function scView(){const T=V3.T,g=V3.G.city;if(!G||!g||!T||typeof cxInst!=='funct
       const nd=2+((H(seed,170)*3)|0);for(let i=0;i<nd;i++){const [qx,qz]=at(d+(H(seed,180+i)-.5)*w*1.4,.03+H(seed,190+i)*.12);const s=.01+H(seed,200+i)*.018;RI.push({x:qx,y:s*.3,z:qz,sx:s*1.3,sy:s*.6,sz:s,rx:H(seed,210+i)*3,ry:H(seed,220+i)*6,col:conc[(H(seed,230+i)*4)|0]});}};
     if(sc)sc.forEach((q,qi)=>{const seed=k*31+qi*7+((q.t*100)|0);const w=Math.max(.04,2*q.R),hh=Math.min(Math.max(.035,2*q.R*.82),top-.08);
       if(q.s===4){// 지붕 구멍
-        if(BRKON)return;
+        if(BRKT)return;
         const px=c+q.t,pz=r+q.u,y=top+.004;
         for(let i=0;i<7;i++){const a=i/7*6.283+H(seed,40+i)*.7,rr=.38+H(seed,41+i)*.12;HO.push({x:px+Math.cos(a)*w*rr,y:y-.001,z:pz+Math.sin(a)*w*rr,sx:w*(.35+H(seed,42+i)*.25),sy:.01,sz:w*(.25+H(seed,43+i)*.2),ry:H(seed,44+i)*3,col:H(seed,45+i)<.5?'#8f8a80':'#7c776e',k,cy:top-.03});}
         HO.push({x:px,y,z:pz,sx:w*.72,sy:.012,sz:w*.68,ry:H(seed,1)*3,col:'#0d0c0b',k,cy:top-.03});

@@ -36,7 +36,7 @@ function brkBayAdd(x,b){const L=x.bay||(x.bay=[]);
       return {b:o,dw:o.fl<f0?o.t1-o.t0:dw};}}
   if(L.length>=BRK.max)return null;L.push(b);return {b,dw:b.t1-b.t0};}
 /* 구멍 q 위로 외벽이 떨어지는가 */
-function brkBay(r,c,q,kg){const x=G.map[r][c];if(BRK.off||!x||x.t!=='bldg'||!q||q.s===4||typeof stOf!=='function')return null;
+function brkBay(r,c,q,kg){const x=G.map[r][c];if(BRK.off||!x||x.t!=='bldg'||x.lm||!q||q.s===4||typeof stOf!=='function')return null;   // 거점 모형 건물(x.lm)은 07l3-lmdmg가 그린다
   const rf=Math.max(1,roofFl(x));const fl=Math.max(0,Math.min(rf-1,q.fl|0));const s=stOf(x);const o=s.o[fl]?s.o[fl][q.s]:1;
   const above=rf-fl;   // 맞은 층부터 지붕까지 층 수
   let p=0;if(o<BRK.wall)p+=(BRK.wall-o)/BRK.wall*1.6;if(q.R>BRK.bigR)p+=(q.R-BRK.bigR)*7;
