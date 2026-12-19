@@ -229,7 +229,8 @@ function alPadOk(u){const F=typeof ohpFarpReal==='function'?ohpFarpReal(u.nat):(
 /* 임무 끝: 기체를 지도에서 치운다(격추가 아님) */
 function alGone(u){const M=u.mh,S=alS(u.nat,M.k);S.st='turn';S.id=null;S.t=alT()+AL[M.k].turn+(M.home.k==='edge'?12:0);S.last=M.home.k;airRemove(u);}
 // 부서지면: 실린 환자도 죽고, 교체 기체는 늦게 온다
-{const _k=kill;kill=function(u,by){if(u&&u.mh&&G.units.includes(u)){const M=u.mh;const S=alS(u.nat,M.k);S.st='lost';S.id=null;S.t=alT()+AL.lost;
+{const _k=kill;kill=function(u,by){if(u&&u.mh&&(u.mh.k==='med'||u.mh.k==='cargo')&&G.units.includes(u)){   // u.mh는 쥐구멍 파기(05n-under)도 쓴다: 후송·보급 헬기만
+const M=u.mh;const S=alS(u.nat,M.k);S.st='lost';S.id=null;S.t=alT()+AL.lost;
     if(M.load.length){const C=casStats(u.nat);for(const l of M.load){C.dow++;C.kia++;if(typeof wiaDn==='function')wiaDn(C);const s=l.u!=null?G.units.find(z=>z.id===l.u):null;
         if(s&&s.ws&&s.ws[l.i]&&s.ws[l.i].s==='evac'){s.ws[l.i].s='kia';const m=s._men&&s._men[l.i];if(m){m.x=u.x;m.z=u.z;manFlags(s,m);}}}
       L(`${natName(u.nat)} 의무후송 헬기 격추 — 실린 부상자 ${M.load.length}명 사망`);M.load=[];}
