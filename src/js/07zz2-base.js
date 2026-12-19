@@ -213,7 +213,7 @@ function v3BaseMesh(f){
     const padW=onB?0.72:0.8,padD=onB?0.68:0.62;
     add(new T.BoxGeometry(padW,0.012,padD),onB?B.pad:B.gravel,0,0.006,0);
     const guns=onB?[0]:[-0.2,0.2];
-    const gScale=onB?1.35:1.12;
+    const gScale=onB?1.35:.78;   // 2026-12-19: 1.12→.78(포가 트럭보다 두 배 크던 것을 실제 M777 크기 약 9m로)
     for(const gx of guns){
       // 반원형 경사 방호 포상(헤스코 + 둥근 모래주머니)
       const pitR=onB?0.23:0.17;
