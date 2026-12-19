@@ -104,7 +104,7 @@ function alModelFor(u){const east=typeof natEast==='function'&&natEast(u.nat),ro
 
 /* ---------- 높이: 지상·이착륙·제자리 비행·순항 ---------- */
 const AL_GRD=new Set(['spool','ground','unload']);
-{const _y=v3AirY;v3AirY=function(u){if(!V3.on||!G||!u.mh)return _y(u);const M=u.mh,t=G.time||0,gy=v3TopAt(u.x,u.z);
+{const _y=v3AirY;v3AirY=function(u){if(!V3.on||!G||!u.alh)return _y(u);const M=u.alh,t=G.time||0,gy=v3TopAt(u.x,u.z);
   const cruise=()=>{let hx,hz;const A=u.air;if(A&&A.vx!=null&&Math.hypot(A.vx,A.vz)>.05){const s=Math.hypot(A.vx,A.vz);hx=A.vx/s;hz=A.vz/s;}else{const f=(u.hd??u.face??0)*Math.PI/180;hx=Math.cos(f);hz=Math.sin(f);}
     const y=acAltSmooth(u,Math.max(1.3,acLook(u.x,u.z,hx,hz,3,1.2)+.8),t);u._alC=y;return y;};
   const k=(dur)=>{const q=1-Math.max(0,(M.T-t)/dur);return q*q*(3-2*q);};
@@ -115,7 +115,7 @@ const AL_GRD=new Set(['spool','ground','unload']);
   return cruise();};}
 /* 매 프레임: 지상이면 붙여 세우고, 날면 속도만큼 기수를 숙이고 돌 때 기운다. 슬링 짐은 내려놓으면 감춘다. 낮으면 먼지 */
 {const _a=v3AnimUnits;v3AnimUnits=function(dt,now){_a(dt,now);if(!V3.uo||!G||!(dt>0))return;
-  for(const o of V3.uo.values()){const u=o.userData.u;if(!u||!u.mh)continue;const b=o.userData.body,M=u.mh;if(!b)continue;
+  for(const o of V3.uo.values()){const u=o.userData.u;if(!u||!u.alh)continue;const b=o.userData.body,M=u.alh;if(!b)continue;
     const grd=AL_GRD.has(M.ph)||M.ph==='lift'||M.ph==='land'||M.ph==='desc'||M.ph==='desc2'||M.ph==='up';
     if(b.userData.sling){const ag0=o.position.y-v3TopAt(u.x,u.z);b.userData.sling.visible=(M.ph==='sling'?(G.time||0)<M.T-.4:!['rtb','land','spool'].includes(M.ph))&&ag0>.5;}
     b.rotation.order='YZX';const ud=o.userData;const kk=Math.min(1,dt*3);
@@ -162,7 +162,7 @@ function alFrame(){if(!V3.on||!G||!G.units)return;alScene();const t=G.time||0;
   for(const [w,o] of V3.alLzM)if(!lv.has(w)){V3.alG.remove(o);V3.alLzM.delete(w);}
   // LZ 표시 연막(보라): 헬기가 가까이 오면 피운다
   const now=performance.now();if(G.al&&now-(V3.alSmk||0)>260){V3.alSmk=now;for(const k0 in G.al){const n=+k0;if(G.fog&&n!==G.viewer)continue;const S=G.al[n].med;if(!S||S.st!=='out'||!S.lz||S.hold)continue;
-    const h=alUnit(n,'med');if(!h||!['go','desc','ground'].includes(h.mh.ph)||Math.hypot(h.x-S.lz[0],h.z-S.lz[1])>7)continue;
+    const h=alUnit(n,'med');if(!h||!['go','desc','ground'].includes(h.alh.ph)||Math.hypot(h.x-S.lz[0],h.z-S.lz[1])>7)continue;
     const ox=S.lz[0]+.45,oz=S.lz[1]+.35;v3Puff(ox+(Math.random()-.5)*.06,v3TopAt(ox,oz)+.04,oz+(Math.random()-.5)*.06,'#8f63b8',.07,2600,.42);}}}
 {const _f=v3AirFrame;v3AirFrame=function(now,dt){_f.apply(this,arguments);try{alFrame();}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}};}
 FXH.hcacheBoom=o=>{if(!V3.on)return;const y=v3TopAt(o.x,o.z)+.05;if(typeof pfxBlast==='function')pfxBlast(o.x,y,o.z,o.fu>50?1.4:.7,{fire:o.fu>50?2.5:1});};

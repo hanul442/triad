@@ -25,9 +25,9 @@ test('의무후송 헬기: 부르면 실제 기체가 와서 내려앉고, 중�
   // 지도 밖에서 출동 준비 뒤 진입
   assert.ok(run(T, 30, () => G.units.some(u => u.type === 'medh')), '헬기가 지도에 나타남');
   const h = G.units.find(u => u.type === 'medh');
-  assert.ok(run(T, 60, () => h.mh.ph === 'ground'), `착륙 ${h.mh.ph}`);
-  assert.ok(run(T, 40, () => h.mh.ph === 'up' || h.mh.ph === 'xfer'), '이륙');
-  assert.ok(h.mh.load.length >= 3, `실은 부상자 ${h.mh.load.length}`);
+  assert.ok(run(T, 60, () => h.alh.ph === 'ground'), `착륙 ${h.alh.ph}`);
+  assert.ok(run(T, 40, () => h.alh.ph === 'up' || h.alh.ph === 'xfer'), '이륙');
+  assert.ok(h.alh.load.length >= 3, `실은 부상자 ${h.alh.load.length}`);
   assert.equal(sq.ws.filter(w => w.s === 'hw').length, 0, '분대에 남은 중상자 없음');
   assert.ok(run(T, 60, () => !G.units.includes(h)), '후방으로 빠짐');
   assert.ok((G.med || []).some(e => e.k === 'air'), '후방 병원 치료 대기열');
@@ -41,7 +41,7 @@ test('의무후송 헬기: 착륙 지대에 적이 있으면 내려앉지 않고
   const foe = T.mkUnit(1, 'rifle', 8, 21); foe.hold = true; foe.nocas = 1;
   assert.ok(T.support(0, 'medevac', 8, 18));
   let held = false, landed = false;
-  run(T, 160, () => { const h = G.units.find(u => u.type === 'medh'); if (h && h.mh.ph === 'hold') held = true; if (h && h.mh.ph === 'ground') landed = true;
+  run(T, 160, () => { const h = G.units.find(u => u.type === 'medh'); if (h && h.alh.ph === 'hold') held = true; if (h && h.alh.ph === 'ground') landed = true;
     foe.hp = 10; foe.x = 21.5; foe.z = 8.5; return held && !h && E(T, 'alS')(0, 'med').st !== 'out'; });
   assert.ok(held, '뒤에서 대기함');
   assert.ok(!landed, '내려앉지 않음');
@@ -52,8 +52,8 @@ test('의무후송 헬기: 격추되면 실린 부상자도 죽고 교체 기체
   const T = loadGame(); seedRandom(T, 6); const G = setup(T);
   const sq = T.mkUnit(0, 'rifle', 8, 18); sq.hold = true; hurt(T, sq, 2);
   assert.ok(T.support(0, 'medevac', 8, 19));
-  run(T, 90, () => { const h = G.units.find(u => u.type === 'medh'); return h && h.mh.load.length >= 2; });
-  const h = G.units.find(u => u.type === 'medh'); assert.ok(h && h.mh.load.length >= 2);
+  run(T, 90, () => { const h = G.units.find(u => u.type === 'medh'); return h && h.alh.load.length >= 2; });
+  const h = G.units.find(u => u.type === 'medh'); assert.ok(h && h.alh.load.length >= 2);
   const kia0 = G.nats[0].cas.kia; T.__get('kill')(h, null);
   assert.equal(G.nats[0].cas.kia - kia0, 2, '실린 둘 사망');
   const S = E(T, 'alS')(0, 'med'); assert.equal(S.st, 'lost'); assert.ok(S.t - G.time > 150);
@@ -66,7 +66,7 @@ test('보급 헬기: 제자리 비행으로 짐을 내려놓고, 둘레 부대�
   const rf = T.mkUnit(0, 'rifle', 9, 10); rf.hold = true; E(T, 'amOf')(rf); rf.am = 2;
   assert.ok(T.support(0, 'airdrop', 9, 9));
   let slung = false;
-  assert.ok(run(T, 120, () => { const h = G.units.find(u => u.type === 'cargoh'); if (h && h.mh.ph === 'sling') slung = true; return (G.hcache || []).length > 0; }), '짐 내려놓음');
+  assert.ok(run(T, 120, () => { const h = G.units.find(u => u.type === 'cargoh'); if (h && h.alh.ph === 'sling') slung = true; return (G.hcache || []).length > 0; }), '짐 내려놓음');
   assert.ok(slung, '제자리 비행으로 내려놓음');
   const o = G.hcache[0]; assert.ok(Math.hypot(o.x - 9.5, o.z - 9.5) < 3.5);
   // 짐 곁으로 옮겨 채운다
@@ -100,7 +100,7 @@ test('FARP가 있으면 넷째·다섯째 패드에서 뜬다', () => {
   assert.ok(T.support(0, 'medevac', r, c), '부름');
   const h = G.units.find(u => u.type === 'medh'); assert.ok(h, '바로 패드에서 시동');
   assert.ok(Math.hypot(h.x - sl[3][0], h.z - sl[3][1]) < .1, '넷째 패드');
-  assert.equal(h.mh.ph, 'spool');
+  assert.equal(h.alh.ph, 'spool');
   assert.equal((G.errs || []).length, 0, String(G.errs));
 });
 
