@@ -36,7 +36,9 @@ const OBJ_OPEN=['통신탑','발전소','스타디움','중앙시장'],OBJ_SEMI=
 const objKind=o=>o?OBJ_KIND[o.name]||null:null;
 const objOn=()=>!!G&&!G.camp;
 /* 세력 n이 가진 종류 k 거점들 */
-function objsOf(n,k){if(!G||!G.objs)return [];return G.objs.filter(o=>objKind(o)===k&&G.map[o.r][o.c].owner===n&&G.map[o.r][o.c].t!=='rubble');}
+/* 기능을 잃은 거점: 건물이 무너졌거나(잔해) 빈터 시설이 다 부서졌다(05o5-lmdmg o.ruin). 점령·승점은 그대로 */
+const objDead=o=>!o||G.map[o.r][o.c].t==='rubble'||!!o.ruin;
+function objsOf(n,k){if(!G||!G.objs)return [];return G.objs.filter(o=>objKind(o)===k&&G.map[o.r][o.c].owner===n&&!objDead(o));}
 const objHas=(n,k)=>objOn()&&objsOf(n,k).length>0;
 /* 거점 설명 한 줄(화면용) */
 function objFnText(o){const k=objKind(o);if(!k)return '';const d=OBJK[k];return `${d.ic} ${d.n}: ${d.fn}${G&&G.camp?' (캠페인에서는 꺼짐)':''}`;}
@@ -131,10 +133,10 @@ if(typeof jammedBy==='function'){const _jb=jammedBy;jammedBy=function(u){if(objO
    발전소가 지도에 있고 하나라도 서 있으면 밤에 거점 블록마다 불이 켜져 있다(04e-env lights()가 읽음: 그 안은 밤에도 보임).
    모두 부서지면(잔해) 도시 전체 암전 — 야간 투시경이 있는 쪽이 유리해진다. */
 function objGrid(){if(!objOn()||!G.objs)return null;const P=G.objs.filter(o=>objKind(o)==='power');if(!P.length)return null;
-  return P.some(o=>G.map[o.r][o.c].t!=='rubble');}
+  return P.some(o=>!objDead(o));}
 function objGridLights(){const up=objGrid();if(up===false&&!G.blackout){G.blackout=1;L('도시 전력망 끊김: 발전소가 부서져 도시가 암전됐다');}
   if(!up)return [];const out=[];
-  for(const o of G.objs){if(G.map[o.r][o.c].t==='rubble')continue;const f=o.fp||{r0:o.r,r1:o.r,c0:o.c,c1:o.c};
+  for(const o of G.objs){if(objDead(o))continue;const f=o.fp||{r0:o.r,r1:o.r,c0:o.c,c1:o.c};
     out.push([(f.c0+f.c1+1)/2,(f.r0+f.r1+1)/2,Math.max(f.r1-f.r0,f.c1-f.c0)/2+1.2]);}
   return out;}
 
@@ -162,7 +164,7 @@ function objIsoTick(){const t=G.time||0;const S=G._iso||(G._iso={t:-9,v:{}});if(
 /* ---------- 증원: 역·공항 둘레(고립되지 않았을 때) ---------- */
 {const _ds=deploySpots;deploySpots=function(n,type){const out=_ds(n,type);if(!objOn())return out;const fly=!!UT[type].fly;const have=new Set(out);
    const O=occ();const inc=new Set(G.units.map(o=>key(Math.floor(o.z),Math.floor(o.x))));
-   for(const o of G.objs){const k=objKind(o);const d=k&&OBJK[k];if(!d||!d.dep||(d.depFly&&!fly))continue;const y=G.map[o.r][o.c];if(y.owner!==n||y.t==='rubble')continue;
+   for(const o of G.objs){const k=objKind(o);const d=k&&OBJK[k];if(!d||!d.dep||(d.depFly&&!fly))continue;const y=G.map[o.r][o.c];if(y.owner!==n||objDead(o))continue;
      if(objIso(o))continue;   // 고립된 하역장·착륙장에는 못 내린다
      if(G.units.some(e=>e.nat!==n&&dist(e.r,e.c,o.r,o.c)<=2))continue;   // 적이 붙어 있으면 못 내림
      for(let r=o.r-d.dep;r<=o.r+d.dep;r++)for(let c=o.c-d.dep;c<=o.c+d.dep;c++){if(!inb(r,c))continue;const kk=key(r,c);if(have.has(kk)||O.has(kk)||inc.has(kk))continue;if(mcost(type,G.map[r][c])===Infinity)continue;have.add(kk);out.push(kk);}}
@@ -174,7 +176,7 @@ function objCapture(o,n,was){const k=objKind(o);if(!k)return;const d=OBJK[k];con
 function objTick(dt){if(!objOn()||!G.objs)return;
   const ow=G.objs.map(o=>G.map[o.r][o.c].owner);const prev=G._objOw;G._objOw=ow;
   if(prev&&prev.length===ow.length)for(let i=0;i<ow.length;i++)if(ow[i]!=null&&ow[i]!==prev[i])objCapture(G.objs[i],ow[i],prev[i]);
-  for(const o of G.objs){const k=objKind(o);if(k!=='supply')continue;const x=G.map[o.r][o.c];if(x.owner==null||x.t==='rubble'||objIso(o))continue;const n=x.owner;const cx=o.c+.5,cz=o.r+.5;
+  for(const o of G.objs){const k=objKind(o);if(k!=='supply')continue;const x=G.map[o.r][o.c];if(x.owner==null||objDead(o)||objIso(o))continue;const n=x.owner;const cx=o.c+.5,cz=o.r+.5;
     for(const u of G.units){if(u.nat!==n||UT[u.type].fly)continue;if(Math.abs(u.x-cx)>2.5||Math.abs(u.z-cz)>2.5)continue;
       if(typeof amMax==='function'){const M=amMax(u);if(M&&amOf(u)<M)u.am=Math.min(M,u.am+M*.05*dt);}
       if(u.type==='sup'&&u.cargo!=null)u.cargo=Math.min(typeof CARGO!=='undefined'?CARGO:100,u.cargo+6*dt);
@@ -207,7 +209,8 @@ function capNeed(o){const x=G.map[o.r][o.c];let k=CAP.t;if(x.fb!=null&&x.fb===x.
   if((G.forts||[]).some(f=>f.k==='bunker'&&f.nat===x.owner&&f.prog>=1&&Math.hypot(f.x-(o.c+.5),f.z-(o.r+.5))<2.5))k*=CAP.bunker;
   if(x.owner!=null&&objIso(o))k*=AREA.isoK;return k;}
 /* 구역 안쪽에 들어선 점령 부대를 찾아 점령을 시작한다(거점 칸을 꼭 밟지 않아도: 건물 블록 어느 칸이든, 광장 어디든) */
-function capStart(o){const x=G.map[o.r][o.c];if(x.cap||x.t==='rubble')return;const A=capArea(o,AREA.inn);const pow={};
+function capStart(o){const x=G.map[o.r][o.c];if(x.cap)return;   // 무너진 거점(잔해)도 점령할 수 있다: 폐허도 지켜야 할 땅
+const A=capArea(o,AREA.inn);const pow={};
   for(const u of G.units){if(u.nat===x.owner||!capW(u.type)||!areaFighter(u)||!capIn(u,A))continue;if(x.owner!=null&&!areaFoe(u.nat,x.owner))continue;pow[u.nat]=(pow[u.nat]||0)+capW(u.type);}
   let n=null,b=0;for(const k in pow)if(pow[k]>b){b=pow[k];n=+k;}if(n==null)return;
   if(x.owner==null&&!areaFoes(o,n)){x.owner=n;L(`${natName(n)} ${o.name} 확보`);sfx('build');return;}
@@ -215,7 +218,7 @@ function capStart(o){const x=G.map[o.r][o.c];if(x.cap||x.t==='rubble')return;con
 function capTick(dt){if(!G.objs)return;if(typeof frOf==='function')try{objIsoTick();}catch(e){}
   G._capA=(G._capA||0)+dt;const scan=G._capA>=AREA.dt;if(scan)G._capA=0;
   for(const o of G.objs){const x=G.map[o.r][o.c];if(scan&&!x.cap)capStart(o);const c=x.cap;if(!c)continue;
-  if(x.owner===c.n||x.t==='rubble'){delete x.cap;continue;}
+  if(x.owner===c.n){delete x.cap;continue;}
   const inA=capArea(o,AREA.inn);
   const atk=G.units.filter(u=>u.nat===c.n&&capW(u.type)&&areaFighter(u)&&capIn(u,inA));
   if(!atk.length){c.p-=dt*CAP.decay;if(c.p<=0)delete x.cap;continue;}

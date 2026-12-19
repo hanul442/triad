@@ -40,7 +40,7 @@ function ohpGeo(i){G._ohpG=G._ohpG||{};const o=G.objs[i];const x=G.map[o.r][o.c]
 function ohpThreat(n,x,z){const V=G.fog&&typeof visSet==='function'?visSet(n):null;
   for(const e of G.units){if(e.nat===n||e.hp<=0||UT[e.type].fly)continue;if(Math.hypot(e.x-x,e.z-z)>=OHP.safe)continue;if(V&&!V.has(key(e.r,e.c)))continue;if(typeof allied==='function'&&allied(n,e.nat))continue;return true;}return false;}
 /* 세력 n이 지금 쓸 수 있는 거점 헬기장들 */
-function ohpOwn(o,n){const x=G.map[o.r][o.c];return x.owner===n&&x.t!=='rubble';}
+function ohpOwn(o,n){const x=G.map[o.r][o.c];return x.owner===n&&x.t!=='rubble'&&!o.ruin;}   // 시설이 다 부서지면(05o5 o.ruin) 헬기장도 못 씀
 function ohpUsable(n,i){const o=G.objs[i];if(!o||!ohpIs(o)||!ohpOwn(o,n))return false;if(typeof objIso==='function'&&objIso(o))return false;const g=ohpGeo(i);return !ohpThreat(n,g.x,g.z);}
 function ohpPads(n){if(OHP.off||!G||!G.objs)return [];const out=[];G.objs.forEach((o,i)=>{if(ohpIs(o)&&ohpUsable(n,i))out.push(ohpGeo(i));});return out;}
 /* 거점 패드로 만든 임시 헬기장(06zg가 FARP처럼 다룬다) */

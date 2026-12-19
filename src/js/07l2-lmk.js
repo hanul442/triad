@@ -521,12 +521,11 @@ const LMK_GROUNDY={freight:c=>{c.cyl(.006,.006,.4,c.M.dgrey,c.LX-.12,c.b,c.LZ-.1
   hydro:c=>{c.pylon(c.LX-.15,c.LZ-.15,.7);c.wires([[c.LX-.15,c.b+.62,c.LZ-.33],[c.LX+1.5,c.b+.3,c.LZ-.33]]);},
   boathouse:c=>{c.flag(0,c.b,0,.5,'#1f3f7a');},apron:c=>{LMKB.ctower(Object.assign(c,{LX:.3,LZ:.3}));},airstrip:c=>{c.cyl(.005,.005,.35,c.M.silver,0,c.b,0,4);c.add(new V3.T.ConeGeometry(.03,.12,8,1,true),c.M.sock,.07,c.b+.33,0,null,0,0,Math.PI/2);},
   square:c=>{c.box(.16,.18,.16,c.M.stone,0,c.b,0);c.cyl(.03,.035,.7,c.M.white,0,c.b+.18,0,10);c.box(.07,.12,.05,c.M.copper,0,c.b+.88,0);}};
-function v3Lm2Build(o){let id=lmkOf(o);const x0=G.map[o.r][o.c];if(!id||x0.t==='rubble'||x0.t==='water'||(x0.t==='bldg'&&1-x0.bhp/x0.bmax>=.5))return null;
+function v3Lm2Build(o){let id=lmkOf(o);const x0=G.map[o.r][o.c];if(!id||x0.t==='rubble'||x0.t==='water')return null;   // 반 넘게 부서진 건물도 장식은 남기고 07l3-lmdmg가 부순다
   if(x0.t==='bldg'&&LMK_GROUNDY[id]&&!(id==='square'&&o.name==='성벽 공원')){const c=lmCtx(o);c.id='warehouse';LMKB.warehouse(c);c.id=id;LMK_GROUNDY[id](c);return lm2Done(c,o);}
   if(x0.t==='bldg'&&id==='square')id='castle';const fn=id&&LMKB[id];if(!fn)return null;const x=G.map[o.r][o.c];if(x.t==='rubble'||x.t==='water')return null;
-  const bl=x.t==='bldg';const dmg=bl?1-x.bhp/x.bmax:0;if(bl&&dmg>=.5)return null;
   const c=lmCtx(o);c.id=id;fn(c);if(c.bl&&!c._front)lmFront(c,{noCanopy:1});return lm2Done(c,o);}
-function lm2Done(c,o){lmMerge(c.g);const id=c.id;c.g.userData.blink=c.blink;c.g.userData.spin=c.spin;c.g.userData.ok=o;c.g.userData.lmk=id;
+function lm2Done(c,o){if(typeof lmBreak==='function')try{lmBreak(c,o);}catch(e){console.warn('lmBreak',o&&o.name,e);}lmMerge(c.g);if(typeof lmDent==='function')try{lmDent(c,o);}catch(e){console.warn('lmDent',e);}const id=c.id;c.g.userData.blink=c.blink;c.g.userData.spin=c.spin;c.g.userData.ok=o;c.g.userData.lmk=id;
   c.g.userData.H=c.H;c.g.userData.plume=c.plume.map(p=>{const v=new V3.T.Vector3(...p.l);const a=-c.fa;const wx=c.g.position.x+v.x*Math.cos(a)+v.z*Math.sin(a),wz=c.g.position.z-v.x*Math.sin(a)+v.z*Math.cos(a);return {x:wx,y:v.y,z:wz,kind:p.kind,rate:p.rate};});
   return c.g;}
 {const _lb=v3LmBuild;v3LmBuild=function(o){let g=null;try{g=v3Lm2Build(o);}catch(e){console.warn('lm2',o&&o.name,e);g=null;}return g||_lb(o);};}
