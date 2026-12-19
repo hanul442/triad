@@ -104,7 +104,7 @@ function alModelFor(u){const east=typeof natEast==='function'&&natEast(u.nat),ro
 
 /* ---------- 높이: 지상·이착륙·제자리 비행·순항 ---------- */
 const AL_GRD=new Set(['spool','ground','unload']);
-{const _y=v3AirY;v3AirY=function(u){if(!V3.on||!G||!u.mh)return _y(u);const M=u.mh,t=G.time||0,gy=v3TopAt(u.x,u.z);
+{const _y=v3AirY;v3AirY=function(u){if(!V3.on||!G||!u.mh||!u.mh.load)return _y(u);const M=u.mh,t=G.time||0,gy=v3TopAt(u.x,u.z);
   const cruise=()=>{let hx,hz;const A=u.air;if(A&&A.vx!=null&&Math.hypot(A.vx,A.vz)>.05){const s=Math.hypot(A.vx,A.vz);hx=A.vx/s;hz=A.vz/s;}else{const f=(u.hd??u.face??0)*Math.PI/180;hx=Math.cos(f);hz=Math.sin(f);}
     const y=acAltSmooth(u,Math.max(1.3,acLook(u.x,u.z,hx,hz,3,1.2)+.8),t);u._alC=y;return y;};
   const k=(dur)=>{const q=1-Math.max(0,(M.T-t)/dur);return q*q*(3-2*q);};
@@ -115,7 +115,7 @@ const AL_GRD=new Set(['spool','ground','unload']);
   return cruise();};}
 /* 매 프레임: 지상이면 붙여 세우고, 날면 속도만큼 기수를 숙이고 돌 때 기운다. 슬링 짐은 내려놓으면 감춘다. 낮으면 먼지 */
 {const _a=v3AnimUnits;v3AnimUnits=function(dt,now){_a(dt,now);if(!V3.uo||!G||!(dt>0))return;
-  for(const o of V3.uo.values()){const u=o.userData.u;if(!u||!u.mh)continue;const b=o.userData.body,M=u.mh;if(!b)continue;
+  for(const o of V3.uo.values()){const u=o.userData.u;if(!u||!u.mh||!u.mh.load)continue;const b=o.userData.body,M=u.mh;if(!b)continue;
     const grd=AL_GRD.has(M.ph)||M.ph==='lift'||M.ph==='land'||M.ph==='desc'||M.ph==='desc2'||M.ph==='up';
     if(b.userData.sling){const ag0=o.position.y-v3TopAt(u.x,u.z);b.userData.sling.visible=(M.ph==='sling'?(G.time||0)<M.T-.4:!['rtb','land','spool'].includes(M.ph))&&ag0>.5;}
     b.rotation.order='YZX';const ud=o.userData;const kk=Math.min(1,dt*3);
