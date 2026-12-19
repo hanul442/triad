@@ -111,7 +111,7 @@ function v3FowMat(mat){mat.onBeforeCompile=sh=>{if(typeof v3TerrHook==='function
 // 안개 텍스처: 한 칸을 FOW_R×FOW_R 점으로 (04b-sight의 잘게 나눈 시야). 선형 보간으로 경계가 부드럽다.
 function v3FowUpd(vs){if(!V3.fowD)return;const d=V3.fowD,M=N*FOW_R;if(d.length!==M*M*4)return;const f=vs&&vs.fine;
   if(V3.fowSrc===f&&f)return;V3.fowSrc=f;for(let i=0;i<M*M;i++)d[i*4]=!f||f[i]?255:0;V3.fowT.needsUpdate=true;}
-function v3PixelRatio(){const d=window.devicePixelRatio||1;return Math.max(.5,Math.min(1.1,d*.55));}
+function v3PixelRatio(){const d=window.devicePixelRatio||1;return Math.max(.7,Math.min(1.25,d*.75));}   // 2026-12-19: .55→.75(낮은 해상도를 계단처럼 늘린 '레고' 느낌을 줄임)
 function v3Size(){if(!V3.ren)return;const a=$('#app');const w=a.clientWidth,h=a.clientHeight;V3.ren.setPixelRatio(v3PixelRatio());V3.ren.setSize(w,h,false);V3.cam.aspect=w/Math.max(1,h);V3.cam.fov=V3.cam.aspect<1?Math.min(62,38/Math.sqrt(V3.cam.aspect)):38;V3.cam.updateProjectionMatrix();}
 
 /* ---------- 카메라 ---------- */
