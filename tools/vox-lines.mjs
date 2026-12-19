@@ -49,7 +49,14 @@ function addPan(T, k, it, u) {
   const keys = ['order', 'ack', 'jam', 'run', 'contact', 'cas', 'medevac', 'medack', 'pin', 'fall', 'rally', 'spot', 'air', 'sup', 'fdc', 'shot', 'splash', 'eom',
     'rounds', 'breach', 'clear', 'ammo', 'inpos', 'kill', 'gone', 'cap', 'lost', 'arr', 'sitq', 'sitrep', 'test', 'succ', 'ace', 'barrel', 'amb',
     // 작전 무전(07z-vox6)
-    'opq', 'opok', 'op1', 'op2', 'op3', 'op4', 'op5', 'oprb', 'opco', 'task', 'taskrb', 'ready', 'opgo', 'ld', 'pl', 'logi', 'resup', 'ambgo'];
+    'opq', 'opok', 'op1', 'op2', 'op3', 'op4', 'op5', 'oprb', 'opco', 'task', 'taskrb', 'ready', 'opgo', 'ld', 'pl', 'logi', 'resup', 'ambgo',
+    // 새 장비·절차 무전(07zzi-vox7)
+    'mhGo', 'mhHot', 'mhLz', 'mhLand', 'mhUp', 'mhDel', 'mhAbort', 'chDrop', 'telSet', 'telFire', 'telAll', 'telRl', 'lay', 'scoot',
+    'kcDet', 'kcId', 'kcBda', 'baseLost', 'collapse', 'uas', 'fuel', 'hlift', 'hland', 'avlb', 'mclv', 'mclvOk', 'plt'];
+  const FT = ['toc', 'asp', 'fbat', 'farp', 'cpost'], RES = ['kill', 'moved', 'dmg', 'miss', '?'];
+  const PLT = ['전투력 흑(20%) — 전투 불능, 교대로 철수 후 재편성', '전투력 적(45%) — 공격 한계점, 현 위치 방어 전환', '전투력 황(70%) 회복 — 임무 재개', '철수 완료, 재편성 중',
+    '재편성 끝, 전투력 흑(30%) — 예비로 현 위치 경계', '재편성 끝, 전투력 적(50%) — 현 위치 방어', '재편성 끝, 전투력 황(70%) — 임무 재개'];
+  const WHY = ['피격 — 임무 버리고 이탈', '착륙 지대가 식지 않아 돌아감', '착륙 지대 적 사격 — 긴급 이륙'];
   for (let rep = 0; rep < 900; rep++) {
     const u = R(U), e = R(U.filter(x => x.nat !== u.nat)), n = u.nat;
     const x = Math.random() * 60, z = Math.random() * 60;
@@ -60,17 +67,27 @@ function addPan(T, k, it, u) {
       ack: { u, kind: R(['atk', 'move', 'hold']) }, jam: { u }, run: { u }, contact: { u, e, f0: Math.random() * 360 },
       cas: { u, hw: Math.floor(Math.random() * 4), kia: Math.floor(Math.random() * 3) }, medevac: { u, hw: 1 + Math.floor(Math.random() * 4) }, medack: { u, nat: n },
       pin: { u, e: Math.random() < .7 ? e : null }, fall: { u }, rally: { u }, spot: { u, e },
-      air: { nat: n, kind: R(['air', 'gunship', 'heli', 'cruise', 'tbm']), x, z }, sup: { nat: n, kind: R(['arty', 'smoke']), x, z }, fdc: { nat: n, x, z },
-      shot: { nat: n }, splash: { nat: n }, eom: { nat: n }, rounds: { u }, breach: { u }, clear: { u }, ammo: { u }, inpos: { u },
+      air: { nat: n, kind: R(['air', 'gunship', 'heli', 'cruise', 'tbm', 'medevac', 'airdrop', 'flare']), x, z }, sup: { nat: n, kind: R(['arty', 'smoke']), x, z }, fdc: { nat: n, x, z },
+      shot: { nat: n }, splash: { nat: n, pre: Math.random() < .5 ? 1 : 0, now: 1 }, eom: { nat: n }, rounds: { u }, breach: { u }, clear: { u }, ammo: { u }, inpos: { u },
       kill: { u, e }, gone: { u }, cap: { u, obj: ob }, lost: { nat: n, obj: ob }, arr: { u }, sitq: { nat: n }, sitrep: { u }, test: { nat: n },
       opq: { nat: n }, opok: { nat: n, u: null }, op1: { nat: n }, op2: { nat: n }, op3: { nat: n }, op4: { nat: n }, op5: { nat: n }, oprb: { nat: n }, opco: { nat: n },
       task: { nat: n, u, d: Math.random() < .25 ? null : { x, z } }, taskrb: { u, d: Math.random() < .25 ? null : { x, z } }, ready: { u }, opgo: { nat: n }, ld: { u },
       pl: { u, d: { x, z }, i: Math.floor(Math.random() * 2), foe: Math.random() < .5 }, logi: { s: R(U.filter(q => q.nat === n)), e: u, nat: n }, resup: { u },
       ambgo: { a: R(U.filter(q => q.nat === n)), p: [x, z], cs: fn(T, 'voxCsKo')(R(U.filter(q => q.nat === n))), nat: n },
+      mhGo: { nat: n, k: R(['med', 'cargo']), x, z, pad: Math.random() < .5, hc: R(['메디온 1호기', '보급헬기 1호기']) }, mhHot: { u }, mhLz: { u }, mhLand: { u }, mhUp: { u, cnt: 1 + Math.floor(Math.random() * 6), dest: Math.random() < .5 ? ob : null },
+      mhDel: { u, cnt: 1 + Math.floor(Math.random() * 6) }, mhAbort: { u, why: R(WHY), load: Math.floor(Math.random() * 4) }, chDrop: { u },
+      telSet: { nat: n, tc: fn(T, 'v7Tel')(n), kind: R(['tbm', 'cruise']), sec: R([9, 14]) }, telFire: { nat: n, tc: fn(T, 'v7Tel')(n), kind: R(['tbm', 'cruise']), sec: 3 + Math.floor(Math.random() * 20) },
+      telAll: { nat: n, kind: R(['tbm', 'cruise']), sec: 3 + Math.floor(Math.random() * 20), x, z }, telRl: { nat: n, tc: fn(T, 'v7Tel')(n) }, lay: { nat: n, sec: 4 + Math.floor(Math.random() * 30) }, scoot: { nat: n },
+      kcDet: { nat: n, T: { k: 'fort', ty: R(FT), x, z, lv: 1 }, src: R(['ew', 'eye']), who: fn(T, 'voxCsKo')(u) }, kcId: { nat: n, T: { k: 'fort', ty: R(FT), x, z, lv: 3 }, src: 'drone', who: R([fn(T, 'voxCsKo')(u), '대포병 레이더']) },
+      kcBda: { nat: n, T: { k: 'fort', ty: R(FT), x, z, lv: 3 }, res: R(RES), done: Math.random() < .3, who: fn(T, 'voxCsKo')(u) }, baseLost: { nat: n, k: R(FT.slice(0, 4)) },
+      collapse: { u, x, z, own: Math.random() < .5 ? 1 + Math.floor(Math.random() * 3) : 0, foe: Math.random() < .5 ? 1 : 0 }, uas: { u, d: { ...e, type: R(['drone', 'fpv']) } },
+      fuel: { u, pc: 5 + 5 * Math.floor(Math.random() * 4) }, hlift: { nat: n, u, obj: ob }, hland: { u, obj: ob }, avlb: { u, gap: Math.random() < .5 }, mclv: { u }, mclvOk: { u, x, z },
+      plt: { u, nat: n, s: R(PLT), pw: `${fn(T, 'voxHqName')(n)} ${1 + Math.floor(Math.random() * 4)}`, pct: R(['20%', '45%', '68%', '70%', '']) },
       succ: { u }, ace: { u, rep: { ammo: R(['green', 'amber', 'red']), cas: Math.floor(Math.random() * 3), eq: R(['green', 'amber']) } }, barrel: { u }, amb: { u, near: Math.random() < .5 },
     };
     u._v6o = Math.random() < .5 ? { x, z, kind: 'move' } : { tgt: e, kind: 'atk' }; if (Math.random() < .3) T.G.time = 2 + Math.random() * 100;
     if (rep % 150 === 0) T.G._v6 = null;
+    try { fn(T, 'alS')(n, 'med').st = Math.random() < .5 ? 'out' : 'ready'; } catch { }
     for (const k of keys) { if (k === 'cas' && !O.cas.hw && !O.cas.kia) O.cas.hw = 1; let it = null; try { it = line(k, O[k]); } catch { } if (it) addPan(T, k, it, O[k].u); }
     // 본부가 되묻는 말(07z-vox3)
     try { const before = G.units; const q = T.__eval('VOX.q'); q.length = 0; fn(T, 'vox3SayAgain')({ nat: n }, u); for (const it of q) add(T, it.ko || it.txt, false, true); q.length = 0; } catch { }
