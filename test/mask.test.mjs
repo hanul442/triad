@@ -52,8 +52,8 @@ test('헬기장: 헬기 셋이 패드 셋에 따로 서고, 같은 방향으로 
   G.objs.forEach((o, i) => { G.map[o.r][o.c].owner = i < 3 ? 0 : null; });
   const sp = F(T, 'baseObjSpot')(0, 'farp', F(T, 'baseOthers')(0, 'farp')) || F(T, 'baseSpot')(0, 'farp', F(T, 'baseOthers')(0, 'farp'));
   const fp = F(T, 'baseMake')(0, 'farp', sp, 1); G.base[0].farp = { id: fp.id, n: 0, at: 0, needObj: 0, _last: { x: fp.x, z: fp.z } };
-  const sl = F(T, 'farpSlots')(fp); assert.equal(sl.length, 3);
-  for (let i = 0; i < 3; i++) for (let j = i + 1; j < 3; j++) assert.ok(Math.hypot(sl[i][0] - sl[j][0], sl[i][1] - sl[j][1]) >= 1.3, '패드끼리 떨어져 있다');
+  const sl = F(T, 'farpSlots')(fp); assert.equal(sl.length, 5, '공격헬기 3 + 의무후송 1 + 보급 1');
+  for (let i = 0; i < 5; i++) for (let j = i + 1; j < 5; j++) assert.ok(Math.hypot(sl[i][0] - sl[j][0], sl[i][1] - sl[j][1]) >= 1.3, '패드끼리 떨어져 있다');
   for (const [x, z] of sl) { const t = G.map[Math.floor(z)][Math.floor(x)].t; assert.ok(t !== 'bldg' && t !== 'water', '패드는 빈 땅'); }
   const N = T.N, r = N >> 1, c = N >> 1; const d = T.mkUnit(0, 'drone', r, c); d.hold = true; T.bump();
   G.nats[0].cp = 99; G.nats[0].supT = 0; assert.ok(T.support(0, 'gunship', r, c));
