@@ -56,7 +56,7 @@ test('탄착 지역: 기관총 연사가 겨눈 분대 뒤쪽 적 보병도 제�
 test('가까운 매복: 조용히 걷다 3칸 안에서 기습당하면 수류탄을 던지고 쏜 적에게 돌격한다', () => {
   const T = loadGame(); seedRandom(T, 7); const G = setup(T);
   const u = put(T, 0, 'rifle', 5.5, 5.5); u.nocas = 1; u.path = T.pathPts(u, 5.5, 12.5); G.time = 60;
-  const a = put(T, 1, 'rifle', 7.5, 6.5);
+  const a = put(T, 1, 'rifle', 7.5, 6.5); a.face = Math.atan2(u.z - a.z, u.x - a.x) * 180 / Math.PI;   // 매복조는 이미 겨누고 있다(06zt-lay)
   const hp0 = a.hp;
   T.rtShoot(a, u);
   assert.equal(u._ambR, 'assault');

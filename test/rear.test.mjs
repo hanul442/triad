@@ -18,6 +18,7 @@ const run = (T, s) => { for (let i = 0; i < s * 10; i++) T.rtTick(0.1); };
 test('대포병: 우리 부대 곁에 포탄이 떨어지면 쏜 자리를 알고, 쉬는 박격포가 되받아친다', () => {
   const T = loadGame(); const G = setup(T); G.fog = true;
   const foe = T.mkUnit(1, 'mortar', 2, 2); const me = T.mkUnit(0, 'rifle', 20, 20); const mine = T.mkUnit(0, 'mortar', 22, 22); mine.hold = 1;
+  T.__eval('LAY.off=1');   // 탐지·반격 판단만 본다(포 돌리고 올리는 시간은 lay.test)
   run(T, .3);
   F(T, 'shellShoot')(foe, me);
   run(T, 6);

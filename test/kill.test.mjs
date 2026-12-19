@@ -116,10 +116,12 @@ test('쉬고 있는 곡사 화기는 사거리 안 식별된 시설을 스스로
   const mv = put(T, 0, 'mortv', ...near(T, toc, 9)); mv.hold = false; mv.cd = 0; T.bump();
   const cp = G.nats[0].cp; const L0 = (G.shells || []).length;
   tick(T, 2.2);
-  assert.ok((G.shells || []).length > L0, '포탄 발사');
-  assert.ok(G.shells.some(s => s.src === mv.id && Math.hypot(s.x1 - toc.x, s.z1 - toc.z) < 2.5));
   assert.equal(G.nats[0].cp >= cp, true, '지휘점수 안 씀');
   assert.equal(kcT(T, 0, toc).ph, 'fire');
+  // 포탑을 돌리고 포신을 올린 뒤에 나간다(06zt-lay)
+  for (let i = 0; i < 250 && !(G.shells || []).some(s => s.src === mv.id); i++) T.rtTick(.1);
+  assert.ok((G.shells || []).length > L0, '포탄 발사');
+  assert.ok(G.shells.some(s => s.src === mv.id && Math.hypot(s.x1 - toc.x, s.z1 - toc.z) < 2.5));
 });
 
 test('안개 속 적 기지 시설은 알 때만 보이고, 지휘소 무인기가 적 출발 지역을 정찰한다', () => {

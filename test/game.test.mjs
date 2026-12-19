@@ -391,6 +391,7 @@ test('병사 개별 사격: 분대가 쏘면 몇 명이 실제로 쏘고, 탄창
 
 test('박격포: 건물 안에서는 못 쏘고, 포탄이 날아가 떨어진 곳에서 터진다', () => {
   const T = loadGame(); const G = setup(T);
+  T.__eval('LAY.off=1');   // 포탄 비행만 본다(포 돌리고 올리는 시간은 lay.test)
   bldg(G, 5, 5, 3); T.bump();
   const m = T.mkUnit(0, 'mortar', 5, 5); m.x = 5.8; m.z = 5.5; m.fl = 1; m.flK = T.key(5, 5);
   const e = T.mkUnit(1, 'rifle', 5, 8); e.x = 8.5; e.z = 5.5; T.bump();
@@ -739,6 +740,7 @@ test('미사일: 유도미사일은 날아가서 맞고, 연막에 들어가면 
 
 test('미사일: 다연장 로켓은 로켓 여러 발을 띄우고, 탄도미사일은 몇 초 뒤 떨어진다', () => {
   const T = loadGame(); const G = setup(T); G.nats[1].ctrl = 'human';
+  T.__eval('LAY.off=1');   // 일제 사격 발수만 본다(발사대 돌리고 올리는 시간은 lay.test)
   const m = T.mkUnit(0, 'mlrs', 15, 2), tg = T.mkUnit(1, 'rifle', 15, 26); m.hold = tg.hold = true; m.cd = 0;
   T.rtTick(0.1); assert.equal(G.shells.filter(s => s.type === 'mlrs').length, 12);
   const e = T.mkUnit(1, 'rifle', 20, 8), sp = T.mkUnit(0, 'drone', 20, 4); e.hold = sp.hold = true; G.nats[0].cp = 99; G.nats[0].supT = 0;

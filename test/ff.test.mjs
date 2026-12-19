@@ -54,6 +54,7 @@ test('보류가 이어지면 옆으로 옮겨 사선을 연다', () => {
 test('박격포: 표적 75m(약 6칸) 안에 아군이 있으면 쏘지 않고, 멀면 쏜다', () => {
   const T = loadGame(); const G = setup(T);
   const m = put(T, 0, 'mortar', 3.5, 3.5); const e = put(T, 1, 'rifle', 3.5, 15.5); const f = put(T, 0, 'rifle', 7.5, 15.5);
+  T.__eval('LAY.off=1');   // 이 시험은 아군 오사 판정만 본다(포 돌리고 올리는 시간 06zt-lay는 따로 시험)
   fight(T, m); assert.notEqual(m.firedT, G.time, '4칸(48m) 아군 → 보류'); assert.equal(m._ffB.why, 'red');
   f.x = 14.5; f.r = 15; f.c = 14; T.bump(); G.time += .1; fight(T, m); assert.equal(m.firedT, G.time, '11칸 → 쏜다');
 });
