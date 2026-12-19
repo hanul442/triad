@@ -16,7 +16,8 @@
      1) 곡사 화기(자주포·박격포 차량·다연장·박격포반): 쏘라는 요청(rtShoot·shellShoot)을 바로 쏘지 않고 '사격 대기'로 받는다.
         포탑(차량은 05b2 u.tf, 박격포반은 u._ly.az)을 표적 방위로 돌리고, 포신을 사각(06zr maskAng 탄도 각, 차폐면 고각)까지 올린 뒤
         움직임이 멈추고 조준 마무리 시간이 지나야 쏜다. 같은 자리 여러 발은 장전 간격으로. 표적이 바뀌면 다시 돈다.
-        움직이면(진지 이동) 사격 대기를 버리고 포신을 내린다(주행 고정).
+        움직이면(진지 이동·쏘고 옮기기) 포신을 내리고(주행 고정) 서면 다시 겨눠 쏜다. 60초 넘게 못 쏜 대기는 버린다.
+        AI가 사격 대기 중인 포를 전진시키려 하면 25초까지는 먼저 쏘고 옮긴다(맞고 있거나 차폐로 옮기는 중이면 그대로 옮긴다).
      2) 화력진지 견인포: 포격 요청마다 방위·사각까지 돌리는 시간을 재서 그만큼 포탄을 늦게 쏜다. ±23° 넘게 틀면 포가 옮기기 20초.
         화면(07zze)은 그동안 포가 천천히 돌고 포신이 올라가는 모습.
      3) 보병(소총·기관총·저격·대전차·대공 등): 지금 보는 쪽(최근 조준 방향, 아니면 몸 방향)과 표적 방향이 허용 오차보다 벌어져 있으면
@@ -32,7 +33,7 @@ const LAY={off:0,pass:0,
   // 보병: r 몸 돌리기(도/초), s 조준 마무리(초), tol 그대로 쏘는 허용 오차(도), big 이보다 크게 틀면 bigT 초 더(기관총 양각대째 옮기기)
   man:{def:{r:200,s:.3,tol:20},mg:{r:120,s:.6,tol:12,big:60,bigT:1.2},sniper:{r:90,s:1,tol:6},at:{r:150,s:.9,tol:10},tb:{r:150,s:.9,tol:10},
        atgm:{r:60,s:1.2,tol:6},aa:{r:150,s:.6,tol:25}},
-  hold:3};   // 쏜 뒤 이만큼(초)은 그 방향을 겨눈 채로 본다
+  hold:3,qMax:60,qHold:25};   // qMax: 사격 대기를 이만큼(초) 넘게 못 쏘면 버린다. 움직이는 동안은 대기만 하고(포신 내림) 서면 다시 겨눈다   // 쏜 뒤 이만큼(초)은 그 방향을 겨눈 채로 본다
 const layNow=()=>(G&&G.time)||0;
 function layGun(u){const t=u&&UT[u.type];if(LAY.off||!t||!t.ind||t.fly)return null;return LAY.gun[u.type]||LAY.gun.def;}
 function layMan(u){const t=u&&UT[u.type];if(LAY.off||!t||t.cls!=='inf'||t.ind||t.fly)return null;return LAY.man[u.type]||LAY.man.def;}
@@ -84,7 +85,10 @@ function layTick(dt){const t=layNow();
   for(const u of G.units.slice()){if(!G.units.includes(u))continue;const M=layMan(u);
     if(M){const T=u._mt;if(T&&t<T.ready)layMenTurn(u,T.x,T.z,T.r,dt);else layMenFollow(u);continue;}
     const g=layGun(u);if(!g)continue;const S=laySt(u);const az0=layAz(u),el0=S.el;
-    if((u.path&&u.path.length)||u.towBy!=null||u.inV||u.pax){u._lyQ=null;S.el=Math.max(0,S.el-g.el*dt);S.setT=t+g.set;S.paz=az0;if(!isGV(u))S.az=u.face||S.az;continue;}
+    if(u._lyQ&&t-u._lyQ.t0>LAY.qMax)u._lyQ=null;   // 너무 오래 못 쏜 사격 대기는 버린다
+    // AI·자동 임무가 사격 대기 중인 포를 옮기려 하면(전진 배치, 사람이 직접 지휘하는 부대 u.man은 빼고) 이번 임무를 먼저 쏜다. 맞고 있거나 오래된 대기면 그대로 옮긴다
+    if(u._lyQ&&u.path&&u.path.length&&t-u._lyQ.t0<LAY.qHold&&!((u.supp||0)>.5)&&!u._mskTo&&(u.man==null||typeof aiRun==='function'&&aiRun(u.nat))&&u.towBy==null&&!u.inV){u.path=[];u.dest=null;layN('lay_stay');}
+    if((u.path&&u.path.length)||u.towBy!=null||u.inV||u.pax){S.el=Math.max(0,S.el-g.el*dt);S.setT=t+g.set;S.paz=az0;if(!isGV(u))S.az=u.face||S.az;continue;}
     let Q=u._lyQ;if(Q&&Q.via==='rt'&&Q.d.id!=null&&Q.d.hp!=null&&!G.units.includes(Q.d)){u._lyQ=Q=null;}
     let A=null;
     if(Q){A=layAim(u,Q.d.x,Q.d.z);

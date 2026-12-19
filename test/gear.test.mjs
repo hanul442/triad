@@ -38,6 +38,7 @@ test('미사일: 은신처의 발사 차량이 발사 지점으로 나가 미사
 
 test('곡사 화기: 움직인 뒤에는 방렬해야 쏘고, 움직이려면 방렬을 푼다', () => {
   const T = loadGame(); const G = setup(T); const [r, c] = mid(T);
+  T.__eval('LAY.off=1');   // 방렬 시간만 본다(적 소총분대가 돌아서는 시간 06zt-lay에 따라 교전 흐름이 바뀌어 박격포가 딴 데로 피하는 일이 생김)
   const m = T.mkUnit(0, 'mortar', r + 4, c); m.path = []; const e = T.mkUnit(1, 'rifle', r, c); e.path = []; e.hold = true;
   assert.ok(F(T, 'empReady')(m), '처음 서 있던 박격포는 방렬됨');
   T.orderMoveTo ? T.orderMoveTo(m, r + 4, c + 1) : (m.path = [[c + 1.5, r + 4.5]]);
