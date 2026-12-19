@@ -1,6 +1,7 @@
 // 무전 갈아엎기(07zzi-vox7): 새 장비·절차 무전 문장, 지원 종류별 말, 9줄 후송 분류, 포격 무전이 실제 포탄 시각을 따르는지
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { loadGame, seedRandom } from './harness.mjs';
 
 const fn = (T, n) => T.__get(n) ?? T.__eval(n);
@@ -106,4 +107,24 @@ test('미사일: 본부가 발사 차량에 임무를 주고, 발사 차량이 �
   assert.ok(ks.includes('telSet'), ks.join(',')); assert.ok(ks.includes('telFire'), ks.join(','));
   assert.ok(ks.indexOf('telSet') < ks.indexOf('telFire'));
   assert.equal(said.find(x => x.k === 'telFire').who, '현무 1');
+});
+
+test('녹음 조각이 새 교신을 거의 다 덮는다(vox/index.json)', () => {
+  const idx = JSON.parse(readFileSync(new URL('../vox/index.json', import.meta.url), 'utf8'));
+  const { T, u, e, line } = setup();
+  const say = fn(T, 'voxSayKo'), plan = fn(T, 'vox4Plan'), who = fn(T, 'vox4Who');
+  const sets = {}; for (const [v, ss] of Object.entries(idx.voices)) for (const [s, ids] of Object.entries(ss)) sets[v + s] = new Set(ids.map(i => idx.keys[i]));
+  const tank = T.mkUnit(0, 'tank', 3, 3), mh = T.mkUnit(0, 'medh', 4, 4); mh.mh = { k: 'med', ph: 'go', load: [] };
+  const F = { k: 'fort', ty: 'fbat', x: 10, z: 12, lv: 3 }, ob = T.G.objs[0].name;
+  const cases = [['mhGo', { nat: 0, k: 'med', x: 10, z: 10, pad: 1, hc: '메디온 1호기' }], ['mhHot', { u: mh }], ['mhLand', { u: mh }], ['mhUp', { u: mh, cnt: 2 }], ['mhAbort', { u: mh, why: '피격', load: 1 }],
+    ['telSet', { nat: 0, tc: '현무 1', kind: 'tbm', sec: 14 }], ['telFire', { nat: 0, tc: '현무 1', kind: 'cruise', sec: 9 }], ['telAll', { nat: 0, kind: 'tbm', sec: 9, x: 5, z: 5 }], ['lay', { nat: 0, sec: 8 }],
+    ['kcId', { nat: 0, T: F, src: 'cbr', who: '대포병 레이더' }], ['kcBda', { nat: 0, T: F, res: 'dmg', who: '드론 1조' }], ['baseLost', { nat: 0, k: 'toc' }], ['collapse', { u, x: u.x, z: u.z, own: 1 }],
+    ['uas', { u, d: { ...e, type: 'drone' } }], ['fuel', { u: tank, pc: 15 }], ['hlift', { nat: 0, u, obj: ob }], ['avlb', { u: tank, gap: 1 }], ['mclvOk', { u: tank, x: 5, z: 5 }],
+    ['plt', { u, nat: 0, s: '전투력 흑(20%) — 전투 불능', pw: '백호 1', pct: '20%' }], ['air', { nat: 0, kind: 'medevac', x: 5, z: 5 }], ['medevac', { u, hw: 2 }]];
+  let ok = 0, all = 0; const miss = [];
+  for (let r = 0; r < 15; r++) for (const [k, o] of cases) {
+    const it = line(k, o); assert.ok(it, k); it.k = k; const v = who(it); const A = sets[v + 'c'];
+    all++; if (plan(say(it.txt), x => A.has(x))) ok++; else miss.push(it.txt);
+  }
+  assert.ok(ok / all >= .9, `덮는 비율 ${(ok / all * 100).toFixed(0)}% 예: ${miss.slice(0, 3).join(' / ')}`);
 });
