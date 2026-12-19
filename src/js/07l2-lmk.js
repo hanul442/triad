@@ -218,6 +218,8 @@ LMKB.hangar=c=>{const {M}=c;const b=c.b;if(c.bl){lmFront(c,{noCanopy:1});const f
   c.box(.02,r*.62,r*.55,M.dgrey,-.2+c.LX*.6,b,-r*.55);c.box(.02,r*.62,r*.55,M.dgrey,-.2+c.LX*.6,b,r*.55);c.box(c.LX*.8,.006,c.LZ*1.8,M.asph,c.LX*.55,b,0);
   c.plane(.35,0,0,.75,null,'mil');c.sign(c.o.name,.5,.12,-.2+c.LX*.6+.012,r*.72,0);};
 LMKB.apron=c=>{const {M}=c;const b=c.b;c.box(c.LX*1.9,.008,c.LZ*1.9,M.asph,0,b,0);for(const s of [-1,1]){c.box(c.LX*1.8,.004,.02,M.yellow,0,b+.01,s*c.LZ*.45);}
+  {const r=.24;c.add(new V3.T.TorusGeometry(r,.012,4,28),M.yellow,0,b+.012,0,null,Math.PI/2);c.box(.04,.004,r*.75,M.white2,-.06,b+.012,0);c.box(.04,.004,r*.75,M.white2,.06,b+.012,0);c.box(.12,.004,.04,M.white2,0,b+.012,0);}   /* 헬기 착륙 표시(06zt-ohp가 여기 헬기를 내린다) */
+ 
   c.plane(-.1,-c.LZ*.45,0,.7,null,'mil');c.plane(.1,c.LZ*.45,0,.55,null,'jet');c.truck(c.LX-.25,0,Math.PI/2,M.yellow,null,.22);
   for(const [sx,sz] of [[1,1],[-1,-1]]){c.lattice(.9,.03,.015,sx*(c.LX-.1),sz*(c.LZ-.1),b);c.box(.04,.06,.16,M.lightW,sx*(c.LX-.1),b+.9,sz*(c.LZ-.1));}};
 LMKB.airstrip=c=>{const {M}=c;const b=c.b;c.box(c.LX*1.9,.006,.5,M.turf,0,b,0);for(let i=0;i<7;i++)c.box(.12,.004,.03,M.line,-c.LX+.2+i*c.LX*.28,b+.008,0);
@@ -228,7 +230,7 @@ LMKB.helipad=c=>{const {M}=c;const b=c.b;const r=Math.min(c.LX,c.LZ)*(c.bl?.75:.
   c.box(.06,.004,r*.9,M.white2,px-r*.25,b+.022,0);c.box(.06,.004,r*.9,M.white2,px+r*.25,b+.022,0);c.box(r*.5,.004,.06,M.white2,px,b+.022,0);
   for(let i=0;i<8;i++){const t=i/8*6.283;c.cyl(.012,.012,.02,M.amber,px+Math.cos(t)*r,b+.02,Math.sin(t)*r,6);}
   c.cyl(.005,.005,.35,M.silver,px+r+.1,b,-r,4);c.add(new V3.T.ConeGeometry(.03,.12,8,1,true),M.sock,px+r+.17,b+.33,-r,null,0,0,Math.PI/2);
-  if(!c.bl){c.box(.3,.2,.26,M.white2,-c.LX+.22,b,c.LZ-.22);c.box(.006,.06,.2,M.glassD,-c.LX+.375,b+.1,c.LZ-.22);c.heli(px,0,.6,.9,M.olive);}else lmFront(c,{noCanopy:1});};
+  if(!c.bl){c.box(.3,.2,.26,M.white2,-c.LX+.22,b,c.LZ-.22);c.box(.006,.06,.2,M.glassD,-c.LX+.375,b+.1,c.LZ-.22);}/* 패드 위 헬기는 06zt-ohp가 실제로 내려앉을 때만 그린다 */else lmFront(c,{noCanopy:1});};
 LMKB.boathouse=c=>{const {M}=c;const b=c.b;if(c.bl){lmFront(c);c.cyl(.005,.005,.5,M.silver,0,b,0,4);c.flag(0,b,0,.5,'#1f3f7a');return;}
   c.box(.6,.3,.5,M.wood,-c.LX+.4,b,0);c.gable(.65,.55,.2,M.slate,-c.LX+.4,b+.3,0,null,0);c.box(c.LX*1.1,.03,.24,M.woodD,.35,b,0);for(let i=0;i<6;i++)c.cyl(.015,.015,.06,M.woodD,c.LX*.0+i*.2,b,.13,5);
   const bt=new V3.T.Group();bt.position.set(.45,b+.03,-.35);c.P.add(bt);c.box(.5,.06,.15,M.white2,0,0,0,bt);c.cone(.075,.12,M.white2,.3,.0,0,8,bt).rotation.z=-Math.PI/2;c.box(.15,.06,.1,M.glassD,-.05,.06,0,bt);
@@ -252,10 +254,12 @@ LMKB.hospital=c=>{const {M}=c;const b=c.b;const cross=(px,py,pz,s,par,face)=>{if
   const H=FLOOR_H*4,wx=-c.LX+.35;c.box(.5,H,c.LZ*1.7,M.white2,wx,b,0);for(const s of [-1,1])c.box(c.LX*.95,H*.75,.4,M.white2,wx+c.LX*.5,b,s*(c.LZ*.85-.2));
   for(let f2=0;f2<4;f2++){c.box(.004,.07,c.LZ*1.6,M.glassB,wx+.253,b+.1+f2*FLOOR_H,0);for(const s of [-1,1])c.box(c.LX*.9,f2<3?.07:0.001,.004,M.glassB,wx+c.LX*.5,b+.1+f2*FLOOR_H,s*(c.LZ*.85-.2)+(s<0?.202:-.202));}
   cross(wx+.256,b+H-.02,0,.34);cross(wx,b+H+.01,0,.3,null,'y');
-  const r=.24;c.cyl(r,r,.015,M.pad,wx+c.LX*.5,b+H*.75,c.LZ*.85-.2,20);c.box(.05,.004,r*.8,M.white2,wx+c.LX*.5-.07,b+H*.75+.016,c.LZ*.85-.2);c.box(.05,.004,r*.8,M.white2,wx+c.LX*.5+.07,b+H*.75+.016,c.LZ*.85-.2);c.box(.14,.004,.05,M.white2,wx+c.LX*.5,b+H*.75+.016,c.LZ*.85-.2);
+  // 마당 헬기장(땅): 06zt-ohp가 이 자리에 헬기를 내린다(옛날엔 날개 지붕 위라 헬기가 건물 속에 내려앉아 보였다)
+  {const r=.3,px=Math.max(.1,c.LX-.45);c.cyl(r,r,.015,M.pad,px,b,0,24);c.add(new V3.T.TorusGeometry(r*.85,.012,4,28),M.yellow,px,b+.016,0,null,Math.PI/2);c.box(.05,.004,r*.8,M.white2,px-.07,b+.016,0);c.box(.05,.004,r*.8,M.white2,px+.07,b+.016,0);c.box(.14,.004,.05,M.white2,px,b+.016,0);
+   for(let i=0;i<6;i++){const t=i/6*6.283;c.cyl(.01,.01,.02,M.amber,px+Math.cos(t)*r,b+.015,Math.sin(t)*r,6);}}
   c.box(.25,.015,.5,M.white2,wx+.38,b+.24,0);c.box(.26,.03,.51,M.red,wx+.38,b+.22,0);c.sign('응급실',.3,.075,wx+.51,.3,0);c.sign(c.o.name,.5,.12,wx+.256,H*.68,0);
   const a=new V3.T.Group();a.position.set(wx+.7,b,.12);c.P.add(a);c.box(.22,.1,.1,M.white2,0,.02,0,a);c.box(.22,.02,.102,M.red,0,.065,0,a);c.box(.05,.015,.07,M.blueL,.06,.12,0,a);};
-LMKB.rescue=c=>{LMKB.chalet(c,1);const {M}=c;const b=c.b;if(c.bl)return;const px=c.LX-.32,pz=c.LZ-.32,r=.26;c.cyl(r,r,.015,M.pad,px,b,pz,20);c.box(.05,.004,r*.8,M.white2,px-.07,b+.016,pz);c.box(.05,.004,r*.8,M.white2,px+.07,b+.016,pz);c.box(.14,.004,.05,M.white2,px,b+.016,pz);c.heli(px,pz,.5,.8,M.red);};
+LMKB.rescue=c=>{LMKB.chalet(c,1);const {M}=c;const b=c.b;if(c.bl)return;const px=c.LX-.32,pz=c.LZ-.32,r=.26;c.cyl(r,r,.015,M.pad,px,b,pz,20);c.box(.05,.004,r*.8,M.white2,px-.07,b+.016,pz);c.box(.05,.004,r*.8,M.white2,px+.07,b+.016,pz);c.box(.14,.004,.05,M.white2,px,b+.016,pz);};
 
 LMKB.power=c=>{const {M}=c;const b=c.b;
   if(c.bl){lmFront(c,{noCanopy:1});for(const [px,pz] of [[-c.LX*.5,c.LZ*.45],[-c.LX*.5,-c.LZ*.1]]){for(let i=0;i<7;i++)c.cyl(.08-i*.004,.085-i*.004,.2,i%2?M.white2:M.red,px,b+i*.2,pz,12);c.plumeAt(px,b+1.4,pz,'smoke',1);}

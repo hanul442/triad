@@ -270,9 +270,13 @@ function v3BuildWorld(){const T=V3.T,g=V3.G.world;v3Clear(g);const M=V3.M;
       const cab=new T.BoxGeometry(.18,.08,.16);cab.translate(-.02,.2,0);const ch=new T.InstancedMesh(cab,M.dark,cars.length);
       cars.forEach(([x,z,k],j)=>{ps.set(x+(v3Hash(k,701)-.5)*.5,0,z+(v3Hash(k,702)-.5)*.5);q.setFromAxisAngle(new T.Vector3(0,1,0),v3Hash(k,703)*6.28);sc.set(1,1,1);m4.compose(ps,q,sc);cm.setMatrixAt(j,m4);ch.setMatrixAt(j,m4);});q.identity();g.add(cm);g.add(ch);}}
   // 거점 둘레 모래주머니
-  {const bags=[];for(const o of G.objs){const k=key(o.r,o.c);for(const [a,b] of [[-1,0],[1,0],[0,-1],[0,1]]){const r=o.r+a,c=o.c+b;if(!inb(r,c)||G.map[r][c].t==='bldg'||G.map[r][c].t==='water')continue;const [x,z]=v3x(r,c);bags.push([x-a*.38,z-b*.38,b?Math.PI/2:0]);}}
-    if(bags.length){const bg=new T.BoxGeometry(.12,.12,.6);bg.translate(0,.06,0);const bm=new T.InstancedMesh(bg,new T.MeshStandardMaterial({color:'#8a7c62',roughness:1}),bags.length);bm.castShadow=true;
-      bags.forEach(([x,z,rot],j)=>{ps.set(x,GH.plaza,z);q.setFromAxisAngle(new T.Vector3(0,1,0),rot);sc.set(1,1,1);m4.compose(ps,q,sc);bm.setMatrixAt(j,m4);});q.identity();g.add(bm);}}
+  // 2026-12-19: 예전엔 긴 상자 하나(레고 블록)였다 → 자루 10개(5×2단 엇갈림). 거점 시설 모형(07l2) 터 안이면 놓지 않는다(헬기장 패드 위에 놓이던 것)
+  {const walls=[];for(const o of G.objs){const k=key(o.r,o.c),fp=o.fp,lm=typeof lmkOf==='function'&&lmkOf(o);for(const [a,b] of [[-1,0],[1,0],[0,-1],[0,1]]){const r=o.r+a,c=o.c+b;if(!inb(r,c)||G.map[r][c].t==='bldg'||G.map[r][c].t==='water')continue;
+      if(lm&&fp&&r>=fp.r0&&r<=fp.r1&&c>=fp.c0&&c<=fp.c1)continue;const [x,z]=v3x(r,c);walls.push([x-a*.38,z-b*.38,b?Math.PI/2:0,k*4+a*2+b]);}}
+    if(walls.length){const bg=typeof v3MakeBagGeo==='function'?v3MakeBagGeo(T,MU*2.2):new T.SphereGeometry(.06,10,8);const bm=new T.InstancedMesh(bg,new T.MeshStandardMaterial({color:'#8a7c62',roughness:1}),walls.length*10);bm.castShadow=true;bm.receiveShadow=true;
+      const tc=new T.Color();let j=0;const cs=new T.Color();for(const [x,z,rot,hk] of walls){const cx=Math.cos(rot),sx=Math.sin(rot);for(let row=0;row<2;row++)for(let i=0;i<5;i++){const u=-.24+i*.12+(row?.06:0);if(row&&i===4)continue;
+        ps.set(x+sx*u*1,GH.plaza+.025+row*.042,z+cx*u);q.setFromAxisAngle(new T.Vector3(0,1,0),rot+Math.PI/2+(v3Hash(hk,800+j)-.5)*.25);sc.set(1,1,1);m4.compose(ps,q,sc);bm.setMatrixAt(j,m4);bm.setColorAt(j,cs.set('#ffffff').offsetHSL(0,0,(v3Hash(hk,820+j)-.5)*.18));j++;}}
+      bm.count=j;q.identity();g.add(bm);}}
   // 바깥 땅
   const out=new T.Mesh(new T.PlaneGeometry(N+120,N+120),new T.MeshStandardMaterial({color:'#3a3936',roughness:1}));out.rotation.x=-Math.PI/2;out.position.set(N/2,-.02,N/2);out.receiveShadow=true;g.add(out);
   // 격자선
