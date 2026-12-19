@@ -7,7 +7,7 @@
 function scView(){const T=V3.T,g=V3.G.city;if(!G||!g||!T||typeof cxInst!=='function')return;const m=cxMats(),G2=cxGeos();const H=v3Hash,FH=FLOOR_H,IN=.08;
   const HO=[],SO=[],SG=[],RI=[],IR=[],PA=[];
   const conc=['#6e6a63','#7d786f','#5f5b55','#857f75'];
-  for(let r=0;r<N;r++)for(let c=0;c<N;c++){const x=G.map[r][c];if(x.t!=='bldg'||x.lm)continue;const sc=x.scar,burnt=x.burnt||(x.gut||0)>.45;if(!(sc&&sc.length)&&!burnt&&!x.lost)continue;
+  for(let r=0;r<N;r++)for(let c=0;c<N;c++){const x=G.map[r][c];if(x.t!=='bldg')continue;const sc=x.scar,burnt=x.burnt||(x.gut||0)>.45;if(!(sc&&sc.length)&&!burnt&&!x.lost)continue;
     const k=key(r,c),top=.06+bldgH(x)*FH,nf=Math.max(1,Math.round(bldgH(x)));
     const op=s=>{const dr=[-1,0,1,0][s],dc=[0,1,0,-1][s];return !inb(r+dr,c+dc)||G.map[r+dr][c+dc].t!=='bldg';};
     const dmg=1-x.bhp/x.bmax;const same=(a,b)=>inb(a,b)&&G.map[a][b].t==='bldg'&&x.blk!=null&&G.map[a][b].blk===x.blk&&G.map[a][b].bhp/G.map[a][b].bmax>.5&&dmg<.5;   // 07w-city와 같은 외벽 자리
