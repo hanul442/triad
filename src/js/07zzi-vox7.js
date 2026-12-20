@@ -76,7 +76,7 @@ function v7Variants(k,o,c){const {cs,hq}=c;const n=o.nat??(o.u?o.u.nat:0);
     case 'mhUp':{const dest=o.dest;const w=o.cnt||1;
       return v6Mix([[`${hq}, 여기는 ${cs}.`,`${hq}, ${cs}.`],[`환자 ${w}명 탑승.`,`부상자 ${w}명 실었다.`],['이륙한다.','지금 뜬다.'],dest?[`${dest}${vxRo6(dest)} 후송.`,`${dest}까지 간다.`]:['후방 병원으로 후송.','후방으로 간다.'],
         ['기내 처치 중.','비행 의무병 처치 중.',''],'이상.']);}
-    case 'mhDel':return v6Mix([[`${hq}, 여기는 ${cs}.`,`${hq}, ${cs}.`],[`환자 ${o.cnt||1}명 인계 완료.`,`병원에 환자 넘겼다.`],['헬기장 복귀한다.','복귀 후 정비.','다음 임무 대기.'],'끝.']);
+    case 'mhDel':return v6Mix([[`${hq}, 여기는 ${cs}.`,`${hq}, ${cs}.`],o.ccp?[`환자 ${o.cnt||1}명 환자집결지 인계 완료.`,`환자집결지에 ${o.cnt||1}명 내려놓았다.`]:[`환자 ${o.cnt||1}명 인계 완료.`,`병원에 환자 넘겼다.`],['헬기장 복귀한다.','복귀 후 정비.','다음 임무 대기.'],'끝.']);
     case 'mhAbort':{const hit=/피격/.test(o.why||''),hot=/사격|식지/.test(o.why||'');
       return v6Mix([[`${hq}, ${cs}!`,`${cs}, ${cs}!`],hit?['피격, 피격!','맞았다!']:hot?['착륙 지대 적 사격!','착륙 불가!']:['임무 중단.'],
         hit?['임무 중단, 이탈한다!','기체 손상, 복귀한다!']:['긴급 이륙!','복귀한다.','다시 요청하라.'],o.load?[`환자 ${o.load}명은 데려간다.`,'실은 환자는 후송한다.']:'',['이상!','']]);}
@@ -181,8 +181,8 @@ function v7Heli(u){const M=u.mh,ph=M.ph,p0=u._v7ph;if(p0===ph)return;u._v7ph=ph;
   if(ph==='hold'&&(p0==='go'||p0==='desc'))v7Say('mhHot',{u},'mhHot'+n,10);
   else if(p0==='hold'&&ph==='go')v7Say('mhLz',{u},'mhLz'+n,8);
   else if(M.k==='med'&&p0==='go'&&ph==='desc')v7Say('mhLand',{u},'mhLd'+n,8);
-  else if(M.k==='med'&&p0==='ground'&&ph==='up'&&M.load.length){const D=M.dest;const dest=D&&D.k==='hosp'&&G.objs[D.oi]?G.objs[D.oi].name:null;v7Say('mhUp',{u,cnt:M.load.length,dest},'mhUp'+n,6);}
-  else if(M.k==='med'&&p0==='unload'&&ph==='up')v7Say('mhDel',{u,cnt:Math.max(1,M.load.length)},'mhDl'+n,10);
+  else if(M.k==='med'&&p0==='ground'&&ph==='up'&&M.load.length){const D=M.dest;const dest=D&&D.k==='ccp'?'환자집결지':D&&D.k==='hosp'&&G.objs[D.oi]?G.objs[D.oi].name:null;v7Say('mhUp',{u,cnt:M.load.length,dest},'mhUp'+n,6);}
+  else if(M.k==='med'&&p0==='unload'&&ph==='up')v7Say('mhDel',{u,cnt:Math.max(1,M.lastN||M.load.length),ccp:M.dest&&M.dest.k==='ccp'},'mhDl'+n,10);
   else if(M.k==='cargo'&&p0==='sling'&&ph!=='sling')v7Say('chDrop',{u},'chDr'+n,8);}
 /* 미사일 발사 차량: 세움 → 발사 → 재장전 */
 if(typeof telTick==='function'){const _tt=telTick;telTick=function(n,f,dt){const S0=f&&f.tl?f.tl.st:null,am0=f&&f.tl?f.tl.am:null;const r=_tt.apply(this,arguments);
