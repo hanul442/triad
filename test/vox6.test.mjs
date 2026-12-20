@@ -40,13 +40,12 @@ test('작전 명령: 대대 5개 항 → 중대 복창 → 부대별 임무와 �
   assert.match(line('opco', { nat: 0 }).txt, new RegExp(`공격개시선 ${ld}`));
 });
 
-test('작전 하달 순서: 길게 듣는 세력은 5개 항과 부대별 임무, 나머지는 짧게', () => {
+test('판 처음 작전 명령 하달 무전은 없다: 줄은 비고 AI 앞 부대는 이동 보고 대상', () => {
   const { T, G } = setup();
   const plan = fn(T, 'v6Plan'), op = fn(T, 'v6Op'), leads = fn(T, 'v6Leads');
   plan(0, true); plan(1, false);
-  const ks = JSON.parse(JSON.stringify(op(0).seq.map(s => s[0])));
-  assert.deepEqual(ks, ['opq', 'opok', 'op1', 'op2', 'op3', 'op4', 'op5', 'oprb', 'opco', '@leads', 'opgo']);
-  assert.deepEqual(JSON.parse(JSON.stringify(op(1).seq.map(s => s[0]))), ['opco', 'opgo']);
+  assert.equal(op(0).seq.length, 0);
+  assert.equal(op(1).seq.length, 0);
   const L = JSON.parse(JSON.stringify(leads(0).map(u => [u.nat, u.type])));
   assert.ok(L.length >= 1 && L.length <= 4, JSON.stringify(L));
   assert.ok(L.every(([n]) => n === 0));

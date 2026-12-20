@@ -175,10 +175,10 @@ Object.assign(VOX_R,{opq:'hq',opok:'ack',op1:'hq',op2:'hq',op3:'hq',op4:'hq',op5
 /* 이 판에서 누가 길게 듣나: 사람 세력, 관전이면 따라가는 부대 세력 또는 첫 세력. 나머지는 짧게 */
 function v6Main(){const H=(G.order||[]).filter(n=>voxHears(n));if(!H.length)return null;const me=H.find(n=>!isAI(n));if(me!=null)return me;
   const f=UI.follow!=null?G.units.find(u=>u.id===UI.follow):null;return f&&H.includes(f.nat)?f.nat:H[0];}
-function v6Plan(n,full){const op=v6Op(n);const S=op.seq;const own=!isAI(n);
-  if(full){S.push(['opq',{nat:n}],['opok',{nat:n,u:null,_co:1}],['op1',{nat:n}],['op2',{nat:n}],['op3',{nat:n}],['op4',{nat:n}],['op5',{nat:n}],['oprb',{nat:n,_co:1}],['opco',{nat:n}]);
-    S.push(['@leads']);S.push(['opgo',{nat:n}]);}
-  else S.push(['opco',{nat:n}],['opgo',{nat:n}]);
+/* 2026-12-19 한서: 판 처음의 작전 명령 하달·복창 무전은 하지 않는다. 임무는 조용히 정해 두고
+   (AI 부대는 _v6op 표시로 공격개시선·통제선 보고를 계속 한다) 줄은 비워 둔다 */
+function v6Plan(n,full){const op=v6Op(n);const own=!isAI(n);
+  if(!own)for(const u of v6Leads(n)){u._v6op=1;op.sub.push(u.id);}
   op.own=own;}
 /* 이 교신을 지금 말할 수 있으면 줄에 넣는다 */
 function v6Say(k,o){const it=voxEv(k,o);if(it){it.ttl=Math.max(it.ttl,15000);it.p=Math.max(it.p,1);}return it;}
