@@ -32,16 +32,8 @@ function v3SyncCas(vs,vn){const T=V3.T;V3.evo=V3.evo||new Map();V3.orpo=V3.orpo|
   for(const [id,o] of V3.orpo)if(!keepO.has(id)){V3.G.units.remove(o);V3.orpo.delete(id);
     const still=(G.cas||[]).some(c=>c.id===id);const taken=(G.evac||[]).some(p=>p.cas.orph===id);// 숨이 멎었으면 시체로 남긴다
     if(!still&&!taken){const s={m:v3CasFig(0,false),wx:o.position.x,wz:o.position.z};s.m.visible=true;v3Corpse(s,{position:o.position},0);}}
-  // 환자집결지 천막: 내 편 것만(적 것은 보일 때)
-  V3.ccpo=V3.ccpo||new Map();
-  for(const n of G.order||[]){const c=ccpOf(n);const vis=n===vn||see(c.x,c.z);let o=V3.ccpo.get(n);
-    if(o&&o.userData.seed!==G.seed){V3.G.units.remove(o);V3.ccpo.delete(n);o=null;}
-    if(!o&&vis){o=new T.Group();const tan=new T.MeshStandardMaterial({color:n%2?'#8a7e62':'#6f7158',roughness:1});const wh=new T.MeshStandardMaterial({color:'#e9e6dc',roughness:.9});
-      const roof=new T.Mesh(new T.CylinderGeometry(.13,.13,.26,3,1,false),tan);roof.rotation.z=Math.PI/2;roof.rotation.x=Math.PI/2;roof.position.y=.065;roof.scale.set(1,1,.62);roof.castShadow=true;o.add(roof);
-      const pole=new T.Mesh(new T.BoxGeometry(.006,.2,.006),V3.M.dark||tan);pole.position.set(.17,.1,.1);o.add(pole);const fl=new T.Mesh(new T.BoxGeometry(.07,.045,.003),wh);fl.position.set(.205,.17,.1);o.add(fl);
-      for(let i=0;i<3;i++){const st=new T.Mesh(new T.BoxGeometry(.09,.012,.035),wh);st.position.set(-.06+i*.06,.006,.16);o.add(st);}// 들것
-      o.position.set(c.x,v3TopAt(c.x,c.z),c.z);o.userData.seed=G.seed;V3.G.units.add(o);V3.ccpo.set(n,o);}
-    if(o)o.visible=vis;}}
+  // 환자집결지 모형은 07zzj-ccp.js(2026-12-20)로 옮김
+}
 /* 매 프레임: 후송조 걷기 */
 function v3AnimCas(dt,now){if(!V3.evo)return;for(const o of V3.evo.values()){const p=o.userData.p;if(!p)continue;const k=1-Math.exp(-dt*8);
     const px=o.position.x,pz=o.position.z;o.position.x+=(p.x-px)*k;o.position.z+=(p.z-pz)*k;o.position.y=v3TopAt(p.x,p.z);

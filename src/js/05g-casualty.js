@@ -111,7 +111,8 @@ function cookTick(){if(!G.cook||!G.cook.length)return;const keep=[];
 /* harm(04-rules)에서 부른다: 처리했으면 true */
 function harmX(u,amt,by,o){const c=UT[u.type].cls;if(c==='inf'){hurtMen(u,amt,by,o);return true;}if(c==='veh'){hurtVeh(u,amt,by,o);return true;}return false;}
 /* ---------- 환자집결지 ---------- */
-function ccpOf(n){G.ccp=G.ccp||{};if(G.ccp[n])return G.ccp[n];let sp=zoneSpots(n).filter(([r,c])=>['road','plaza','park'].includes(G.map[r][c].t));if(!sp.length)sp=zoneSpots(n).filter(([r,c])=>G.map[r][c].t!=='water'&&G.map[r][c].t!=='bldg');
+function ccpOf(n){G.ccp=G.ccp||{};if(G.ccp[n])return G.ccp[n];{const q=typeof ccpPick==='function'?ccpPick(n):null;if(q)return G.ccp[n]=q;}   // 05m3: 뒤쪽 가운데 가린 빈터
+  let sp=zoneSpots(n).filter(([r,c])=>['road','plaza','park'].includes(G.map[r][c].t));if(!sp.length)sp=zoneSpots(n).filter(([r,c])=>G.map[r][c].t!=='water'&&G.map[r][c].t!=='bldg');
   const p=sp.length?sp[Math.floor(sp.length*.6)]:[Math.floor(N/2),Math.floor(N/2)];return G.ccp[n]={x:p[1]+.5,z:p[0]+.5};}
 /* ---------- 분대 안: 끌어 옮기기, 응급처치, 후송 보내기 ---------- */
 const CAS_SP=()=>UT.rifle.mv*SPD_K;
