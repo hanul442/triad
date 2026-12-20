@@ -28,6 +28,7 @@
 const AL={off:0,
   med:{cost:4,cap:6,hp:12,mv:9.5,turn:25,grMin:6,grMax:25,load:2.5,pickR:2.2,cd:20},
   cargo:{cost:5,hp:18,mv:7.5,turn:45,sling:7,cd:30,ld:12,fu:3800,R:1.4,amRate:.12,fuRate:45,cargoRate:12},
+  unl:{t0:2,per:2.4,teams:2},   // 환자집결지에 내려놓기: 문 열고 2초, 들것 조 둘이 한 번에 2.4초(헬기↔천막)
   spool:5,lift:2.2,desc:3,alert:15,lost:180,lzR:3,safeR:4,fireR:6,aaR:7,holdMax:40,holdBack:5,hitK:1.6,
   air:{p:.65,t:55,n:'후방 병원(항공 후송)'},
 };
@@ -129,6 +130,10 @@ function alDest(u){const n=u.nat;let best=null,bd=1e9;
   if(typeof objOn==='function'&&objOn()&&typeof objsOf==='function')for(const o of objsOf(n,'hosp')){const i=G.objs.indexOf(o);
     if(typeof ohpIs==='function'&&ohpIs(o)&&typeof ohpUsable==='function'&&!ohpUsable(n,i))continue;
     let x=o.c+.5,z=o.r+.5;if(typeof ohpIs==='function'&&ohpIs(o)){const g=ohpGeo(i);x=g.x;z=g.z;}const d=Math.hypot(x-u.x,z-u.z);if(d<bd){bd=d;best={k:'hosp',x,z,oi:i};}}
+  // 2026-12-20 한서 "의무후송헬기 환자집결지에 사람 내려놓기": 병원 헬기장이 더 가깝지 않으면 우리 환자집결지 곁 착륙 지대에 내린다.
+  //   환자집결지 착륙 지대에 적이 붙었으면(뜨거우면) 예전처럼 후방 병원(지도 밖)으로.
+  const lz=typeof ccpLzOf==='function'?ccpLzOf(n):null;
+  if(lz&&!alHot(n,lz[0],lz[1])){const c=ccpBase(n);const dz=Math.hypot(lz[0]-u.x,lz[1]-u.z);if(!best||bd>dz)return {k:'ccp',x:lz[0],z:lz[1],cx:c.x,cz:c.z};}
   if(best)return best;const e=airEdge(n,u.x,u.z);return {k:'edge',x:e[0],z:e[1]};}
 function alAbort(u,why){const M=u.mh;if(why)alLog(u.nat,`${alNm(M.k)} ${why}`);
   if(alGround(u)&&M.ph!=='spool'&&M.ph!=='lift'){M.ph='up';M.T=alT()+AL.lift*.7;M.after=M.k==='med'&&M.load.length?'xfer':'rtb';return;}
@@ -164,9 +169,11 @@ function alMore(u){const n=u.nat;if((G.evac||[]).some(p=>p.nat===n&&p.ph==='out'
 // 헬기가 오지 않게 되면 LZ에서 기다리던 부상자는 구급차·트럭으로 환자집결지에 간 것으로
 function alLzFlush(){if(!G.alLz||!G.alLz.length)return;G.alLz=G.alLz.filter(o=>{const S=alS(o.n,'med');if(S.st==='out')return true;medQueue(o.n,{k:'base',...ccpBase(o.n)},o.u,o.i);return false;});}
 MED.mh={p:.25,t:90,n:'의무후송 헬기'};
-function alDeliver(u,dest){const M=u.mh,n=u.nat;if(!M.load.length)return;const c=dest&&dest.k==='hosp'?{k:'hosp',x:dest.x,z:dest.z,oi:dest.oi}:{k:'air',...ccpBase(n)};
-  for(const l of M.load)medQueue(n,c,l.u,l.i);alLog(n,`의무후송 헬기 부상자 ${M.load.length}명을 ${c.k==='hosp'?(G.objs[c.oi]?G.objs[c.oi].name:'병원'):AL.air.n}에 넘김`);
-  const S=casStats(n);S.airEvac=(S.airEvac||0)+M.load.length;M.load=[];if(typeof tacN==='function')tacN('alMedevac');}
+function alDeliver(u,dest){const M=u.mh,n=u.nat;if(!M.load.length)return;const c=dest&&dest.k==='hosp'?{k:'hosp',x:dest.x,z:dest.z,oi:dest.oi}:dest&&dest.k==='ccp'?{k:'air',x:dest.cx,z:dest.cz}:{k:'air',...ccpBase(n)};
+  // 환자집결지에 내리면 비행 의무병이 처치한 채로 넘긴다(회복 확률·시간은 항공 후송과 같고, 환자는 환자집결지 들것에 눕는다)
+  for(const l of M.load)medQueue(n,c,l.u,l.i);alLog(n,`의무후송 헬기 부상자 ${M.load.length}명을 ${c.k==='hosp'?(G.objs[c.oi]?G.objs[c.oi].name:'병원'):dest&&dest.k==='ccp'?'환자집결지':AL.air.n}에 ${dest&&dest.k==='ccp'?'내려놓음':'넘김'}`);
+  if(dest&&dest.k==='ccp'){const S=casStats(n);S.ccpAir=(S.ccpAir||0)+M.load.length;}
+  const S=casStats(n);S.airEvac=(S.airEvac||0)+M.load.length;M.lastN=M.load.length;M.load=[];if(typeof tacN==='function')tacN('alMedevac');}
 
 /* ---------- 보급: 헬기 보급점 ---------- */
 function alDrop(u){const n=u.nat;G.hcache=G.hcache||[];const C=AL.cargo;const o={id:'hc'+(G._hcId=(G._hcId||0)+1),n,x:u.x,z:u.z,ld:C.ld,fu:C.fu,t:alT()};G.hcache.push(o);
@@ -216,10 +223,11 @@ function alTick(u,dt){const M=u.mh,t=alT(),n=u.nat,A=u.air;u.path=[];u.tgt=null;
     return;}
   case 'sling':if(t>=M.T){alDrop(u);M.ph='rtb';M.v=0;}return;
   case 'up':if(t>=M.T){M.ph=M.after||'rtb';M.after=null;M.v=0;if(M.ph==='xfer'&&!M.dest)M.dest=alDest(u);}return;
-  case 'xfer':{const D=M.dest||(M.dest=alDest(u));const stop=D.k==='hosp';const left=alFly(u,D.k==='edge'?D.x+(D.x<1?-6:D.x>N-1?6:0):D.x,D.k==='edge'?D.z+(D.z<1?-6:D.z>N-1?6:0):D.z,dt,stop);
-    if(D.k==='hosp'&&left<.03){M.ph='desc2';M.T=t+AL.desc;return;}
+  case 'xfer':{const D=M.dest||(M.dest=alDest(u));const stop=D.k!=='edge';const left=alFly(u,D.k==='edge'?D.x+(D.x<1?-6:D.x>N-1?6:0):D.x,D.k==='edge'?D.z+(D.z<1?-6:D.z>N-1?6:0):D.z,dt,stop);
+    if(D.k!=='edge'&&left<.03){M.ph='desc2';M.T=t+AL.desc;return;}
+    if(D.k==='ccp'&&left<4&&(M._ck||0)<=t){M._ck=t+1;if(alHot(n,D.x,D.z)){M.dest=alDest(u);if(M.dest.k==='ccp'){const e=airEdge(n,u.x,u.z);M.dest={k:'edge',x:e[0],z:e[1]};}alLog(n,'의무후송 헬기 환자집결지에 적 — 후방 병원으로');}}
     if(D.k==='edge'&&alOut(u)){alDeliver(u,D);alGone(u);}return;}
-  case 'desc2':if(t>=M.T){M.ph='unload';M.T=t+4;}return;
+  case 'desc2':if(t>=M.T){M.ph='unload';const k=M.load.length;M.T=t+(M.dest&&M.dest.k==='ccp'?AL.unl.t0+Math.ceil(k/AL.unl.teams)*AL.unl.per:4);M.u0=t;}return;
   case 'unload':if(t>=M.T){alDeliver(u,M.dest);M.ph='up';M.T=t+AL.lift;M.after='rtb';}return;
   case 'rtb':{const H=M.home;if(H.k==='pad'&&!alPadOk(u))H.k='edge';
     if(H.k==='pad'){const left=alFly(u,H.x,H.z,dt,1);if(left<.03){const want=H.hd??u.hd;let dd=want-u.hd;while(dd>180)dd-=360;while(dd<-180)dd+=360;const st=Math.max(-60*dt,Math.min(60*dt,dd));u.hd+=st;u.face=u.hd;if(Math.abs(dd-st)<1){M.ph='land';M.T=t+AL.desc;}}return;}
