@@ -21,7 +21,7 @@ if(typeof v3UnitTag==='function'){const _ut=v3UnitTag;v3UnitTag=function(u){cons
 /* 이름표 자리: 멀리 볼 때도 부대 이름표는 남기고 병종 칩만 보인다 */
 v3PlaceLabels=function(){const v=V3.tmpV||(V3.tmpV=new V3.T.Vector3());const w=V3.cv.clientWidth,h=V3.cv.clientHeight;const far=V3.cs.d>READ.far,off=V3.cine||V3.press;
   const lab=$('#v3d-lab');if(lab&&lab._far!==far){lab._far=far;lab.classList.toggle('far',far);}
-  for(const o of V3.labels.values()){let p=o.p;if(o.uid!=null){const uo=V3.uo.get(o.uid);if(!uo||off){o.el.style.display='none';continue;}p=[uo.position.x,uo.position.y+(uo.userData.air?.25:.45),uo.position.z];}
+  for(const o of V3.labels.values()){let p=o.p;if(o.uid!=null){const uo=V3.uo.get(o.uid);if(!uo||off){o.el.style.display='none';continue;}p=uo.userData.lab||[uo.position.x,uo.position.y+(uo.userData.air?.25:.45),uo.position.z];}
     v.set(p[0],p[1]+(typeof v3TY==='function'?v3TY(p[0],p[2]):0),p[2]).project(V3.cam);if(v.z>1||v.x<-1.1||v.x>1.1||v.y<-1.1||v.y>1.1){o.el.style.display='none';continue;}o.el.style.display='';
     o.sx=(v.x+1)/2*w;o.sy=(1-v.y)/2*h;o.sz=v.z;o.el.style.transform=`translate(${o.sx.toFixed(1)}px,${o.sy.toFixed(1)}px) translate(-50%,-50%)`;}
   try{lblDeclutter();}catch(e){}};
