@@ -46,7 +46,8 @@ function hpaEdge(H,v,d){const q=v*8+d;let m=H.ed[q];if(m>=0)return m;m=0;const K
   H.ed[q]=m;return m;}
 /* 거시 A* 작업 배열(지도 크기마다 하나) */
 const HPAS={};
-function hpaScratch(){let S=HPAS[N];if(!S||S.gen>=2e9){const M=N*N,V=M*HPA.K;S=HPAS[N]={D:new Float32Array(V),P:new Int32Array(V),st:new Uint32Array(V),hk:new Int32Array(V*8+8),hf:new Float64Array(V*8+8),mk:new Uint32Array(M),mg:0,gen:0};}
+// 힙 크기: 한 번 꺼낼 때 8방향×K개까지 넣고 꺼내기는 HPA.cap번까지라 8×K×cap+1을 넘지 않는다(예전 V×8은 광역 240에서 22MB). 다른 크기 배열은 지운다
+function hpaScratch(){let S=HPAS[N];if(!S||S.gen>=2e9){for(const k in HPAS)if(+k!==N)delete HPAS[k];const M=N*N,V=M*HPA.K,HN=Math.min(V*8,HPA.cap*8*HPA.K)+8;S=HPAS[N]={D:new Float32Array(V),P:new Int32Array(V),st:new Uint32Array(V),hk:new Int32Array(HN),hf:new Float64Array(HN),mk:new Uint32Array(M),mg:0,gen:0};}
   S.gen++;return S;}
 /* 거시 A*: 노드 a → 노드 b. 칸 목록(a 칸부터 b 칸까지, out.hit: b까지 닿았나).
    못 닿으면(벽 너머 건물 등) HPA.cap 노드까지만 훑고 목표에 가장 가까운 노드까지의 길(예전 A*처럼 '갈 수 있는 가장 가까운 곳') */

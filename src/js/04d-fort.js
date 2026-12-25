@@ -188,7 +188,11 @@ function navWallOk(i,j,ni,nj){const R=NAV_R,tr=(i/R)|0,tc=(j/R)|0,nr=(ni/R)|0,nc
   const cx=tr!==nr?(j+.5)/R:Math.max(tc,nc),cz=tr!==nr?Math.max(tr,nr):(i+.5)/R;return Math.hypot(cx-d[0],cz-d[1])<=DOOR_W;}
 /* navPath 작업 배열: W마다 하나. gen을 올려 지난 호출 값을 무효로 만든다 */
 const NAVS={};
-function navScratch(W){let S=NAVS[W];if(!S||S.gen>=2e9){S=NAVS[W]={D:new Float32Array(W*W),P:new Int32Array(W*W),st:new Uint32Array(W*W),hk:new Int32Array(W*W*8+8),hf:new Float64Array(W*W*8+8),gen:0,em:null,eg:null};}
+/* 힙(hk·hf) 크기: 한 번 꺼낼 때 많아야 8개를 넣고, 꺼내기는 NAV_POP번까지라 힙에 동시에 든 항목은 8×NAV_POP+1개를 넘지 못한다.
+   예전엔 W×W×8로 잡아 광역 240 지도(W=1200)에서 이 배열만 138MB였다(휴대폰 탭이 메모리 부족으로 꺼지는 원인 중 하나). 결과는 같다.
+   다른 지도 크기의 작업 배열은 지운다(작은 판 → 광역 판으로 옮겨 가도 앞 판 배열이 남지 않게) */
+const NAV_POP=120000;
+function navScratch(W){let S=NAVS[W];if(!S||S.gen>=2e9){for(const k in NAVS)if(+k!==W)delete NAVS[k];const HN=Math.min(W*W*8,NAV_POP*8)+8;S=NAVS[W]={D:new Float32Array(W*W),P:new Int32Array(W*W),st:new Uint32Array(W*W),hk:new Int32Array(HN),hf:new Float64Array(HN),gen:0,em:null,eg:null};}
   S.gen++;return S;}
 /* navWallOk를 칸 쌍마다 기억한다: 큰 칸(r,c)에서 8방향(d) 옆 칸으로. 문 위치가 있으면 작은 칸마다 거리 검사만 다시 한다 */
 function navWallMemo(S,gen){const M=N*N*8;if(!S.em||S.em.length!==M){S.em=new Array(M);S.eg=new Uint32Array(M);}const em=S.em,eg=S.eg,R=NAV_R;
@@ -220,7 +224,7 @@ function navPath(u,x,z){const cls=navCls(u);if(!cls)return null;const g=navGrid(
   // 통로 제한(04d2-hpa 계층 길찾기): NAV.mask가 있으면 표시된 큰 칸 안의 작은 칸만 훑는다
   const M=NAV.mask,mg=NAV.mg;
   D[s]=0;P[s]=-1;st[s]=gen*2;push(s,H(s));let best=s,bh=H(s),n=0;
-  while(hn&&n++<120000){const k=pop();if(st[k]===g3)continue;st[k]=g3;if(k===goal){best=k;break;}const h=H(k);if(h<bh){bh=h;best=k;}
+  while(hn&&n++<NAV_POP){const k=pop();if(st[k]===g3)continue;st[k]=g3;if(k===goal){best=k;break;}const h=H(k);if(h<bh){bh=h;best=k;}
     const i=(k/W)|0,j=k-i*W,dk=D[k];
     for(let a=-1;a<=1;a++){const ni=i+a;if(ni<0||ni>=W)continue;for(let b=-1;b<=1;b++){if(!a&&!b)continue;const nj=j+b;if(nj<0||nj>=W)continue;const nk=ni*W+nj;const c=C[nk];if(!c||st[nk]===g3)continue;if(M&&M[((ni/NAV_R)|0)*N+((nj/NAV_R)|0)]!==mg)continue;
       if(a&&b&&(!C[i*W+nj]||!C[ni*W+j]))continue;

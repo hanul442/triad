@@ -107,10 +107,11 @@ function unitFov(u){const [ux,uz]=posOf(u);const qx=Math.round(ux*4)/4,qz=Math.r
   // 칸별 건물 상자·높이를 한 번만 구한다
   const bx0=Math.max(0,Math.floor(qx-v)),bx1=Math.min(N-1,Math.floor(qx+v)),bz0=Math.max(0,Math.floor(qz-v)),bz1=Math.min(N-1,Math.floor(qz+v));
   // 먼 곳 지형만 바뀌었으면(지도 지문만 다름) 시야 안 칸을 그대로 다시 쓴다: 계산에 쓰는 칸 값이 지난번과 모두 같으면 결과도 같다
-  const sn=fovSnap(bz0,bz1,bx0,bx1);const F0=u._fov;
-  if(F0&&F0.k0===ck0&&F0.r1===r1&&F0.c1===c1&&F0.sn&&fovSnapEq(F0.sn,sn)){F0.k=ck;return F0.p;}
+  // (메모리: 지문 배열은 부대마다 둘을 번갈아 쓴다. 예전엔 부를 때마다 새로 만들어 화면을 그릴 때마다 수 MB씩 쓰레기가 쌓였다)
+  const F0=u._fov;const sn=fovSnap(bz0,bz1,bx0,bx1,F0&&F0.sn2);
+  if(F0&&F0.k0===ck0&&F0.r1===r1&&F0.c1===c1&&F0.sn&&fovSnapEq(F0.sn,sn)){F0.k=ck;F0.sn2=sn;return F0.p;}
   // 칸 값을 평평한 배열에 담는다(성능: 예전 칸마다 객체 → 숫자 배열). 계산은 예전과 똑같다
-  const W=bx1-bx0+1,NT=W*(bz1-bz0+1);const TBb=new Float64Array(NT*4),TBh=new Float64Array(NT),TBe=new Float64Array(NT),TBf=new Uint8Array(NT);   // TBf: 1 건물 2 연기 4 자기 칸 8 숲
+  const W=bx1-bx0+1,NT=W*(bz1-bz0+1);const SC=fovScratch(NT);const TBb=SC.b,TBh=SC.h,TBe=SC.e,TBf=SC.f;   // TBf: 1 건물 2 연기 4 자기 칸 8 숲
   let Hm=-Infinity;   // 이 범위에서 어떤 점이 가질 수 있는 가장 높은 가림 높이(th)
   const E=G.elv;let eMx=0;if(E){let m=-Infinity;for(let i=0;i<E.length;i++)if(E[i]>m)m=E[i];eMx=m;}
   for(let r=bz0;r<=bz1;r++)for(let c=bx0;c<=bx1;c++){const x=G.map[r][c];const own=r===r1&&c===c1;const i=(r-bz0)*W+c-bx0;const sm=x.smoke>0&&!own;
@@ -122,7 +123,7 @@ function unitFov(u){const [ux,uz]=posOf(u);const qx=Math.round(ux*4)/4,qz=Math.r
   const oc=G.map[r1]&&G.map[r1][c1];const h0=h+gndAt(qx,qz);   // 지형 높이를 더한 눈높이
   const inB=oc&&oc.t==='bldg'&&h<bldgH(oc)-.05?bldgBox(r1,c1):null;
   const gi0=Math.max(0,Math.floor((qx-v)*FOW_R)),gj0=Math.max(0,Math.floor((qz-v)*FOW_R)),GW=Math.min(M,Math.ceil((qx+v)*FOW_R)+1)-gi0,GH=Math.min(M,Math.ceil((qz+v)*FOW_R)+1)-gj0;
-  const mk=new Uint8Array(GW*GH);const mark=(px,pz)=>{const i=Math.floor(px*FOW_R)-gi0,j=Math.floor(pz*FOW_R)-gj0;if(i>=0&&j>=0&&i<GW&&j<GH)mk[j*GW+i]=1;};
+  const mk=fovMk(GW*GH);const mark=(px,pz)=>{const i=Math.floor(px*FOW_R)-gi0,j=Math.floor(pz*FOW_R)-gj0;if(i>=0&&j>=0&&i<GW&&j<GH)mk[j*GW+i]=1;};
   mark(qx,qz);
   const nr=Math.ceil(2*Math.PI*v*FOW_R*1.6),st=.5/FOW_R;const elv=!!G.elv;const Hd=Hm-h0;const NN=N,FR=FOW_R,TH=TREE_H,WL=WOOD_L;const EW=N+1,EX=N-1e-6;
   for(let k=0;k<nr;k++){const a=k/nr*2*Math.PI,cx=Math.cos(a),cz=Math.sin(a);let maxS=-Infinity;let dOut=-1,dEnd=ar?v*ar.k(a):v,wood=0;   // 시야각(05k-optics): 해치 닫은 전차는 옆·뒤가 짧다
@@ -137,12 +138,16 @@ function unitFov(u){const [ux,uz]=posOf(u);const qx=Math.round(ux*4)/4,qz=Math.r
       // 더 멀리 가도 가장 높은 점조차 지금 가림선 아래면 이 광선은 끝(결과는 같다: 가림선은 올라가기만 한다)
       if(d>=.9&&maxS-.02>(Hd>0?Hd/d:0))break;}}
   const out=[];for(let j=0;j<GH;j++)for(let i=0;i<GW;i++)if(mk[j*GW+i])out.push((j+gj0)*M+i+gi0);
-  u._fov={k:ck,p:out,k0:ck0,r1,c1,sn};return out;}
+  u._fov={k:ck,p:out,k0:ck0,r1,c1,sn,sn2:F0&&F0.sn!==sn?F0.sn:null};return out;}
+/* unitFov 작업 배열(돌려주지 않고 그 안에서만 쓴다): 크기가 모자랄 때만 새로 만든다. TBb·TBh는 건물 칸(TBf&1)에서만 읽고 그 칸은 매번 새로 쓴다 */
+const FOVS={n:0,b:null,h:null,e:null,f:null,mk:null};
+function fovScratch(n){if(FOVS.n<n){const m=Math.max(n,FOVS.n*2|0);FOVS.n=m;FOVS.b=new Float64Array(m*4);FOVS.h=new Float64Array(m);FOVS.e=new Float64Array(m);FOVS.f=new Uint8Array(m);}return FOVS;}
+function fovMk(n){if(!FOVS.mk||FOVS.mk.length<n)FOVS.mk=new Uint8Array(Math.max(n,FOVS.mk?FOVS.mk.length*2:0));FOVS.mk.fill(0,0,n);return FOVS.mk;}
 /* unitFov가 읽는 칸 값(건물 상자는 옆 칸도 보므로 한 칸 더 넓게) */
 const FOVT=new Map();const fovT=t=>{let k=FOVT.get(t);if(k===undefined)FOVT.set(t,k=FOVT.size);return k;};
 const fovN=v=>v==null?-1:typeof v==='boolean'?(v?1:0):v;
-function fovSnap(r0,r1,c0,c1){r0=Math.max(0,r0-1);r1=Math.min(N-1,r1+1);c0=Math.max(0,c0-1);c1=Math.min(N-1,c1+1);
-  const a=new Float64Array((r1-r0+1)*(c1-c0+1)*10+4);a[0]=r0;a[1]=r1;a[2]=c0;a[3]=c1;let q=4;
+function fovSnap(r0,r1,c0,c1,re){r0=Math.max(0,r0-1);r1=Math.min(N-1,r1+1);c0=Math.max(0,c0-1);c1=Math.min(N-1,c1+1);
+  const L=(r1-r0+1)*(c1-c0+1)*10+4;const a=re&&re.length===L?re:new Float64Array(L);a[0]=r0;a[1]=r1;a[2]=c0;a[3]=c1;let q=4;
   for(let r=r0;r<=r1;r++){const row=G.map[r];for(let c=c0;c<=c1;c++){const x=row[c];a[q++]=fovT(x.t);a[q++]=fovN(x.blk);a[q++]=fovN(x.bhp);a[q++]=fovN(x.bmax);a[q++]=fovN(x.f);a[q++]=x.smoke>0?1:0;a[q++]=fovN(x.el);a[q++]=x.yard?1:0;a[q++]=fovN(x.tl);a[q++]=fovN(x.lost);}}
   return a;}
 function fovSnapEq(a,b){if(a.length!==b.length)return false;for(let i=0;i<a.length;i++)if(a[i]!==b[i])return false;return true;}
