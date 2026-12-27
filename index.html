@@ -1007,7 +1007,7 @@ function roeFire(u){const r=roeOf(u);if(r==='free')return true;if(u.tgt!=null||u
   return (G.time||0)-(u._hitT??-1e9)<ORD.ret||(u.supp||0)>ORD.suppRet;}
 
 /* ---------- 엔진에 걸기(02c-hooks) ---------- */
-regWrap('rtFight',200,'roe',function(next,u){if(!u.roe||roeFire(u))return next(u);});
+regWrap('rtFight',200,'roe',function(next,u){if(!u.roe||roeFire(u))return next(u);nfSet(u,'roe');});
 /* 사람의 모든 명령을 한 장으로 적는다(실행은 그대로 안쪽 radioSend가) */
 regWrap('radioSend',200,'order',function(next,n,us,k,a){
   let o=null;try{const g=(us||[]).filter(u=>u&&G.units.includes(u));if(g.length)o=mkOrder(n,g,k,a);}catch(e){hookErr('radioSend','order',e);}
@@ -3306,7 +3306,7 @@ function rtSeparate(dt){const us=G.units;for(let i=0;i<us.length;i++){const a=us
       // 서 있는 아군은 반대쪽으로 비켜 준다(마주 오는 부대는 스스로 오른쪽으로 비키니 따로 밀지 않는다)
       if(!(o.path&&o.path.length)&&o.nat===u.nat&&!o.hold&&!(UT[o.type].cls==='veh'&&UT[u.type].cls!=='veh')){const g=push*SEP.give*fw;sd(o,h[1]*g*s,-h[0]*g*s);}}}}
   for(const u of us.slice())if(G.units.includes(u))rtCell(u);}
-function rtFight(u){const t=UT[u.type];if(!t.rng[1]||u.cd>0||u.climb||t.kami)return;const moving=!!(u.path&&u.path.length);if(t.ind&&moving)return;
+function rtFight(u){const t=UT[u.type];if(!t.rng[1]||u.cd>0||u.climb||t.kami){if(u.climb)nfSet(u,'move');return;}const moving=!!(u.path&&u.path.length);if(t.ind&&moving){nfSet(u,'move');return;}
   // 명령받은 표적을 쫓는다
   if(u.tgt!=null){const e=G.units.find(z=>z.id===u.tgt);if(!e||(G.fog&&!seen(e,u.nat))){u.tgt=null;}
     else if(!canHit(u,e)&&!moving&&!u.hold){u.path=pathPts(u,e.x,e.z);}}
@@ -3600,7 +3600,7 @@ function vAimPt(u){let tg=null;
 /* 사격: 포탑이 표적 쪽으로 다 돌아야 쏜다. 쏜 뒤에도 차체 방향(u.face)은 그대로 */
 {const _f=rtFight;rtFight=function(u){if(!isGV(u))return _f(u);vInit(u);const t=UT[u.type];
   if(t.rng[1]&&u.cd<=0&&!u.climb&&!(t.ind&&u.path&&u.path.length)){const P=vAimPt(u);
-    if(P){const w=vDeg(P[0]-u.x,P[1]-u.z);u._aim=w;u._aimT=G.time||0;if(Math.abs(vDiff(w,u.tf))>vSpec(u).tol)return;}}
+    if(P){const w=vDeg(P[0]-u.x,P[1]-u.z);u._aim=w;u._aimT=G.time||0;if(Math.abs(vDiff(w,u.tf))>vSpec(u).tol){nfSet(u,'aim');return;}}}
   // 원래 사격 함수가 포탑이 겨눈 표적을 고르도록 잠깐 그 표적을 지정해 둔다
   const f0=u.face,tg0=u.tgt,tmp=tg0==null&&u._tg!=null;if(tmp)u.tgt=u._tg;
   _f(u);if(tmp&&u.tgt===u._tg)u.tgt=tg0;
@@ -4516,7 +4516,7 @@ gunshipTick=function(u,dt){const A=u.air,now=G.time||0;
   rtCell(u);};
 /* 사격: 기수 앞 40° 안의 표적만. 쏜 뒤에도 기수는 그대로(기수 회전은 gunshipTick이 한다) */
 {const _f=rtFight;rtFight=function(u){if(u.type!=='gunship'||!u.air)return _f(u);if(u.hd==null)u.hd=u.face||0;
-  if(u.cd<=0){const tg=rtPick(u);if(tg){u._gt=tg.id;u._gtT=G.time||0;const w=Math.atan2(tg.z-u.z,tg.x-u.x)*180/Math.PI;if(Math.abs(vDiff(w,u.hd))>GS.fire)return;}}
+  if(u.cd<=0){const tg=rtPick(u);if(tg){u._gt=tg.id;u._gtT=G.time||0;const w=Math.atan2(tg.z-u.z,tg.x-u.x)*180/Math.PI;if(Math.abs(vDiff(w,u.hd))>GS.fire){nfSet(u,'aim');return;}}}
   _f(u);u.face=u.hd;};}
 
 /* ---- 05f3-aa.js ---- */
@@ -4564,8 +4564,8 @@ airHit=function(a,d,hits){const td=UT[d.type];if(!hits)return 0;
 // 탐색기 고정: 같은 표적을 1.5초 보고 있어야 쏜다. 표적을 놓치면 처음부터.
 {const _f=rtFight;rtFight=function(u){if(u.type!=='aa'||u.cd>0)return _f(u);const tg=rtPick(u);
   if(!tg){u._lk=null;return _f(u);}
-  if(u._lk!==tg.id){u._lk=tg.id;u._lkT=G.time||0;u.face=Math.atan2(tg.z-u.z,tg.x-u.x)*180/Math.PI;return;}
-  if((G.time||0)-u._lkT<AA.lock)return;return _f(u);};}
+  if(u._lk!==tg.id){u._lk=tg.id;u._lkT=G.time||0;u.face=Math.atan2(tg.z-u.z,tg.x-u.x)*180/Math.PI;nfSet(u,'aim');return;}
+  if((G.time||0)-u._lkT<AA.lock){nfSet(u,'aim');return;}return _f(u);};}
 {const _cg=callGunship;callGunship=function(){const u=_cg.apply(this,arguments);if(u)u.flares=AA.flares;return u;};}
 
 /* ---------- 헬기는 멀리서도 보인다 ---------- */
@@ -4971,7 +4971,7 @@ regHook('rtTick',16,'tick:05g-casualty',function(dt){if(!G||!G.units)return;
 // 돌입을 시작한 분대(문 앞 대기 뒤)는 눌려도 멈추지 않는다: 문 앞(치명 통로)에 서 있는 것이 가장 위험하다
 {const _mv=rtMove;rtMove=function(u,dt){if(u.vd&&u.vd.mob){u.path=[];return;}if(pinned(u)&&!(u.cqb&&u.cqb.st!=='move'))return;
    if(UT[u.type].cls==='inf'&&u.ws&&u.ws.some(w=>w.slow&&w.s==='lw'&&!w.y)){return _mv(u,dt*.8);}return _mv(u,dt);};
- const _fight=rtFight;rtFight=function(u){if(u.brk)return;if(u.vd&&u.vd.gun)return;const cd0=u.cd;_fight(u);if(u.cd>cd0+.01){let k=1;
+ const _fight=rtFight;rtFight=function(u){if(u.brk){nfSet(u,'panic');return;}if(u.vd&&u.vd.gun){nfSet(u,'gun');return;}const cd0=u.cd;_fight(u);if(u.cd>cd0+.01){let k=1;
      if(pinned(u))k*=1.6;if(shaken(u))k*=1.25;if(u.vd){const cd=u.vd.crew.filter(c=>c!=='ok').length;k*=1+.4*cd;}u.cd*=k;}};
  // 총알이 스치기만 해도 고개를 숙인다: 사격마다 제압이 쌓인다
  const _shoot=rtShoot;rtShoot=function(a,d){const s0=d.supp||0;const r=_shoot(a,d);if(G.units.includes(d)&&UT[d.type].cls==='inf'){d.supp=Math.min(3,Math.max(d.supp||0,s0)+(UT[a.type].sup?.3:.1));}return r;};
@@ -5476,7 +5476,7 @@ function vNeed(v){if(UT[v.type].cls!=='veh')return 0;const V=v.vd;let s=0;if(V&&
 function lgLog(u,msg){if(!isAI(u.nat)||!G.fog)L(`${natName(u.nat)} ${UT[u.type].n} ${msg}`);}
 
 /* ---------- 탄약 소모: 사격하면(쿨다운이 새로 걸리면) 한 발 ---------- */
-{const _fight=rtFight;rtFight=function(u){const M=amMax(u);if(!M)return _fight(u);if(amOf(u)<1)return;const cd0=u.cd;_fight(u);
+{const _fight=rtFight;rtFight=function(u){const M=amMax(u);if(!M)return _fight(u);if(amOf(u)<1){nfSet(u,'ammo');return;}const cd0=u.cd;_fight(u);
    if(u.cd>cd0+.01){u.am=Math.max(0,u.am-1);if(u.am/M<AM_LOW)u.cd*=1.35;
      if(u.am<1){lgLog(u,'탄약 소진');if(u.nat===G.viewer&&!isAI(u.nat)&&typeof toast==='function')toast(`${UT[u.type].n} 탄약 소진: 보급 트럭을 보내거나 출발 지역으로 물리세요`);}}};}
 
@@ -8989,9 +8989,9 @@ function mgRapid(u,t){const e=u.lastShot?G.units.find(z=>z.id===u.lastShot.tgt):
   if(e)for(const o of G.units)if(o.nat===u.nat&&o!==u&&o.path&&o.path.length&&o.tk&&o.tk.role==='assault'&&Math.hypot(o.x-e.x,o.z-e.z)<4)return true;
   return false;}
 {const _f=rtFight;rtFight=function(u){if(u.type!=='mg')return _f(u);const t=docNow();
-  if((u._swap||0)>t)return;   // 총열 교체 중
+  if((u._swap||0)>t){nfSet(u,'reload');return;}   // 총열 교체 중
   const moving=!!(u.path&&u.path.length);if(moving)u._mvT=t;
-  if(!moving&&t-(u._mvT??-99)<DOC.mg.setup)return;   // 거치 중
+  if(!moving&&t-(u._mvT??-99)<DOC.mg.setup){nfSet(u,'setup');return;}   // 거치 중
   const cd0=u.cd,f0=u.firedT;_f(u);if(!(u.cd>cd0+.01))return;
   if(t-(f0??-99)>DOC.mg.quiet)u._ctS=t;   // 새 교전 시작
   const rap=mgRapid(u,t);u._rof=rap?'rapid':'sus';if(!rap)u.cd*=DOC.mg.susK;
@@ -9832,7 +9832,7 @@ function tacHot(u){const t=G.time||0;const hot=(u.supp||0)>0||t-(u._hitT??-99)<3
   return G.units.some(e=>e.nat!==u.nat&&!UT[e.type].fly&&Math.hypot(e.x-u.x,e.z-u.z)<R&&(!G.fog||seen(e,u.nat)));}
 const TAC_QUIET={flank:1,ret:1,move:1,bound:1,bof:1,hold:1,cap:1,assault:1};
 {const _f=rtFight;rtFight=function(u){if(u.tk&&u.pl&&TAC_QUIET[u.tk.role]&&u.path&&u.path.length&&!u.climb){
-    if(!tacHot(u))return;}
+    if(!tacHot(u)){nfSet(u,'move');return;}}
   return _f(u);};}
 regHook('rtTick',66,'tick:06c-tactics',function(dt){if(!G||G.over||!G.units)return;
   for(const u of G.units)if(u.tk&&u.pl)try{tacReact(u);tacStall(u);}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}});
@@ -10215,7 +10215,7 @@ const stzFrozen=u=>(u._frz||0)>stzNow();
 regHook('rtTick',72,'tick:06c5-stress',function(dt){if(!G||G.over||!G.units)return;for(const u of G.units)try{stzTick(u,dt);}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}});
 /* ---------- 손떨림 조준·마구 쏘기 ---------- */
 {const _h=hitP;hitP=function(a,d){const r=_h(a,d);if(r&&a&&a.stz>0&&stzInf(a)){r.p*=1-STZ.aim*a.stz/100;if(a._wild)r.p*=STZ.wild.hit;}return r;};}
-{const _f=rtFight;rtFight=function(u){if(stzFrozen(u))return;const cd0=u.cd;_f(u);if(u._wild&&u.cd>cd0+.01)u.cd*=STZ.wild.cd;};}
+{const _f=rtFight;rtFight=function(u){if(stzFrozen(u)){nfSet(u,'freeze');return;}const cd0=u.cd;_f(u);if(u._wild&&u.cd>cd0+.01)u.cd*=STZ.wild.cd;};}
 {const _m=rtMove;rtMove=function(u,dt){if(stzFrozen(u))return;return _m(u,dt);};}
 /* ---------- 사상자·폭발·저격·수류탄 ---------- */
 function stzMenDown(u){if(!u.ws)return [0,false];let n=0;for(const w of u.ws)if(w&&w.s&&w.s!=='ok')n++;const w0=u.ws[0];return [n,!!(w0&&w0.s&&w0.s!=='ok')];}
@@ -14628,7 +14628,7 @@ regWrap('rtMove',6990,'gear-emp',(next,u,dt)=>{if(!empNeed(u))return next(u,dt);
 // 멈춰 있으면 방렬이 진행된다(rtMove는 길이 없으면 안 불릴 수 있어 매 틱 따로 본다)
 function empStill(u,t){if(u.path&&u.path.length)return;const E=GEAR.emp[u.type];if(u._pk!=null)u._pk=null;
   if(u._emp===0){if(u._empAt==null)u._empAt=t+E[0];if(t>=u._empAt){u._emp=1;u._empAt=null;if(typeof tacN==='function')tacN('gearEmp');}}}
-regWrap('rtFight',6990,'gear-emp',(next,u)=>{if(empNeed(u)&&!empReady(u))return;if(u.air&&u.air.ph&&u.air.ph!=='fly')return;return next(u);});
+regWrap('rtFight',6990,'gear-emp',(next,u)=>{if(empNeed(u)&&!empReady(u)){nfSet(u,'setup');return;}if(u.air&&u.air.ph&&u.air.ph!=='fly'){nfSet(u,'move');return;}return next(u);});
 
 /* ===================== 3) 포병 화력진지: 진지 변환을 실제로 끌고 간다 ===================== */
 function fbatMarch(n,f,t){if(!(f.mv>t)||!f.mvTo){if(f._mv0){f._mv0=null;f.gp=null;}return;}
@@ -15662,7 +15662,7 @@ regWrap('rtShoot',9950,'lay',function(next,a,d){if(LAY.off||LAY.pass||!a||!d)ret
   const M=layMan(a);if(M)return layManGate(a,d,M,next);
   return next(a,d);});
 // 돌아서는 중이면 다음 사격 시도는 다 돌아선 뒤로(엔진 쿨다운 대신)
-regHook('rtFight',9950,'lay',function(u){if(u&&u._mBlk!=null){u.cd=Math.min(u.cd,u._mBlk+.05);u._mBlk=null;}});
+regHook('rtFight',9950,'lay',function(u){if(u&&u._mBlk!=null){nfSet(u,'aim');u.cd=Math.min(u.cd,u._mBlk+.05);u._mBlk=null;}});
 /* 병사들이 (x,z) 쪽으로 몸을 돌린다(화면 m.f). 05f-men이 매 틱 m.f를 다시 정하므로 그 뒤에 덮어쓴다 */
 function layMenTurn(u,x,z,rate,dt){if(!u._men)return;const st=rate*Math.PI/180*dt;
   for(const m of u._men){if(!m||m.down||m.spd>.02)continue;const w=Math.atan2(z-m.z,x-m.x);let c=m._lf??m.f;let dd=w-c;while(dd>Math.PI)dd-=2*Math.PI;while(dd<-Math.PI)dd+=2*Math.PI;
@@ -16849,7 +16849,7 @@ regWrap('rtFight',9500,'micro:06zz-ambush',function(_rf,u){
         if(d>maxR*0.68&&eCov>=0.25){
           if(u._humAmbT==null)u._humAmbT=t;
           if(t-u._humAmbT<3.5){
-            humStat('ambush');
+            humStat('ambush');nfSet(u,'ambush');
             return;
           }
         }else{
@@ -28132,20 +28132,7 @@ regHook('occLabels',8875,'plan-and-micro',function(want){
       want.set('plan_sup',{html:`<span>▷ 조공: ${typeof planName==='function'?planName(supT):'목표'}</span>`,cls:'v3c v3aw',col:'#fbbf24',p:[supT.x,y,supT.z]});
     }
   }
-  // 아군 전투 부대 제압 / 탄약 부족 마이크로 배지(최대 6개)
-  let shown=0;
-  for(const u of G.units||[]){
-    if(shown>=6)break;
-    if(u.nat!==n||u.dead||UT[u.type].fly||u.inV)continue;
-    const dry=typeof amFrac==='function'&&amMax(u)>0&&amFrac(u)<.25;
-    const pinned=(u.sup||0)>=.65;
-    if(!dry&&!pinned)continue;
-    const y=(typeof v3TopAt==='function'?v3TopAt(u.x,u.z):0)+.48;
-    const tag=dry?'탄약부족':'제압됨';
-    const col=dry?'#ff9838':'#ff5a52';
-    want.set('umicro_'+u.id,{html:`<span>${tag}</span>`,cls:'v3c v3aw',col,p:[u.x,y,u.z]});
-    shown++;
-  }
+  // 아군 부대 '안 쏘는 이유'·탄약부족 딱지는 09l-nofire.js가 그린다(예전 u.sup 검사는 제압을 한 번도 못 띄웠다)
 });
 
 /* ---- 07zz8-defilade-fx.js ---- */
@@ -33948,7 +33935,7 @@ function samFire(s,x,z,what){s.cd=KMSAM.cd*(.85+Math.random()*.3);s.firedT=G.tim
 const samReady=s=>!(s.cd>0)&&!(s.path&&s.path.length)&&(amOf(s)==null||amOf(s)>=1)&&!(s.supp>.5);
 // 지상 표적은 쏘지 않는다: 공격헬기만 고른다
 {const _f=rtFight;rtFight=function(u){if(u.type!=='kmsam')return _f.apply(this,arguments);
-  if(!samReady(u))return;let best=null,bd=1e9;
+  if(!samReady(u)){nfSet(u,'reload');return;}let best=null,bd=1e9;
   for(const e of G.units){if(e.nat===u.nat||!UT[e.type].heli)continue;const d=Math.hypot(e.x-u.x,e.z-u.z);if(d>KMSAM.R)continue;if(d<bd){bd=d;best=e;}}
   if(!best)return;samFire(u,best.x,best.z,'heli');
   if(Math.random()<KMSAM.heli){L(`${natName(u.nat)} ${rokName('kmsam',u.nat)||UT.kmsam.n} ${UT[best.type].n} 격추!`);best.hp=0;kill(best,u);}
@@ -34955,6 +34942,59 @@ if(typeof document!=='undefined'&&!document.getElementById('hud2-css')){const st
   .actbar>span.u2 .u2s{display:none}
   #def-tac-bar{max-width:calc(100vw - 122px - 84px)!important}
 }`;document.head.appendChild(st);}
+
+/* ---- 09l-nofire.js ---- */
+/* ===================== 안 쏘는 이유 표시 (2026-12-27, 2단계 1) =====================
+   사격(rtFight)은 감싸기 16개·훅 4개가 겹겹이 '이번엔 안 쏨'을 정한다. 플레이어 눈에는 부대가 그냥 멍하니 서 있는 것처럼 보였다.
+   이제 거부하는 곳마다 이유 코드를 남긴다(nfSet). 맨 바깥(rtFight order 1e9)에서 한 번 정리해 u._noFire에 둔다:
+     - 쏘았으면 null. 쏘는 사이 쿨다운(u.cd>0)은 정상 사격이라 앞 이유를 그대로 둔다.
+     - 거부한 곳이 이유를 남겼으면 그 이유(가장 바깥 거부가 먼저).
+     - 아무도 안 남겼는데 표적이 없으면: 아는 적(적 인지 기록 06zb, 안개 없으면 실제 적) 중 가장 가까운 것이
+       사거리 안이면 '시야 없음'(보이지 않거나 사선이 막힘), 사거리 1.6배 안이면 '사거리 밖', 그보다 멀거나 없으면 null(쏠 일 없음).
+   화면만 바꾼다: seen()·난수를 부르지 않고(시야 캐시 순서가 바뀌면 판 결과가 바뀐다) 게임 상태를 건드리지 않는다.
+   보이는 곳: 부대 정보(uInfo) 한 줄, 3D 이름표 옆 작은 딱지(07zz7 자리, 우리 부대만), ?debug면 모든 부대 머리 위에
+   이유 + 지금 길을 정한 출처(02c2-want u._wantSrc, want 밖 옛 코드가 바꿨으면 '옛 코드'). */
+const NOFIRE={L:{range:'사거리 밖',nosee:'시야 없음',roe:'사격 금지',supp:'제압',panic:'공황',freeze:'얼어붙음',ammo:'탄약 없음',ff:'아군이 사선에',
+  reload:'재장전·총열 교체',move:'이동 중',aim:'조준 중',setup:'거치·방렬 중',ambush:'매복 대기',gun:'무장 파손'},
+  rngK:1.6,show:6,debug:false};
+try{if(typeof location!=='undefined'&&/[?&]debug\b/.test(location.search))NOFIRE.debug=true;}catch(e){}
+/* 거부한 곳이 부른다. 한 번 사격 판단(rtFight 한 번) 안에서 처음 남긴 이유만 쓴다 */
+function nfSet(u,code){if(u&&u._nfIn&&!u._nfNow)u._nfNow=code;}
+function nfLabel(c){return c?NOFIRE.L[c]||c:'';}
+/* 표적이 없을 때: 아는 적까지 거리로 사거리 밖 / 시야 없음을 가른다(seen 안 씀) */
+function nfDerive(u){const t=UT[u.type];const R=t&&t.rng?t.rng[1]:0;if(!R)return null;
+  if(u._ffB&&u._ffB.t===(G.time||0))return 'ff';   // 06x-ff: 아군이 사선에 있어 거름
+  let best=1e9;const air=((t.atk&&t.atk.air)||0)>0;
+  if(G.fog&&G._aw&&G._aw[u.nat]){for(const [id,r] of G._aw[u.nat]){if(r.x==null)continue;const d=Math.hypot(r.x-u.x,r.z-u.z);if(d<best)best=d;}}
+  else if(!G.fog){for(const e of G.units){if(!hostile(e.nat,u.nat)||e.hp<=0||UT[e.type].fly&&!air)continue;const d=Math.hypot(e.x-u.x,e.z-u.z);if(d<best)best=d;}}
+  if(best<=R)return 'nosee';if(best<=R*NOFIRE.rngK)return 'range';return null;}
+regWrap('rtFight',1e9,'nofire',function(next,u){if(!u||!G)return next(u);
+  const cd0=u.cd||0,f0=u.firedT,a0=u.am;u._nfIn=1;u._nfNow=null;let r;
+  try{r=next(u);}finally{u._nfIn=0;}
+  if(u.firedT!==f0||a0!=null&&u.am<a0)u._noFire=null;            // 쐈다
+  else if(u._nfNow)u._noFire=u._nfNow;                    // 거부한 곳이 이유를 남김(곡사 조준 대기는 cd를 올려도 안 쏜 것)
+  else if((u.cd||0)>cd0+.01)u._noFire=null;               // 다른 무기(분대 로켓 등)로 쐈다
+  else if(cd0>0){/* 쏘는 사이: 그대로 */}
+  else u._noFire=u.hp>0?nfDerive(u):null;
+  u._nfNow=null;return r;});
+/* 부대 정보 한 줄: 우리 부대만(적의 사정을 알려 주지 않는다) */
+{const _ui=uInfo;uInfo=function(u){let s=_ui(u);try{if(u&&G&&u._noFire&&(u.nat===G.viewer||!G.fog))s+=` · 안 쏨: ${nfLabel(u._noFire)}`;}catch(e){}return s;};}
+/* ?debug: 지금 이 부대 길을 정한 출처 */
+function nfWantSrc(u){const w=u._want;if(!u._wantSrc)return u.path&&u.path.length?'옛 코드':'';return w&&u.path===w.path?u._wantSrc:'옛 코드';}
+/* 3D 딱지: 07zz7-plan-viz의 '제압·탄약부족' 자리를 이유 표시로 바꾼다(그 코드는 u.sup를 봐서 제압을 한 번도 못 띄웠다) */
+regHook('occLabels',8876,'nofire',function(want){
+  if(!G||typeof V3==='undefined'||V3.press)return;const n=G.viewer;
+  let shown=0;
+  for(const u of G.units||[]){if(UT[u.type].fly||u.inV)continue;
+    const mine=n!=null&&u.nat===n;if(!NOFIRE.debug&&(!mine||shown>=NOFIRE.show))continue;
+    const c=u._noFire;let txt=c?nfLabel(c):'';
+    if(NOFIRE.debug){const s=nfWantSrc(u);if(s)txt+=(txt?' · ':'')+'길: '+s;if(!txt)continue;}
+    else{const dry=typeof amFrac==='function'&&amMax(u)>0&&amFrac(u)<.25;
+      if(!c||c==='move'||c==='aim'){if(!dry)continue;txt='탄약부족';}}   // 움직이거나 겨누는 건 늘 있는 일이라 평소엔 안 띄운다
+    const y=(typeof v3TopAt==='function'?v3TopAt(u.x,u.z):0)+.48;
+    const col=c==='ammo'||txt==='탄약부족'?'#ff9838':c==='supp'||c==='panic'||c==='freeze'?'#ff5a52':c==='roe'||c==='ambush'?'#8fd3ff':'#e8d58a';
+    want.set('unf_'+u.id,{html:`<span>${txt}</span>`,cls:'v3c v3aw',col,p:[u.x,y,u.z]});shown++;}
+});
 
 /* ---- 10-scenario.js ---- */
 /* ===================== SCENARIOS ===================== */
