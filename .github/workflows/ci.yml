@@ -15,3 +15,19 @@ jobs:
         run: npm test
       - name: index.html이 src와 일치하는지 확인
         run: git diff --exit-code index.html
+  browser:
+    # 실제 브라우저로 게임을 열고 AI 판을 게임 시간 60초 돌려 콘솔 오류가 0개인지 본다(tools/smoke.mjs)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Playwright Chromium 설치
+        run: |
+          npm i --no-save --no-package-lock playwright@1.63.0
+          npx playwright install --with-deps chromium
+      - name: 빌드
+        run: node build.mjs
+      - name: 브라우저 연기 시험 (AI 판 60초, 콘솔 오류 0개)
+        run: node tools/smoke.mjs 60

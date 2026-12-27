@@ -10,7 +10,8 @@
     "mix": "node tools/mix.mjs",
     "check": "node tools/check.mjs",
     "goals": "node tools/goals.mjs",
-    "manual-pdf": "node tools/manual-pdf.mjs"
+    "manual-pdf": "node tools/manual-pdf.mjs",
+    "smoke": "node tools/smoke.mjs"
   },
   "engines": { "node": ">=18" }
 }
