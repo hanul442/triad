@@ -5,6 +5,7 @@ import { loadGame, seedRandom } from './harness.mjs';
 
 const F = (T, n) => T.__get(n) ?? T.__eval(n);
 function setup(T, seed = 3) {
+  seedRandom(T, 7);   // newGame도 난수를 쓴다(부대 자리 흔들림 등): 앞에서 안 고정하면 헬기 재무장 시험이 1/3쯤 깨졌다
   T.newGame({ slots: ['human', 'human', 'none', 'none'], size: 's', seed, fog: false });
   const G = T.G; for (const n of [0, 1]) { G.nats[n].auto = false; G.nats[n].autoBuy = false; } G.wx = 'clear'; G.wxLock = true; seedRandom(T, 7);
   T.rtTick(.1);

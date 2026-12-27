@@ -65,3 +65,16 @@ test('이동 격자 부분 갱신은 처음부터 만든 격자와 같다', () =
   assert.equal(T.__eval('__bad'), 0);
   void u;
 });
+
+test('w160에서 nat 1 증원 자리가 출발 지역 안(칸 번호가 100칸 넘어도 겹치지 않음)', () => {
+  const T = loadGame(); seedRandom(T, 7);
+  T.newGame({ slots: ['ai', 'ai', 'none', 'none'], size: 'w160', diff: 'normal', fog: true, speed: 0, seed: 7 });
+  const kr = T.__eval('kr'), kc = T.__eval('kc'), key = T.__eval('key'), inZone = T.__get('inZone');
+  const ownObj = (r, c) => T.G.objs.some(o => T.G.map[o.r][o.c].owner === 1 && Math.abs(o.r - r) <= 1 && Math.abs(o.c - c) <= 1);
+  const sp = T.deploySpots(1, 'rifle');
+  assert.ok(sp.length > 50, `증원 자리 ${sp.length}`);
+  for (const k of sp) { const r = kr(k), c = kc(k); assert.ok(inZone(1, r, c) || ownObj(r, c), `(${r},${c})는 동쪽 출발 지역 밖`); }
+  // 240칸에서도 칸 번호가 겹치지 않고 되읽힌다
+  const seen = new Set();
+  for (let r = 0; r < 240; r++) for (let c = 0; c < 240; c++) { const k = key(r, c); assert.ok(!seen.has(k)); seen.add(k); if (kr(k) !== r || kc(k) !== c) assert.fail(`${r},${c}`); }
+});
