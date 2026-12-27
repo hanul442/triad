@@ -450,11 +450,12 @@ test('차량은 방벽을 넘어가지 않는다: 골목이 막히면 앞에서 
   T.__get('fortCovers')(); G.navV = 1;
   const t = T.mkUnit(0, 'tank', 5, 2); t.x = 2.5; t.z = 5.5;
   T.orderMoveTo(t, 12.5, 5.5);
-  for (let i = 0; i < 600; i++) T.rtTick(0.1);
+  for (let i = 0; i < 600; i++) { T.rtTick(0.1); T.G.units = T.G.units.filter(o => o.nat === 0); }
   assert.ok(t.x < 8.4, `전차가 방벽 앞에서 멈춤 (x=${t.x.toFixed(2)})`);
   const u = T.mkUnit(0, 'rifle', 5, 3); u.x = 3.5; u.z = 5.5;
   T.orderMoveTo(u, 12.5, 5.5);
-  for (let i = 0; i < 600 && u.path.length; i++) T.rtTick(0.1);
+  // 두 번째 자리(AI)가 사서 보낸 증원이 방벽 너머에서 이 보병을 쏴 공황에 빠뜨리는 것은 이 시험이 보는 것이 아니다(가끔 실패): 우리 편만 남긴다
+  for (let i = 0; i < 600 && u.path.length; i++) { T.rtTick(0.1); T.G.units = T.G.units.filter(o => o.nat === 0); }
   assert.ok(u.x > 12, `보병은 넘어감 (x=${u.x.toFixed(2)})`);
 });
 

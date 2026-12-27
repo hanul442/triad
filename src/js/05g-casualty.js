@@ -202,7 +202,7 @@ regHook('rtTick',16,'tick:05g-casualty',function(dt){if(!G||!G.units)return;
 // 돌입을 시작한 분대(문 앞 대기 뒤)는 눌려도 멈추지 않는다: 문 앞(치명 통로)에 서 있는 것이 가장 위험하다
 {const _mv=rtMove;rtMove=function(u,dt){if(u.vd&&u.vd.mob){u.path=[];return;}if(pinned(u)&&!(u.cqb&&u.cqb.st!=='move'))return;
    if(UT[u.type].cls==='inf'&&u.ws&&u.ws.some(w=>w.slow&&w.s==='lw'&&!w.y)){return _mv(u,dt*.8);}return _mv(u,dt);};
- const _fight=rtFight;rtFight=function(u){if(u.brk)return;if(u.vd&&u.vd.gun)return;const cd0=u.cd;_fight(u);if(u.cd>cd0+.01){let k=1;
+ const _fight=rtFight;rtFight=function(u){if(u.brk){nfSet(u,'panic');return;}if(u.vd&&u.vd.gun){nfSet(u,'gun');return;}const cd0=u.cd;_fight(u);if(u.cd>cd0+.01){let k=1;
      if(pinned(u))k*=1.6;if(shaken(u))k*=1.25;if(u.vd){const cd=u.vd.crew.filter(c=>c!=='ok').length;k*=1+.4*cd;}u.cd*=k;}};
  // 총알이 스치기만 해도 고개를 숙인다: 사격마다 제압이 쌓인다
  const _shoot=rtShoot;rtShoot=function(a,d){const s0=d.supp||0;const r=_shoot(a,d);if(G.units.includes(d)&&UT[d.type].cls==='inf'){d.supp=Math.min(3,Math.max(d.supp||0,s0)+(UT[a.type].sup?.3:.1));}return r;};

@@ -33,7 +33,7 @@ function vNeed(v){if(UT[v.type].cls!=='veh')return 0;const V=v.vd;let s=0;if(V&&
 function lgLog(u,msg){if(!isAI(u.nat)||!G.fog)L(`${natName(u.nat)} ${UT[u.type].n} ${msg}`);}
 
 /* ---------- 탄약 소모: 사격하면(쿨다운이 새로 걸리면) 한 발 ---------- */
-{const _fight=rtFight;rtFight=function(u){const M=amMax(u);if(!M)return _fight(u);if(amOf(u)<1)return;const cd0=u.cd;_fight(u);
+{const _fight=rtFight;rtFight=function(u){const M=amMax(u);if(!M)return _fight(u);if(amOf(u)<1){nfSet(u,'ammo');return;}const cd0=u.cd;_fight(u);
    if(u.cd>cd0+.01){u.am=Math.max(0,u.am-1);if(u.am/M<AM_LOW)u.cd*=1.35;
      if(u.am<1){lgLog(u,'탄약 소진');if(u.nat===G.viewer&&!isAI(u.nat)&&typeof toast==='function')toast(`${UT[u.type].n} 탄약 소진: 보급 트럭을 보내거나 출발 지역으로 물리세요`);}}};}
 

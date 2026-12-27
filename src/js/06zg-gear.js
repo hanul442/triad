@@ -87,7 +87,7 @@ regWrap('rtMove',6990,'gear-emp',(next,u,dt)=>{if(!empNeed(u))return next(u,dt);
 // 멈춰 있으면 방렬이 진행된다(rtMove는 길이 없으면 안 불릴 수 있어 매 틱 따로 본다)
 function empStill(u,t){if(u.path&&u.path.length)return;const E=GEAR.emp[u.type];if(u._pk!=null)u._pk=null;
   if(u._emp===0){if(u._empAt==null)u._empAt=t+E[0];if(t>=u._empAt){u._emp=1;u._empAt=null;if(typeof tacN==='function')tacN('gearEmp');}}}
-regWrap('rtFight',6990,'gear-emp',(next,u)=>{if(empNeed(u)&&!empReady(u))return;if(u.air&&u.air.ph&&u.air.ph!=='fly')return;return next(u);});
+regWrap('rtFight',6990,'gear-emp',(next,u)=>{if(empNeed(u)&&!empReady(u)){nfSet(u,'setup');return;}if(u.air&&u.air.ph&&u.air.ph!=='fly'){nfSet(u,'move');return;}return next(u);});
 
 /* ===================== 3) 포병 화력진지: 진지 변환을 실제로 끌고 간다 ===================== */
 function fbatMarch(n,f,t){if(!(f.mv>t)||!f.mvTo){if(f._mv0){f._mv0=null;f.gp=null;}return;}
