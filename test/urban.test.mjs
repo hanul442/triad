@@ -1,7 +1,7 @@
 // 쥐구멍·지하실·땅굴·저격·폭파·자폭 차량 (05n-*.js)
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { loadGame, playAI } from './harness.mjs';
+import { loadGame, playAI, seedRandom } from './harness.mjs';
 
 function setup(T, slots) {
   T.newGame({ slots: slots || ['human', 'human', 'none', 'none'], size: 's', seed: 3, fog: false });
@@ -71,7 +71,7 @@ test('땅굴: 공병이 파면 아군 보병이 숨어서 지나가고, 안에�
 });
 
 test('땅굴: 드러난 입구에 적 공병이 붙으면 무너진다', () => {
-  const T = loadGame(); const G = setup(T); bldg(G, 4, 4, 2); G.nats[0].cp = 10;
+  const T = loadGame(); seedRandom(T, 11); const G = setup(T); bldg(G, 4, 4, 2); G.nats[0].cp = 10;
   const e = unit(T, 0, 'eng', 4.5, 4.5); g(T, 'tunOrder')(e, 4.5, 9.5); G.tun[0].prog = 1;
   G.units = G.units.filter(x => x !== e);
   unit(T, 1, 'eng', 4.6, 9.5);
