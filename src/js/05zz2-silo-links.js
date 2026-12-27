@@ -174,23 +174,28 @@ function dynCoverOf(u){
   return null;
 }
 
-/* 3) harm 감싸기: 동적 엄폐(차량 뒤·잔해·개인호·크레이터) 및 3단계 자세 피해 경감 */
+/* 3) 동적 엄폐(개인호·포탄 구덩이)와 3단계 자세는 명중 단계(coverOf)에서 한 번만 든다(2026-12-27 정리).
+   예전엔 harm을 감싸 맞은 뒤 피해를 다시 깎았다. 그래서 엎드린 병사는 명중(05zc cvMan 엎드림)·폭발(05k blastMen 엎드림)·
+   여기(×.62~.68)에서 두세 번 보호받았고, 차량 뒤·잔해는 방향 엄폐(coverObjs)와 여기서 두 번 들었다.
+   이제 직사는 coverOf가 내는 엄폐 하나로 명중을 정하고, 폭발은 blastMen이 병사마다 한 번 따진다.
+   - 개인호·포탄 구덩이: 사방 엄폐 하한(DYNCOV). 차량 뒤·잔해는 이미 방향 엄폐라 더하지 않는다.
+   - 자세: 병사가 있는 분대는 병사별(cvMan: 엎드린 병사), 병사가 없는 부대만 여기서 엎드림·숙임·몸 던지기로 맞을 면적을 줄인다(1−엄폐에 곱함). */
+const DYNCOV={foxhole:.38,crater:.35,prone:.32,crouch:.18,dive:.45};
+if(typeof COVK==='object'){COVK.foxhole=COVK.foxhole||{n:'개인호',v:DYNCOV.foxhole};COVK.crater=COVK.crater||{n:'포탄 구덩이',v:DYNCOV.crater};}
 {
-  const _harm=harm;
-  harm=function(u,amt,by,o){
-    if(u&&amt>0&&UT[u.type]&&UT[u.type].cls==='inf'){
-      let mul=1;
-      const dc=dynCoverOf(u);
-      if(dc==='foxhole')mul*=.62;
-      else if(dc==='crater')mul*=.65;
-      else if(dc==='wreck'||dc==='apc')mul*=.68;
-      if(u._stance==='prone')mul*=(o&&o.kind==='blast')?.62:.68;
-      else if(u._stance==='crouch')mul*=.82;
-      if(u._diveT&&(G.time||0)<u._diveT)mul*=.55;
-      amt=Math.max(.05,amt*mul);
-    }
-    return _harm(u,amt,by,o);
-  };
+  const _co=coverOf;
+  coverOf=function(d,a){const r=_co(d,a);
+    if(!d||!UT[d.type]||UT[d.type].cls!=='inf'||UT[d.type].fly)return r;
+    let cov=r.cov,kind=r.kind;const x=cell(d.r,d.c);
+    if(x.t!=='bldg'){const dc=dynCoverOf(d);const v=(dc==='foxhole'||dc==='crater')?DYNCOV[dc]:0;if(v>cov){cov=v;kind=dc;}}
+    // 병사가 있는 분대는 자세를 병사마다 본다(05f-men이 u._stance·포탄 엎드림을 병사 자세로 옮기고 cvMan이 엎드린 병사를 센다).
+    // 분대 자세를 여기서 또 곱하면 엎드린 병사가 두 번 보호받는다. 병사가 없는 부대만 부대 자세로.
+    let open=1;   // 맞을 면적 비율(1−엄폐에 곱한다)
+    if(!d._men){
+      if(d._stance==='prone')open*=1-DYNCOV.prone;else if(d._stance==='crouch')open*=1-DYNCOV.crouch;
+      if(d._diveT&&(G.time||0)<d._diveT)open*=1-DYNCOV.dive;}
+    if(open<1){cov=1-(1-Math.min(1,cov))*open;kind=kind||(d._stance==='prone'?'prone':kind);}
+    return cov===r.cov&&kind===r.kind?r:{cov,kind};};
 }
 
 /* 4) 주기적 크로스 시스템 틱 (개인호, 탄약 공유, 적 보급 노획, EW 드론 재밍, 보급차 포병 가속) */

@@ -16,7 +16,7 @@ const CV={noVis:.85,mvisOff:0,lay:.2,layLow:.1,seek:[.35,.7,1.05,1.4],seekCd:7,g
   artR:1.8,artT:8,dodge:[2.2,2.8,3.5],dodgeCd:16,hide:.6,therm:{tank:1,ifv:1,atgm:1,drone:1},thermK:.6,q:.5};
 const cvAct=m=>!m.dead&&!m.down&&!m.gone&&!m.task;
 const cvNow=()=>G.time||0;
-const cvLay=m=>m.lay||m.pr>0;
+const cvLay=m=>m.lay||m.pr>0||m.pose==='prone';   // 자세 '엎드려'(06zz2 u._stance)로 누운 병사도 엎드림
 /* 병사 m이 (ax,az) 쪽에서 오는 직사에 대해 받는 엄폐. low = 내려다보는 사격 */
 function cvMan(u,m,ax,az,low,objs){const t=tileAt(m.x,m.z);if(!t)return 0;if(t.t==='bldg')return COVK.bldg.v;
   let c=TT[t.t].cov||0;if(typeof trenchAt==='function'&&trenchAt(m.x,m.z))c=Math.max(c,COVK.trench.v);

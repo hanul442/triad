@@ -33,7 +33,7 @@ function elevOK(a,d,ax,az,ae){if(a.type!=='tank'||UT[d.type].fly)return true;if(
 {const _hp=hitP;hitP=function(a,d){const h=_hp(a,d);const ta=UT[a.type],td=UT[d.type];if(ta.ind||td.fly||!h.p)return h;let p=h.p;const dd=udist(a,d);const rm=ta.rng[1]||1;
   if(td.cls==='inf'&&h.kind==='bldg'&&(a.type==='rifle'||a.type==='eng')&&dd<=1.05&&Math.abs(eye(a)-eye(d))<=1.1){   // 진입 전 수류탄: 붙어 있는 같은 높이의 방
     const c=h.cov*(a.r===d.r&&a.c===d.c?.3:.5);p=p/(1-Math.min(.85,h.cov))*(1-c);h.cqb=1;}
-  if(a.type!=='sniper')p*=1-.25*Math.min(1,Math.pow(dd/rm,2));                   // 사거리 끝에서는 탄이 흩어진다
+  // 사거리 끝 흩어짐은 04c hitAcc 한 곳으로 옮겼다(거리 감쇠가 세 번 곱해지던 것 정리)
   const am=a.path&&a.path.length,dm=d.path&&d.path.length;
   if(am)p*=ta.cls==='veh'?(a.type==='tank'||a.type==='ifv'?.9:.7):.6;            // 행진간 사격: 안정화 포탑만 덜 흔들린다
   if(dm&&td.cls==='inf'&&!ta.ex)p*=.8;                                          // 뛰어가는 병사는 맞히기 어렵다
