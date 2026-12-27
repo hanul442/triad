@@ -63,7 +63,8 @@ test('대전차 진지 변환: 차량에 로켓을 쏜 대전차 분대는 곧 �
   assert.ok(at._scoot, '진지 변환 예약');
   G.time = 6; F(T, 'rtTick')(0.05);
   assert.ok(at.path && at.path.length || at._scoot === null && at.dest, '다른 자리로 출발');
-  assert.ok(Math.hypot(at.dest[0] - 5.5, at.dest[1] - 10.5) >= .5, '0.5칸 넘게 옮김');
+  const dst = at.dest || at.path[at.path.length - 1];   // 길만 있고 dest가 없는 경우(난수에 따라)도 있다
+  assert.ok(Math.hypot(dst[0] - 5.5, dst[1] - 10.5) >= .5, '0.5칸 넘게 옮김');
 });
 
 test('포격 직후 돌격: 우리 포탄이 초점 적에 떨어지고 그치면 소대가 돌격한다', () => {
