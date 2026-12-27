@@ -1,6 +1,12 @@
 /* ===================== HELPERS ===================== */
 const $=s=>document.querySelector(s);
-const key=(r,c)=>r*100+c, kr=k=>Math.floor(k/100), kc=k=>k%100;
+// 칸 번호: r*KEY_W+c. 예전엔 언제나 r*100+c라 100칸 넘는 지도(광역 160~240)에서 (3,158)과 (4,58)이 같은 번호였다.
+// KEY_W는 지도 크기에 따라 정한다(keyW): 100칸 이하 지도는 예전과 똑같이 100(칸 번호를 섞어 쓰는 소품·문 위치 난수가 그대로라
+// 기존 지도와 판 결과가 한 칸도 안 바뀐다), 넘으면 1000(240칸까지 안 겹침). N을 바꾸는 곳(newGame·이어 하기)에서 같이 바꾼다.
+// 저장 형식은 KEY_VER로 표시한다(05-flow save/loadSave).
+const KEY_VER=2, keyW=n=>n>100?1000:100;
+let KEY_W=100;
+const key=(r,c)=>r*KEY_W+c, kr=k=>Math.floor(k/KEY_W), kc=k=>k%KEY_W;
 const sleep=ms=>new Promise(res=>setTimeout(res,ms));
 let G=null;
 const UI={tab:'cmd',group:[],sel:null,phase:null,orig:null,reach:null,targets:[],spots:[],pane:null,fc:null,hk:null,setupSlots:['human','ai','none','none']};
