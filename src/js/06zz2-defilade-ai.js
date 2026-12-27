@@ -163,8 +163,8 @@ function defAiTick(dt){
         const ek=key(u.r,u.c);
         if(esc&&u._defEsc!==ek){
           const p=typeof pathPts==='function'?pathPts(u,esc[0],esc[1]):[esc];
-          if(p&&p.length){
-            u.path=p;u._defEsc=ek;
+          if(p&&p.length&&want(u,'reflex','def-bldg-escape',p)){
+            u._defEsc=ek;
             if(typeof pushCallout==='function')pushCallout(u,'건물 붕괴! 탈출!');
           }
         }

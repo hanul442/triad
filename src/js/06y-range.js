@@ -32,9 +32,7 @@ if(typeof STAND==='object'){STAND.min=4;STAND.near=5;}
   const tq=Math.floor((G.time||0)*4);if(tq!==vcT||VC.g!==G){VC.clear();vcT=tq;VC.g=G;}
   const k=G._day?'d'+u.id:u.id,c=VC.get(k);   // 낮 시야(visDay: 조명탄 아래 판정)는 따로 기억if(c&&c.r===u.r&&c.c===u.c&&c.p===!!(u.path&&u.path.length)&&c.ver===G.ver)return c.v;
   const r=_v(u);const b=UT[u.type].vis;const v=r<=1?r:Math.max(1,b+(r-b)*RANGE.envK);VC.set(k,{r:u.r,c:u.c,p:!!(u.path&&u.path.length),ver:G.ver,v});return v;};}
-/* 거리 자체에 따른 명중 감소 */
-{const _h=hitP;hitP=function(a,d){const h=_h(a,d);const ta=UT[a.type];if(ta.ind||UT[d.type].fly||!h.p)return h;const D=RANGE.d50[a.type];if(!D)return h;
-  const dd=udist(a,d);h.p*=1/(1+Math.pow(dd/D,2));return h;};}
+/* 거리 자체에 따른 명중 감소(RANGE.d50)는 04c hitAcc가 직접 쓴다(감쇠 한 곳으로 정리, 2026-12-27) */
 /* 빗나간 연사도 고개를 숙이게 한다(보병 표적) */
 {const _s=rtShoot;rtShoot=function(a,d){const r=_s(a,d);const ta=UT[a.type];
   if(G.units.includes(d)&&UT[d.type].cls==='inf'&&!ta.ind&&!ta.ex&&(ta.cls==='inf'||ta.cls==='veh')&&ta.atk&&ta.atk.inf>=4)d.supp=Math.min(3,Math.max(d.supp||0,RANGE.nearSup));

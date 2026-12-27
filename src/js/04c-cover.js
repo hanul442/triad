@@ -71,9 +71,15 @@ function coverOf(d,a){const td=UT[d.type];if(td.fly)return {cov:0,kind:null};con
     if(td.cls==='inf'&&d.supp>0&&best.cov>0)best={cov:best.cov+.1,kind:best.kind};}
   if(x.smoke>0)best={cov:best.cov+.15,kind:best.kind||'smoke'};
   return best;}
-/* 명중률 {p, cov, kind}: 거리에 따른 정확도 × (1 − 엄폐) */
-function hitP(a,d){const ta=UT[a.type];const rm=ta.rng[1]||1;const dd=udist(a,d);
-  const acc=a.type==='sniper'||ta.ind?1:Math.min(1,1.05-.3*Math.pow(dd/rm,2));
+/* 명중률 {p, cov, kind}: 거리에 따른 정확도 × (1 − 엄폐)
+   거리 감쇠는 여기 한 곳(hitAcc)에서만 곱한다. 예전엔 여기(사거리 비율²), 05j-real(사거리 끝 흩어짐), 06y-range(d50)
+   세 곳에서 따로 곱해져 먼 거리 명중이 세 번 깎였다(2026-12-27 정리). 엄폐·자세도 이 단계(coverOf)에서 한 번만 든다. */
+function hitAcc(a,dd){const ta=UT[a.type];if(ta.ind)return 1;
+  const D=typeof RANGE==='object'&&RANGE.d50?RANGE.d50[a.type]:null;   // 이 거리에서 명중 절반(06y-range, 무기별 실제 조준·탄 퍼짐)
+  if(D)return 1/(1+Math.pow(dd/D,2));
+  if(a.type==='sniper')return 1;const rm=ta.rng[1]||1;return Math.min(1,1.05-.3*Math.pow(dd/rm,2));}   // d50이 없는 화기만 예전 식
+function hitP(a,d){const ta=UT[a.type];const dd=udist(a,d);
+  const acc=UT[d.type].fly?(a.type==='sniper'||ta.ind?1:Math.min(1,1.05-.3*Math.pow(dd/(ta.rng[1]||1),2))):hitAcc(a,dd);   // 하늘 표적은 airAcc가 따로 깎는다(예전 그대로)
   const c=coverOf(d,a);let cov=c.cov;if(ta.ex&&c.kind==='bldg')cov*=.5;
   let p=Math.max(0,acc*(1-Math.min(.85,cov)));if(UT[d.type].fly&&typeof airAcc==='function')p*=airAcc(a,d,dd);  // 하늘의 표적은 대부분 빗나간다(05f-air)
   return {p,cov,kind:c.kind};}

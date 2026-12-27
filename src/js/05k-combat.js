@@ -65,15 +65,18 @@ function blastMen(u,amt,by,o){const M=menOf(u);const n=M.length||1;const now=G.t
   const R=o.pk?o.rad:Math.max(.3,(o.rad||.4)*2);const g=d=>Math.max(0,1-d/R);
   const I=o.pk?0:amt/hpMax(u)*n*CAS_K;const gc=Math.max(.25,g(Math.hypot(u.x-o.x,u.z-o.z)));
   const bt=tileAt(o.x,o.z);const objs=coverObjs(u);let near=0;
+  // 겨눠 쏜 폭발물(o.aimed: 아래 harmX)은 엄폐·엎드림을 명중 단계(hitP→coverOf)에서 이미 따졌다: 여기서 또 깎지 않는다
+  const dc=!o.aimed&&typeof dynCoverOf==='function'?dynCoverOf(u):null;   // 개인호·포탄 구덩이(05zz2): 예전 harm 감싸기 대신 병사별 폭발 판정에서 한 번
   for(const m of M){if(m.dead||m.gone)continue;const d=Math.hypot(m.x-o.x,m.z-o.z);if(d<R*1.4)near++;
     let p=o.pk?o.pk*g(d):Math.min(.95,I/n*g(d)/gc);
-    if(p>0){
+    if(p>0&&!o.aimed){
       const air=typeof FZ==='object'&&!!FZ.air&&!!o.sh;   // 근접 신관 공중폭발: 파편이 위에서 쏟아진다(05q2-fuze)
-      if((m.pr>0||m.lay)&&!m.down&&d>.03)p*=air?.85:o.pk?.4+.6*Math.max(0,Math.min(1,(R*.5-d)/(R*.25))):.4;   // 엎드렸으면 파편이 위로 지나간다(바로 곁 R/4 안은 폭압이라 엎드려도 소용없고, R/2까지 차츰 줄어든다)
+      if((m.pr>0||m.lay||m.pose==='prone')&&!m.down&&d>.03)p*=air?.85:o.pk?.4+.6*Math.max(0,Math.min(1,(R*.5-d)/(R*.25))):.4;   // 엎드렸으면 파편이 위로 지나간다(바로 곁 R/4 안은 폭압이라 엎드려도 소용없고, R/2까지 차츰 줄어든다)
       const mt=tileAt(m.x,m.z);
       if(mt&&mt.t==='bldg'){if(!(bt&&bt.t==='bldg'&&(bt===mt||bt.blk!=null&&bt.blk===mt.blk)))p*=o.gl?.6:.35;}   // 밖에서 터지면 벽이 막는다(유탄은 창문으로 들어오기도)
       else if(d>.05){const c=dirCoverAt(m.x,m.z,(o.x-m.x)/d,(o.z-m.z)/d,'inf',u,objs).cov;if(c>0)p*=Math.max(.25,1-c*1.5*(air?.35:1));
-        if(typeof trenchAt==='function'&&trenchAt(m.x,m.z))p*=air?.85:.5;}}
+        if(typeof trenchAt==='function'&&trenchAt(m.x,m.z))p*=air?.85:.5;
+        else if(dc==='foxhole')p*=air?.85:.62;else if(dc==='crater')p*=air?.9:.65;}}
     if(p>0&&Math.random()<p)woundMan(u,m,o.kind==='frag'?'frag':'blast',0,by);
     else if(d<R*1.4&&!m.down)m.pr=Math.max(m.pr||0,.8+Math.random());}      // 가까이 터지면 바닥에 엎드린다
   u.supp=Math.min(3,(u.supp||0)+.15+.7*near/n);u._hitT=now;if(by)u._thr=[by.x,by.z,now];
@@ -81,7 +84,7 @@ function blastMen(u,amt,by,o){const M=menOf(u);const n=M.length||1;const now=G.t
 {const _hx=harmX;harmX=function(u,amt,by,o){if(o&&(o.kind==='blast'||o.kind==='frag')&&UT[u.type].cls==='inf'&&!u.nocas){
     if(o.x==null&&by&&UT[by.type]&&UT[by.type].ex&&!UT[by.type].ind){   // 바로 쏜 폭발물: 겨눈 병사 곁에 터진다
       const L=menOf(u).filter(m=>!m.dead&&!m.gone);const m=L.length?L[Math.floor(Math.random()*L.length)]:null;
-      if(m){const a=Math.random()*6.283,r=Math.random()*.14;o.x=m.x+Math.cos(a)*r;o.z=m.z+Math.sin(a)*r;o.rad=o.rad||(by.type==='tank'?.35:.25);}}
+      if(m){const a=Math.random()*6.283,r=Math.random()*.14;o.x=m.x+Math.cos(a)*r;o.z=m.z+Math.sin(a)*r;o.rad=o.rad||(by.type==='tank'?.35:.25);if(by.type!=='tank')o.aimed=1;}}   // 전차 고폭탄은 명중에서 엄폐를 안 보니(05na) 폭발에서 따진다
     if(o.x!=null){blastMen(u,amt,by,o);return true;}}
   return _hx(u,amt,by,o);};}
 /* ---------- 유탄: 엄폐 뒤 적에게 ---------- */
