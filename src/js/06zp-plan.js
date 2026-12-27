@@ -98,7 +98,7 @@ function fpEdges(k,ri){const r=kr(k),c=kc(k);const P=fpOf(r,c);if(!P)return [];c
 /* 같은 건물 안 두 점 사이 병사 길: 방문마다 문 앞·문 뒤 두 점. 같은 방이면 [], 못 가면 null */
 function fpRoute(x1,z1,x2,z2){const A=tileAt(x1,z1),B=tileAt(x2,z2);if(!fpOn(A)||!fpOn(B)||!(A===B||sameBlk(A,B)))return null;
   const ka=key(Math.floor(z1),Math.floor(x1)),kb=key(Math.floor(z2),Math.floor(x2));const Pa=fpOf(Math.floor(z1),Math.floor(x1)),Pb=fpOf(Math.floor(z2),Math.floor(x2));
-  // 칸 번호를 열쇠에서 되읽지 않는다: key()=r*100+c라 광역 지도(100칸 넘음)에선 kr/kc가 엉뚱한 칸을 돌려줘 평면도가 null → 오류(2026-12-25)
+  // 칸 번호를 열쇠에서 되읽지 않는다(예전 key()=r*100+c는 광역 지도에서 엉뚱한 칸을 돌려줬다. 지금은 KEY_W=1000이지만 직접 넘기는 편이 빠르다)
   if(!Pa||!Pb)return null;
   const s=ka+':'+fpRoomAt(Pa,x1,z1),g=kb+':'+fpRoomAt(Pb,x2,z2);if(s===g)return [];
   const dist=new Map([[s,0]]),prev=new Map(),pos=new Map([[s,[x1,z1]]]);const open=[s];const done=new Set();

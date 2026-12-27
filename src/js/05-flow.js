@@ -4,7 +4,7 @@ const START_FORCE=['rifle','rifle','rifle','mg','at','sniper','mortar','ifv'];
 const startForce=size=>size==='w240'?START_FORCE.concat(['rifle','rifle','rifle','mg','mg','at','ifv','ifv','tank','mortar']):size==='w200'?START_FORCE.concat(['rifle','rifle','rifle','mg','at','ifv','ifv','tank']):size==='w160'?START_FORCE.concat(['rifle','rifle','mg','at','ifv','tank']):size==='xxl'?START_FORCE.concat(['rifle','rifle','mg','ifv']):size==='xl'?START_FORCE.concat(['rifle','mg']):START_FORCE;
 function zoneSpots(n){const o=[];for(let r=0;r<N;r++)for(let c=0;c<N;c++)if(inZone(n,r,c))o.push([r,c]);
   const m=(N-1)/2;o.sort((a,b)=>(Math.abs(a[0]-m)+Math.abs(a[1]-m))-(Math.abs(b[0]-m)+Math.abs(b[1]-m)));return o;}
-function newGame(cfg){cfg=cfg||{};const size=SIZES[cfg.size||'m']?cfg.size||'m':'m';N=SIZES[size].c;
+function newGame(cfg){cfg=cfg||{};const size=SIZES[cfg.size||'m']?cfg.size||'m':'m';N=SIZES[size].c;KEY_W=keyW(N);
   const seed=cfg.seed??Math.floor(Math.random()*1e9);const slots=cfg.slots||['human','ai','none','none'];
   const {map,objs,feat,elv}=genMap(seed,SIZES[size].obj,{layout:cfg.layout,relief:cfg.relief,clime:cfg.clime});UID=1;
   G={seed,size,map,objs,feat,elv,units:[],covers:[],turn:1,cur:0,time:0,spd:1,paused:false,fog:cfg.fog!==false,log:[],ver:1,wx:'clear',diff:cfg.diff||'normal',speed:cfg.speed??140,
@@ -35,5 +35,5 @@ function checkOver(){if(G.over)return G.over;const act=G.order.filter(i=>G.nats[
   if(G.turn>G.maxR){const score=n=>G.nats[n].vp*1000+objCount(n)*100+G.units.filter(u=>u.nat===n).length;top.sort((a,b)=>score(b)-score(a));G.over={win:top[0],why:`${G.maxR}라운드 종료, 승점 우세`};return G.over;}
   return null;}
 const SAVE_K='triad-urban-save';
-function save(){try{if(typeof localStorage==='undefined'||G.scn==='tut'||G.boot)return;const s=JSON.stringify({G,N,UID},(k,v)=>k[0]==='_'?undefined:v);localStorage.setItem(SAVE_K,s);}catch(e){}}
-function loadSave(){try{if(typeof localStorage==='undefined')return null;const s=localStorage.getItem(SAVE_K);if(!s)return null;const o=JSON.parse(s);if(!o.G||!o.G.map||o.G.over)return null;return o;}catch(e){return null;}}
+function save(){try{if(typeof localStorage==='undefined'||G.scn==='tut'||G.boot)return;const s=JSON.stringify({v:KEY_VER,G,N,UID},(k,v)=>k[0]==='_'?undefined:v);localStorage.setItem(SAVE_K,s);}catch(e){}}
+function loadSave(){try{if(typeof localStorage==='undefined')return null;const s=localStorage.getItem(SAVE_K);if(!s)return null;const o=JSON.parse(s);if(!o.G||!o.G.map||o.G.over)return null;if(o.v!==KEY_VER&&o.N>100)return null;/* 버전 없는 옛 저장: 100칸 이하는 칸 번호가 같아 이어 하고, 광역은 번호가 겹쳐 있어 버린다 */return o;}catch(e){return null;}}
