@@ -1,5 +1,5 @@
 /* ===================== 2D 계획 화면 1부 (2026-12-27, 2단계 4) =====================
-   멈춘 채로 지도 위에 선을 그어 소대들에게 한꺼번에 임무를 준다. 작전 메뉴의 [계획 화면]이나 M 키로 연다(여는 동안 전투가 멈춤).
+   멈춘 채로 지도 위에 선을 그어 소대들에게 한꺼번에 임무를 준다. 작전 메뉴의 [계획 화면]이나 O 키로(M은 소리 끄기) 연다(여는 동안 전투가 멈춤).
    도구 세 가지:
      전선(방어)  선을 고른 소대 수만큼 같은 길이로 나눠, 소대마다 제 몫의 가운데로 보낸다(방어 자리).
      축선(진격로) 선을 고른 소대 수만큼 나란히(2.5칸 간격) 벌려, 소대마다 제 진격로를 따라 경유점을 하나씩 밟고 간다.
@@ -76,7 +76,7 @@ function p2dEl(){if(P2D.el)return P2D.el;const st=document.createElement('style'
    <div class="p2d-tools" role="group" aria-label="선 도구">${P2D.tools.map(([k,l,c])=>`<button class="btn sm" data-p2t="${k}" aria-pressed="false"><i style="background:${c}"></i>${l}</button>`).join('')}</div>
    <p class="p2d-hint" id="p2d-hint"></p>
    <h3>소대 (고른 소대에게만)</h3><div id="p2d-pq"></div>
-   <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:auto"><button class="btn sm" data-p2a="clear">선 모두 지우기</button><button class="btn primary" data-p2a="close">닫고 계속 (M)</button></div></div>`;
+   <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:auto"><button class="btn sm" data-p2a="clear">선 모두 지우기</button><button class="btn primary" data-p2a="close">닫고 계속 (O)</button></div></div>`;
   document.body.appendChild(el);P2D.el=el;P2D.cv=el.querySelector('canvas');
   el.addEventListener('click',e=>{const t=e.target.closest('[data-p2t]');if(t){P2D.tool=t.dataset.p2t;p2dSync();return;}
     const a=e.target.closest('[data-p2a]');if(!a)return;if(a.dataset.p2a==='close')p2dClose();else if(a.dataset.p2a==='clear'){p2dClear(G.viewer);p2dDraw();}});
@@ -114,10 +114,10 @@ function p2dDraw(){const cv=P2D.cv;if(!cv||!G)return;const g=cv.getContext('2d')
 function p2dOpen(was){if(!p2dCan())return;const el=p2dEl();if(!P2D.on)P2D.was=was!=null?was:!!G.paused;G.paused=true;P2D.on=true;P2D.sel=null;el.hidden=false;p2dSync();p2dDraw();
   const b=el.querySelector('[data-p2t][aria-pressed="true"]');if(b)b.focus();}
 function p2dClose(){if(!P2D.on)return;P2D.on=false;P2D.draw=null;if(P2D.el)P2D.el.hidden=true;if(G)G.paused=P2D.was;try{v3UPlanSync(true);}catch(e){}if(typeof render==='function')render();}
-if(typeof pmAdd==='function')pmAdd({k:'plan2d',n:'계획 화면',sub:'지도에 전선·진격로·경계선 긋기 (M)',show:p2dCan,run:()=>p2dOpen(PM.was)});
+if(typeof pmAdd==='function')pmAdd({k:'plan2d',n:'계획 화면',sub:'지도에 전선·진격로·경계선 긋기 (O)',show:p2dCan,run:()=>p2dOpen(PM.was)});
 if(typeof window!=='undefined')window.addEventListener('keydown',e=>{if(e.target&&e.target.closest&&e.target.closest('input,select,textarea'))return;if(e.ctrlKey||e.metaKey||e.altKey)return;
-  if(P2D.on&&(e.key==='Escape'||e.key==='m'||e.key==='M')){e.preventDefault();e.stopImmediatePropagation();p2dClose();return;}
-  if((e.key==='m'||e.key==='M')&&!e.shiftKey&&p2dCan()&&!(typeof PM!=='undefined'&&PM.on)){e.preventDefault();e.stopPropagation();p2dOpen();}},true);
+  if(P2D.on&&(e.key==='Escape'||e.key==='o'||e.key==='O')){e.preventDefault();e.stopImmediatePropagation();p2dClose();return;}
+  if((e.key==='o'||e.key==='O')&&!e.shiftKey&&p2dCan()&&!(typeof PM!=='undefined'&&PM.on)){e.preventDefault();e.stopPropagation();p2dOpen();}},true);
 
 /* ---------- 3D: 전장에 계획 그리기 ---------- */
 function v3PlanRibbon(T,pts,col,w,dashed){const g=new T.Group();const mat=new T.MeshBasicMaterial({color:col,transparent:true,opacity:dashed?.5:.55,depthWrite:false,side:T.DoubleSide});
