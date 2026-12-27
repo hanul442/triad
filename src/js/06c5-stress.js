@@ -70,7 +70,7 @@ const stzFrozen=u=>(u._frz||0)>stzNow();
 regHook('rtTick',72,'tick:06c5-stress',function(dt){if(!G||G.over||!G.units)return;for(const u of G.units)try{stzTick(u,dt);}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}});
 /* ---------- 손떨림 조준·마구 쏘기 ---------- */
 {const _h=hitP;hitP=function(a,d){const r=_h(a,d);if(r&&a&&a.stz>0&&stzInf(a)){r.p*=1-STZ.aim*a.stz/100;if(a._wild)r.p*=STZ.wild.hit;}return r;};}
-{const _f=rtFight;rtFight=function(u){if(stzFrozen(u))return;const cd0=u.cd;_f(u);if(u._wild&&u.cd>cd0+.01)u.cd*=STZ.wild.cd;};}
+{const _f=rtFight;rtFight=function(u){if(stzFrozen(u)){nfSet(u,'freeze');return;}const cd0=u.cd;_f(u);if(u._wild&&u.cd>cd0+.01)u.cd*=STZ.wild.cd;};}
 {const _m=rtMove;rtMove=function(u,dt){if(stzFrozen(u))return;return _m(u,dt);};}
 /* ---------- 사상자·폭발·저격·수류탄 ---------- */
 function stzMenDown(u){if(!u.ws)return [0,false];let n=0;for(const w of u.ws)if(w&&w.s&&w.s!=='ok')n++;const w0=u.ws[0];return [n,!!(w0&&w0.s&&w0.s!=='ok')];}

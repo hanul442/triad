@@ -74,7 +74,7 @@ regWrap('rtShoot',9950,'lay',function(next,a,d){if(LAY.off||LAY.pass||!a||!d)ret
   const M=layMan(a);if(M)return layManGate(a,d,M,next);
   return next(a,d);});
 // 돌아서는 중이면 다음 사격 시도는 다 돌아선 뒤로(엔진 쿨다운 대신)
-regHook('rtFight',9950,'lay',function(u){if(u&&u._mBlk!=null){u.cd=Math.min(u.cd,u._mBlk+.05);u._mBlk=null;}});
+regHook('rtFight',9950,'lay',function(u){if(u&&u._mBlk!=null){nfSet(u,'aim');u.cd=Math.min(u.cd,u._mBlk+.05);u._mBlk=null;}});
 /* 병사들이 (x,z) 쪽으로 몸을 돌린다(화면 m.f). 05f-men이 매 틱 m.f를 다시 정하므로 그 뒤에 덮어쓴다 */
 function layMenTurn(u,x,z,rate,dt){if(!u._men)return;const st=rate*Math.PI/180*dt;
   for(const m of u._men){if(!m||m.down||m.spd>.02)continue;const w=Math.atan2(z-m.z,x-m.x);let c=m._lf??m.f;let dd=w-c;while(dd>Math.PI)dd-=2*Math.PI;while(dd<-Math.PI)dd+=2*Math.PI;

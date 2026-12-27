@@ -45,9 +45,9 @@ function mgRapid(u,t){const e=u.lastShot?G.units.find(z=>z.id===u.lastShot.tgt):
   if(e)for(const o of G.units)if(o.nat===u.nat&&o!==u&&o.path&&o.path.length&&o.tk&&o.tk.role==='assault'&&Math.hypot(o.x-e.x,o.z-e.z)<4)return true;
   return false;}
 {const _f=rtFight;rtFight=function(u){if(u.type!=='mg')return _f(u);const t=docNow();
-  if((u._swap||0)>t)return;   // 총열 교체 중
+  if((u._swap||0)>t){nfSet(u,'reload');return;}   // 총열 교체 중
   const moving=!!(u.path&&u.path.length);if(moving)u._mvT=t;
-  if(!moving&&t-(u._mvT??-99)<DOC.mg.setup)return;   // 거치 중
+  if(!moving&&t-(u._mvT??-99)<DOC.mg.setup){nfSet(u,'setup');return;}   // 거치 중
   const cd0=u.cd,f0=u.firedT;_f(u);if(!(u.cd>cd0+.01))return;
   if(t-(f0??-99)>DOC.mg.quiet)u._ctS=t;   // 새 교전 시작
   const rap=mgRapid(u,t);u._rof=rap?'rapid':'sus';if(!rap)u.cd*=DOC.mg.susK;
