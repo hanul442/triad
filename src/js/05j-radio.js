@@ -4,7 +4,7 @@
    무전 소리와 교신(07z-vox)은 그대로 나고, 부대는 받자마자 "수신" 답을 한다.
    아래 교신 대기열(G.rq) 장치는 radioOn()이 늘 false라 쓰이지 않는다. 되살리려면 radioOn만 바꾸면 된다. */
 const RADIO={base:.6,per:.035,max:1.4,talk:.35,fly:.25,jamOk:.35,retry:1.8,tries:3,runner:2.5};
-const radioOn=()=>false;
+let radioOn=()=>false;   // 09m-c2real: 새 판 설정 "현실 지휘"를 켜면 G.c2를 본다
 /* 지휘소: 출발 지역 칸들의 가운데 */
 function hqOf(n){G.hq=G.hq||{};if(G.hq[n])return G.hq[n];const sp=zoneSpots(n);let x=N/2,z=N/2;
   if(sp.length){x=sp.reduce((a,p)=>a+p[1]+.5,0)/sp.length;z=sp.reduce((a,p)=>a+p[0]+.5,0)/sp.length;}return G.hq[n]={x,z};}
