@@ -2413,9 +2413,15 @@ function coverOf(d,a){const td=UT[d.type];if(td.fly)return {cov:0,kind:null};con
     if(td.cls==='inf'&&d.supp>0&&best.cov>0)best={cov:best.cov+.1,kind:best.kind};}
   if(x.smoke>0)best={cov:best.cov+.15,kind:best.kind||'smoke'};
   return best;}
-/* 명중률 {p, cov, kind}: 거리에 따른 정확도 × (1 − 엄폐) */
-function hitP(a,d){const ta=UT[a.type];const rm=ta.rng[1]||1;const dd=udist(a,d);
-  const acc=a.type==='sniper'||ta.ind?1:Math.min(1,1.05-.3*Math.pow(dd/rm,2));
+/* 명중률 {p, cov, kind}: 거리에 따른 정확도 × (1 − 엄폐)
+   거리 감쇠는 여기 한 곳(hitAcc)에서만 곱한다. 예전엔 여기(사거리 비율²), 05j-real(사거리 끝 흩어짐), 06y-range(d50)
+   세 곳에서 따로 곱해져 먼 거리 명중이 세 번 깎였다(2026-12-27 정리). 엄폐·자세도 이 단계(coverOf)에서 한 번만 든다. */
+function hitAcc(a,dd){const ta=UT[a.type];if(ta.ind)return 1;
+  const D=typeof RANGE==='object'&&RANGE.d50?RANGE.d50[a.type]:null;   // 이 거리에서 명중 절반(06y-range, 무기별 실제 조준·탄 퍼짐)
+  if(D)return 1/(1+Math.pow(dd/D,2));
+  if(a.type==='sniper')return 1;const rm=ta.rng[1]||1;return Math.min(1,1.05-.3*Math.pow(dd/rm,2));}   // d50이 없는 화기만 예전 식
+function hitP(a,d){const ta=UT[a.type];const dd=udist(a,d);
+  const acc=UT[d.type].fly?(a.type==='sniper'||ta.ind?1:Math.min(1,1.05-.3*Math.pow(dd/(ta.rng[1]||1),2))):hitAcc(a,dd);   // 하늘 표적은 airAcc가 따로 깎는다(예전 그대로)
   const c=coverOf(d,a);let cov=c.cov;if(ta.ex&&c.kind==='bldg')cov*=.5;
   let p=Math.max(0,acc*(1-Math.min(.85,cov)));if(UT[d.type].fly&&typeof airAcc==='function')p*=airAcc(a,d,dd);  // 하늘의 표적은 대부분 빗나간다(05f-air)
   return {p,cov,kind:c.kind};}
@@ -5348,7 +5354,7 @@ function elevOK(a,d,ax,az,ae){if(a.type!=='tank'||UT[d.type].fly)return true;if(
 {const _hp=hitP;hitP=function(a,d){const h=_hp(a,d);const ta=UT[a.type],td=UT[d.type];if(ta.ind||td.fly||!h.p)return h;let p=h.p;const dd=udist(a,d);const rm=ta.rng[1]||1;
   if(td.cls==='inf'&&h.kind==='bldg'&&(a.type==='rifle'||a.type==='eng')&&dd<=1.05&&Math.abs(eye(a)-eye(d))<=1.1){   // 진입 전 수류탄: 붙어 있는 같은 높이의 방
     const c=h.cov*(a.r===d.r&&a.c===d.c?.3:.5);p=p/(1-Math.min(.85,h.cov))*(1-c);h.cqb=1;}
-  if(a.type!=='sniper')p*=1-.25*Math.min(1,Math.pow(dd/rm,2));                   // 사거리 끝에서는 탄이 흩어진다
+  // 사거리 끝 흩어짐은 04c hitAcc 한 곳으로 옮겼다(거리 감쇠가 세 번 곱해지던 것 정리)
   const am=a.path&&a.path.length,dm=d.path&&d.path.length;
   if(am)p*=ta.cls==='veh'?(a.type==='tank'||a.type==='ifv'?.9:.7):.6;            // 행진간 사격: 안정화 포탑만 덜 흔들린다
   if(dm&&td.cls==='inf'&&!ta.ex)p*=.8;                                          // 뛰어가는 병사는 맞히기 어렵다
@@ -5756,15 +5762,18 @@ function blastMen(u,amt,by,o){const M=menOf(u);const n=M.length||1;const now=G.t
   const R=o.pk?o.rad:Math.max(.3,(o.rad||.4)*2);const g=d=>Math.max(0,1-d/R);
   const I=o.pk?0:amt/hpMax(u)*n*CAS_K;const gc=Math.max(.25,g(Math.hypot(u.x-o.x,u.z-o.z)));
   const bt=tileAt(o.x,o.z);const objs=coverObjs(u);let near=0;
+  // 겨눠 쏜 폭발물(o.aimed: 아래 harmX)은 엄폐·엎드림을 명중 단계(hitP→coverOf)에서 이미 따졌다: 여기서 또 깎지 않는다
+  const dc=!o.aimed&&typeof dynCoverOf==='function'?dynCoverOf(u):null;   // 개인호·포탄 구덩이(05zz2): 예전 harm 감싸기 대신 병사별 폭발 판정에서 한 번
   for(const m of M){if(m.dead||m.gone)continue;const d=Math.hypot(m.x-o.x,m.z-o.z);if(d<R*1.4)near++;
     let p=o.pk?o.pk*g(d):Math.min(.95,I/n*g(d)/gc);
-    if(p>0){
+    if(p>0&&!o.aimed){
       const air=typeof FZ==='object'&&!!FZ.air&&!!o.sh;   // 근접 신관 공중폭발: 파편이 위에서 쏟아진다(05q2-fuze)
-      if((m.pr>0||m.lay)&&!m.down&&d>.03)p*=air?.85:o.pk?.4+.6*Math.max(0,Math.min(1,(R*.5-d)/(R*.25))):.4;   // 엎드렸으면 파편이 위로 지나간다(바로 곁 R/4 안은 폭압이라 엎드려도 소용없고, R/2까지 차츰 줄어든다)
+      if((m.pr>0||m.lay||m.pose==='prone')&&!m.down&&d>.03)p*=air?.85:o.pk?.4+.6*Math.max(0,Math.min(1,(R*.5-d)/(R*.25))):.4;   // 엎드렸으면 파편이 위로 지나간다(바로 곁 R/4 안은 폭압이라 엎드려도 소용없고, R/2까지 차츰 줄어든다)
       const mt=tileAt(m.x,m.z);
       if(mt&&mt.t==='bldg'){if(!(bt&&bt.t==='bldg'&&(bt===mt||bt.blk!=null&&bt.blk===mt.blk)))p*=o.gl?.6:.35;}   // 밖에서 터지면 벽이 막는다(유탄은 창문으로 들어오기도)
       else if(d>.05){const c=dirCoverAt(m.x,m.z,(o.x-m.x)/d,(o.z-m.z)/d,'inf',u,objs).cov;if(c>0)p*=Math.max(.25,1-c*1.5*(air?.35:1));
-        if(typeof trenchAt==='function'&&trenchAt(m.x,m.z))p*=air?.85:.5;}}
+        if(typeof trenchAt==='function'&&trenchAt(m.x,m.z))p*=air?.85:.5;
+        else if(dc==='foxhole')p*=air?.85:.62;else if(dc==='crater')p*=air?.9:.65;}}
     if(p>0&&Math.random()<p)woundMan(u,m,o.kind==='frag'?'frag':'blast',0,by);
     else if(d<R*1.4&&!m.down)m.pr=Math.max(m.pr||0,.8+Math.random());}      // 가까이 터지면 바닥에 엎드린다
   u.supp=Math.min(3,(u.supp||0)+.15+.7*near/n);u._hitT=now;if(by)u._thr=[by.x,by.z,now];
@@ -5772,7 +5781,7 @@ function blastMen(u,amt,by,o){const M=menOf(u);const n=M.length||1;const now=G.t
 {const _hx=harmX;harmX=function(u,amt,by,o){if(o&&(o.kind==='blast'||o.kind==='frag')&&UT[u.type].cls==='inf'&&!u.nocas){
     if(o.x==null&&by&&UT[by.type]&&UT[by.type].ex&&!UT[by.type].ind){   // 바로 쏜 폭발물: 겨눈 병사 곁에 터진다
       const L=menOf(u).filter(m=>!m.dead&&!m.gone);const m=L.length?L[Math.floor(Math.random()*L.length)]:null;
-      if(m){const a=Math.random()*6.283,r=Math.random()*.14;o.x=m.x+Math.cos(a)*r;o.z=m.z+Math.sin(a)*r;o.rad=o.rad||(by.type==='tank'?.35:.25);}}
+      if(m){const a=Math.random()*6.283,r=Math.random()*.14;o.x=m.x+Math.cos(a)*r;o.z=m.z+Math.sin(a)*r;o.rad=o.rad||(by.type==='tank'?.35:.25);if(by.type!=='tank')o.aimed=1;}}   // 전차 고폭탄은 명중에서 엄폐를 안 보니(05na) 폭발에서 따진다
     if(o.x!=null){blastMen(u,amt,by,o);return true;}}
   return _hx(u,amt,by,o);};}
 /* ---------- 유탄: 엄폐 뒤 적에게 ---------- */
@@ -8767,7 +8776,7 @@ const CV={noVis:.85,mvisOff:0,lay:.2,layLow:.1,seek:[.35,.7,1.05,1.4],seekCd:7,g
   artR:1.8,artT:8,dodge:[2.2,2.8,3.5],dodgeCd:16,hide:.6,therm:{tank:1,ifv:1,atgm:1,drone:1},thermK:.6,q:.5};
 const cvAct=m=>!m.dead&&!m.down&&!m.gone&&!m.task;
 const cvNow=()=>G.time||0;
-const cvLay=m=>m.lay||m.pr>0;
+const cvLay=m=>m.lay||m.pr>0||m.pose==='prone';   // 자세 '엎드려'(06zz2 u._stance)로 누운 병사도 엎드림
 /* 병사 m이 (ax,az) 쪽에서 오는 직사에 대해 받는 엄폐. low = 내려다보는 사격 */
 function cvMan(u,m,ax,az,low,objs){const t=tileAt(m.x,m.z);if(!t)return 0;if(t.t==='bldg')return COVK.bldg.v;
   let c=TT[t.t].cov||0;if(typeof trenchAt==='function'&&trenchAt(m.x,m.z))c=Math.max(c,COVK.trench.v);
@@ -9304,23 +9313,28 @@ function dynCoverOf(u){
   return null;
 }
 
-/* 3) harm 감싸기: 동적 엄폐(차량 뒤·잔해·개인호·크레이터) 및 3단계 자세 피해 경감 */
+/* 3) 동적 엄폐(개인호·포탄 구덩이)와 3단계 자세는 명중 단계(coverOf)에서 한 번만 든다(2026-12-27 정리).
+   예전엔 harm을 감싸 맞은 뒤 피해를 다시 깎았다. 그래서 엎드린 병사는 명중(05zc cvMan 엎드림)·폭발(05k blastMen 엎드림)·
+   여기(×.62~.68)에서 두세 번 보호받았고, 차량 뒤·잔해는 방향 엄폐(coverObjs)와 여기서 두 번 들었다.
+   이제 직사는 coverOf가 내는 엄폐 하나로 명중을 정하고, 폭발은 blastMen이 병사마다 한 번 따진다.
+   - 개인호·포탄 구덩이: 사방 엄폐 하한(DYNCOV). 차량 뒤·잔해는 이미 방향 엄폐라 더하지 않는다.
+   - 자세: 병사가 있는 분대는 병사별(cvMan: 엎드린 병사), 병사가 없는 부대만 여기서 엎드림·숙임·몸 던지기로 맞을 면적을 줄인다(1−엄폐에 곱함). */
+const DYNCOV={foxhole:.38,crater:.35,prone:.32,crouch:.18,dive:.45};
+if(typeof COVK==='object'){COVK.foxhole=COVK.foxhole||{n:'개인호',v:DYNCOV.foxhole};COVK.crater=COVK.crater||{n:'포탄 구덩이',v:DYNCOV.crater};}
 {
-  const _harm=harm;
-  harm=function(u,amt,by,o){
-    if(u&&amt>0&&UT[u.type]&&UT[u.type].cls==='inf'){
-      let mul=1;
-      const dc=dynCoverOf(u);
-      if(dc==='foxhole')mul*=.62;
-      else if(dc==='crater')mul*=.65;
-      else if(dc==='wreck'||dc==='apc')mul*=.68;
-      if(u._stance==='prone')mul*=(o&&o.kind==='blast')?.62:.68;
-      else if(u._stance==='crouch')mul*=.82;
-      if(u._diveT&&(G.time||0)<u._diveT)mul*=.55;
-      amt=Math.max(.05,amt*mul);
-    }
-    return _harm(u,amt,by,o);
-  };
+  const _co=coverOf;
+  coverOf=function(d,a){const r=_co(d,a);
+    if(!d||!UT[d.type]||UT[d.type].cls!=='inf'||UT[d.type].fly)return r;
+    let cov=r.cov,kind=r.kind;const x=cell(d.r,d.c);
+    if(x.t!=='bldg'){const dc=dynCoverOf(d);const v=(dc==='foxhole'||dc==='crater')?DYNCOV[dc]:0;if(v>cov){cov=v;kind=dc;}}
+    // 병사가 있는 분대는 자세를 병사마다 본다(05f-men이 u._stance·포탄 엎드림을 병사 자세로 옮기고 cvMan이 엎드린 병사를 센다).
+    // 분대 자세를 여기서 또 곱하면 엎드린 병사가 두 번 보호받는다. 병사가 없는 부대만 부대 자세로.
+    let open=1;   // 맞을 면적 비율(1−엄폐에 곱한다)
+    if(!d._men){
+      if(d._stance==='prone')open*=1-DYNCOV.prone;else if(d._stance==='crouch')open*=1-DYNCOV.crouch;
+      if(d._diveT&&(G.time||0)<d._diveT)open*=1-DYNCOV.dive;}
+    if(open<1){cov=1-(1-Math.min(1,cov))*open;kind=kind||(d._stance==='prone'?'prone':kind);}
+    return cov===r.cov&&kind===r.kind?r:{cov,kind};};
 }
 
 /* 4) 주기적 크로스 시스템 틱 (개인호, 탄약 공유, 적 보급 노획, EW 드론 재밍, 보급차 포병 가속) */
@@ -12969,9 +12983,7 @@ if(typeof STAND==='object'){STAND.min=4;STAND.near=5;}
   const tq=Math.floor((G.time||0)*4);if(tq!==vcT||VC.g!==G){VC.clear();vcT=tq;VC.g=G;}
   const k=G._day?'d'+u.id:u.id,c=VC.get(k);   // 낮 시야(visDay: 조명탄 아래 판정)는 따로 기억if(c&&c.r===u.r&&c.c===u.c&&c.p===!!(u.path&&u.path.length)&&c.ver===G.ver)return c.v;
   const r=_v(u);const b=UT[u.type].vis;const v=r<=1?r:Math.max(1,b+(r-b)*RANGE.envK);VC.set(k,{r:u.r,c:u.c,p:!!(u.path&&u.path.length),ver:G.ver,v});return v;};}
-/* 거리 자체에 따른 명중 감소 */
-{const _h=hitP;hitP=function(a,d){const h=_h(a,d);const ta=UT[a.type];if(ta.ind||UT[d.type].fly||!h.p)return h;const D=RANGE.d50[a.type];if(!D)return h;
-  const dd=udist(a,d);h.p*=1/(1+Math.pow(dd/D,2));return h;};}
+/* 거리 자체에 따른 명중 감소(RANGE.d50)는 04c hitAcc가 직접 쓴다(감쇠 한 곳으로 정리, 2026-12-27) */
 /* 빗나간 연사도 고개를 숙이게 한다(보병 표적) */
 {const _s=rtShoot;rtShoot=function(a,d){const r=_s(a,d);const ta=UT[a.type];
   if(G.units.includes(d)&&UT[d.type].cls==='inf'&&!ta.ind&&!ta.ex&&(ta.cls==='inf'||ta.cls==='veh')&&ta.atk&&ta.atk.inf>=4)d.supp=Math.min(3,Math.max(d.supp||0,RANGE.nearSup));
