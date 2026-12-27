@@ -2,8 +2,20 @@
 import vm from 'node:vm';
 import { bundleJs } from '../build.mjs';
 
+// loadGame마다 다른, 그러나 매번 같은 시드. 시험 파일은 따로 된 프로세스에서 위에서부터 차례로 돌기 때문에
+// n번째 loadGame은 언제나 같은 난수열을 받는다. seedRandom을 안 부른 시험도 CI에서 가끔 깨지지 않고, 깨지면 로컬에서 그대로 재현된다.
+// TRIAD_SEED=숫자 로 기본 시드를 바꿔 돌리면 주사위에 기대는 시험을 찾을 수 있다.
+let loads = 0;
+const BASE_SEED = Number(process.env.TRIAD_SEED ?? 0x5eed) >>> 0;
+function seededMath(seed) {
+  let a = seed >>> 0;
+  const M = Object.create(Math);
+  M.random = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  return M;
+}
+
 export function loadGame() {
-  const ctx = { console, setTimeout, clearTimeout, Math, Date, JSON };
+  const ctx = { console, setTimeout, clearTimeout, Math: seededMath(BASE_SEED + Math.imul(++loads, 0x9E3779B1)), Date, JSON };
   vm.createContext(ctx);
   const code = bundleJs() + `
 ;globalThis.__T = {
@@ -22,10 +34,7 @@ export function loadGame() {
 // 무작위를 고정한다: 이 게임 안의 Math.random만 시드 난수로 바꾼다(다른 테스트에는 영향 없음).
 // 결과가 주사위에 달린 테스트가 가끔 실패하지 않게 쓴다.
 export function seedRandom(T, seed = 1) {
-  let a = seed >>> 0;
-  const M = Object.create(Math);
-  M.random = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-  T.__set('Math', M);
+  T.__set('Math', seededMath(seed));
 }
 
 // 모든 세력을 AI로 두고(관전 모드) 실시간 한 판을 0.1초씩 끝까지 돌린다.
