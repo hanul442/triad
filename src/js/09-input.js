@@ -33,7 +33,7 @@ document.addEventListener('click',e=>{const tb=e.target.closest('[data-tab]');if
   if(a.startsWith('land:')){if(typeof landPick==='function')landPick(+a.slice(5));return;}
   if(a==='camp-back'||a==='camp-list'){showSetup();return;}
   if(a==='camp-retry'){campGo(G&&G.camp?G.camp.id:UI.campSel);return;}
-  if(a==='resume'){const o=loadSave();if(!o)return;N=o.N;G=o.G;UID=o.UID;$('#setup').hidden=true;clearSel();G.paused=false;render();rtStart();return;}
+  if(a==='resume'){const o=loadSave();if(!o)return;N=o.N;KEY_W=keyW(N);G=o.G;UID=o.UID;$('#setup').hidden=true;clearSel();G.paused=false;render();rtStart();return;}
   if(a==='new'){showSetup();return;}
   if(a==='snd'){sndPop();return;}
   if(a==='snd-mute'){toggleSound();if(G)render();return;}
