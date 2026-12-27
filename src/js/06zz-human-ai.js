@@ -177,7 +177,8 @@ function humLockMove(u,tx,tz,state,dur){
   if(humReverses(u,tx,tz,t)){humStat('no-reverse');return false;}
   const p=pathPts(u,tx,tz);
   if(!p||!p.length)return false;
-  u.path=p;
+  // 포탄 피하기는 생존 반사, 나머지 엄폐·측면·전진 기동은 소대 전술 단계로 중재기(02c2-want)에 낸다
+  if(!want(u,state==='dodge'?'reflex':'tac','hum-'+state,p))return false;
   u._humLast={x:tx,z:tz,x0:u.x,z0:u.z,t};
   u._humState=state;
   u._humLock=t+dur;
@@ -201,7 +202,7 @@ function humCheckUrbanArmor(u,t){
   if(!humUrbanDense(Math.floor(nxt[1]),Math.floor(nxt[0])))return false;
   const hasInf=G.units.some(a=>a!==u&&a.nat===u.nat&&UT[a.type]&&UT[a.type].cls==='inf'&&Math.hypot(a.x-u.x,a.z-u.z)<=HUM.urbanInfR);
   if(hasInf)return false;
-  u.path=[];
+  if(!want(u,'tac','hum-urban-caution',[]))return false;
   u._humState='urban-caution';
   u._humLock=t+3.5;
   humStat('urban-caution');
@@ -292,7 +293,7 @@ function humReflexUnit(u,t,enemies){
   humMarkScouted(u,t);
   // 교차로 앞에서 살핀 뒤(recon-probe 2.5초)엔 가던 길을 그대로 다시 간다. 예전엔 길을 지운 채 다음 AI 판단(몇 초 뒤)까지 서 있어
   // 교차로마다 3~6초씩 멎었다(점검 5차: 첫 교전 61→124초). 그사이 다른 명령을 받았으면 되살리지 않는다.
-  if(u._humResume&&(u._humLock||0)<=t){const R=u._humResume;u._humResume=null;if(!(u.path&&u.path.length)&&R.tgt===u.tgt&&R.dest===u.dest&&!u.hold&&t-R.t<8)u.path=R.p;}
+  if(u._humResume&&(u._humLock||0)<=t){const R=u._humResume;u._humResume=null;if(!(u.path&&u.path.length)&&R.tgt===u.tgt&&R.dest===u.dest&&!u.hold&&t-R.t<8&&humIsAiControlled(u))want(u,'tac','hum-resume',R.p);}
 
   // 피격/제압 히트맵 학습
   const supp=u.supp||0;
@@ -309,14 +310,16 @@ function humReflexUnit(u,t,enemies){
 
   // 13) 베테랑 빠른 제압 회복 & 신병 피격 주저함(Friction)
   if(rank>=2&&supp>0.05)u.supp=Math.max(0,u.supp*0.92);
-  if(rank===0&&u._humHitT!=null&&t-u._humHitT<1.2&&supp>=0.25){
-    // 신병이 막 피격당하면 1.2초간 움츠림
-    if(u.path&&u.path.length>2&&u._humState!=='dodge'&&u._humState!=='los-break')u.path=u.path.slice(0,1);
-  }
 
   // 사람이 지휘하는 부대는 여기서 경로를 덮어쓰지 않는다(포탄 피하기는 05zc-cover가 명령을 지키며 한다).
   // 예전엔 이 검사가 포탄 회피 뒤에 있어서, 사람이 내린 이동 명령이 근처 포탄 하나에 통째로 사라졌다.
   if(!humIsAiControlled(u))return;
+
+  // 신병이 막 피격당하면 1.2초간 움츠림. 예전엔 이 검사가 위 사람 부대 검사보다 앞에 있어서
+  // 사람이 내린 이동 명령까지 첫 점 하나로 잘라 먹었다(사람 부대는 여기 오지 않는다).
+  if(rank===0&&u._humHitT!=null&&t-u._humHitT<1.2&&supp>=0.25){
+    if(u.path&&u.path.length>2&&u._humState!=='dodge'&&u._humState!=='los-break')want(u,'tac','hum-flinch',u.path.slice(0,1));
+  }
 
   // 1) 포격 탄착 회피 (본능적 생존 반응)
   if(G.shells&&G.shells.length&&!(u._humState==='dodge'&&(u._humLock||0)>t)){
@@ -363,7 +366,7 @@ function humReflexUnit(u,t,enemies){
     if(humIsSilentKillzone(u.nat,nr,nc,t)){
       u._humProbeCd=t+14;
       // 교차로 앞에서 잠깐 멈춰 살핀다(예전엔 옆 엄폐로 비켜 갔다가 2.5초 뒤 원래 길로 돌아와 앞뒤로 흔들렸다).
-      if(Math.hypot(nxt[0]-u.x,nxt[1]-u.z)>.6){u._humResume={p:u.path.slice(),t,tgt:u.tgt,dest:u.dest};u.path=[];u._humState='recon-probe';u._humLock=t+2.5;humStat('recon-probe');return;}
+      if(Math.hypot(nxt[0]-u.x,nxt[1]-u.z)>.6){const keep=u.path.slice();if(want(u,'tac','hum-recon-probe',[])){u._humResume={p:keep,t,tgt:u.tgt,dest:u.dest};u._humState='recon-probe';u._humLock=t+2.5;humStat('recon-probe');return;}}
     }
   }
 
@@ -553,9 +556,9 @@ regWrap('aiThink',9500,'micro:06zz-human-ai',function(_ai,n){
     }
   }
   const r=_ai(n);
-  for(const u of G.units)if(u.nat===n&&u._humState==='recon-probe'&&(u._humLock||0)>t&&u.path&&u.path.length&&!(u.pl!=null&&u.tk))u.path=[];   // 교차로 앞 멈춤 유지
+  for(const u of G.units)if(u.nat===n&&u._humState==='recon-probe'&&(u._humLock||0)>t&&u.path&&u.path.length&&!(u.pl!=null&&u.tk))want(u,'tac','hum-recon-probe',[]);   // 교차로 앞 멈춤 유지
   for(const [u,p,tgt] of saved){
-    if(G.units.includes(u)){u.path=p;if(tgt!=null)u.tgt=tgt;}
+    if(G.units.includes(u)&&want(u,'tac','hum-lock',p)&&tgt!=null)u.tgt=tgt;
   }
   return r;
 });
