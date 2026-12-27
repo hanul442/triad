@@ -104,19 +104,5 @@ regWrap('support',9700,'trp',function(next,n,kind,r,c){if(kind!=='arty'||!G||!G.
     if(typeof tacN==='function')tacN('trp_fire');}
   else{rptAdd(n,x,z,'rat');if(typeof tacN==='function')tacN('trp_rat');}
   return ok;});
-/* 통합 재편성(묶음 H 뒤 '가만히 노는 보병'이 늘어난 몫): 전투력 흑으로 후방 거점 경계를 맡은 소대(06c8-supp p._dep)는
-   증원도 합류도 받지 않아(지키는 소대는 받지 않음) 끝까지 그 자리에 남았다. ATP 3-21.8 재편성처럼 인원을 다른 소대로 돌린다:
-   경계를 60초 넘게 했고 둘레 8칸에 아는 적이 없으며, 14칸 안에 자리가 남는(합쳐 분대 TAC.size+1 이하) 우리 공격 소대가 있으면
-   거점에 분대 하나(가장 가까운)만 경계로 남기고 나머지 분대를 그 소대로 넘긴다. 사람 소대는 그대로(명령으로). */
-function loopMerge(p,t){const M=tacMembers(p);if(M.length<2)return false;const c=tacCtr(p);if(!c)return false;
-  if(tacKnown(p.nat).some(k=>Math.hypot(k.x-c[0],k.z-c[1])<8))return false;
-  let best=null,bd=14;for(const q of tacPl()){if(q===p||q.nat!==p.nat||q.human||q.mode!=='attack'||q._culm||q._dep)continue;const Q=tacMembers(q);if(!Q.length||Q.length+M.length-1>TAC.size+1)continue;
-    const qc=tacCtr(q);const d=qc?Math.hypot(qc[0]-c[0],qc[1]-c[1]):1e9;if(d<bd){bd=d;best=q;}}
-  if(!best)return false;const ox=p.obj?p.obj[1]+.5:c[0],oz=p.obj?p.obj[0]+.5:c[1];
-  const keep=M.slice().sort((a,b)=>Math.hypot(a.x-ox,a.z-oz)-Math.hypot(b.x-ox,b.z-oz))[0];
-  for(const u of M){if(u===keep)continue;p.mem=p.mem.filter(id=>id!==u.id);best.mem.push(u.id);u.pl=best.id;u.tk={role:'move',at:t};}
-  p._dep=0;if(typeof tacN==='function')tacN('merge');
-  if(typeof suphRep==='function')suphRep(p,[keep],`통합 재편성 — 분대 ${M.length-1}개를 옆 소대로, 1개 분대는 거점 경계`);return true;}
-regWrap('tacPlatoon',699,'merge',function(next,p,K,objs){try{if(p._dep&&!p.human){const t=loopNow();p._depT=p._depT??t;
-    if(t-p._depT>=60&&(p._mgT??-99)<=t){p._mgT=t+10;loopMerge(p,t);}}}catch(e){hookErr('tacPlatoon','merge',e);}
-  return next(p,K,objs);});
+/* 통합 재편성(loopMerge)은 2026-12-27 지웠다: tools/idle.mjs 8판 m에서 끄면 노는 보병이 6.4→4.8%(SEED 3000), 6.3→4.3%(SEED 4000)로 오히려 줄었다.
+   넘겨받은 분대가 붙은 공격 소대가 인원 한도에 걸려 멈추고, 거점에 혼자 남은 분대도 계속 섰다. */
