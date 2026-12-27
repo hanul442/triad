@@ -64,7 +64,7 @@ function roeFire(u){const r=roeOf(u);if(r==='free')return true;if(u.tgt!=null||u
   return (G.time||0)-(u._hitT??-1e9)<ORD.ret||(u.supp||0)>ORD.suppRet;}
 
 /* ---------- 엔진에 걸기(02c-hooks) ---------- */
-regWrap('rtFight',200,'roe',function(next,u){if(!u.roe||roeFire(u))return next(u);});
+regWrap('rtFight',200,'roe',function(next,u){if(!u.roe||roeFire(u))return next(u);nfSet(u,'roe');});
 /* 사람의 모든 명령을 한 장으로 적는다(실행은 그대로 안쪽 radioSend가) */
 regWrap('radioSend',200,'order',function(next,n,us,k,a){
   let o=null;try{const g=(us||[]).filter(u=>u&&G.units.includes(u));if(g.length)o=mkOrder(n,g,k,a);}catch(e){hookErr('radioSend','order',e);}

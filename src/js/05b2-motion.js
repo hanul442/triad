@@ -247,7 +247,7 @@ function vAimPt(u){let tg=null;
 /* 사격: 포탑이 표적 쪽으로 다 돌아야 쏜다. 쏜 뒤에도 차체 방향(u.face)은 그대로 */
 {const _f=rtFight;rtFight=function(u){if(!isGV(u))return _f(u);vInit(u);const t=UT[u.type];
   if(t.rng[1]&&u.cd<=0&&!u.climb&&!(t.ind&&u.path&&u.path.length)){const P=vAimPt(u);
-    if(P){const w=vDeg(P[0]-u.x,P[1]-u.z);u._aim=w;u._aimT=G.time||0;if(Math.abs(vDiff(w,u.tf))>vSpec(u).tol)return;}}
+    if(P){const w=vDeg(P[0]-u.x,P[1]-u.z);u._aim=w;u._aimT=G.time||0;if(Math.abs(vDiff(w,u.tf))>vSpec(u).tol){nfSet(u,'aim');return;}}}
   // 원래 사격 함수가 포탑이 겨눈 표적을 고르도록 잠깐 그 표적을 지정해 둔다
   const f0=u.face,tg0=u.tgt,tmp=tg0==null&&u._tg!=null;if(tmp)u.tgt=u._tg;
   _f(u);if(tmp&&u.tgt===u._tg)u.tgt=tg0;

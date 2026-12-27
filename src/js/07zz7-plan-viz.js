@@ -99,18 +99,5 @@ regHook('occLabels',8875,'plan-and-micro',function(want){
       want.set('plan_sup',{html:`<span>▷ 조공: ${typeof planName==='function'?planName(supT):'목표'}</span>`,cls:'v3c v3aw',col:'#fbbf24',p:[supT.x,y,supT.z]});
     }
   }
-  // 아군 전투 부대 제압 / 탄약 부족 마이크로 배지(최대 6개)
-  let shown=0;
-  for(const u of G.units||[]){
-    if(shown>=6)break;
-    if(u.nat!==n||u.dead||UT[u.type].fly||u.inV)continue;
-    const dry=typeof amFrac==='function'&&amMax(u)>0&&amFrac(u)<.25;
-    const pinned=(u.sup||0)>=.65;
-    if(!dry&&!pinned)continue;
-    const y=(typeof v3TopAt==='function'?v3TopAt(u.x,u.z):0)+.48;
-    const tag=dry?'탄약부족':'제압됨';
-    const col=dry?'#ff9838':'#ff5a52';
-    want.set('umicro_'+u.id,{html:`<span>${tag}</span>`,cls:'v3c v3aw',col,p:[u.x,y,u.z]});
-    shown++;
-  }
+  // 아군 부대 '안 쏘는 이유'·탄약부족 딱지는 09l-nofire.js가 그린다(예전 u.sup 검사는 제압을 한 번도 못 띄웠다)
 });

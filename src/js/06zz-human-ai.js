@@ -531,7 +531,7 @@ regWrap('rtFight',9500,'micro:06zz-ambush',function(_rf,u){
         if(d>maxR*0.68&&eCov>=0.25){
           if(u._humAmbT==null)u._humAmbT=t;
           if(t-u._humAmbT<3.5){
-            humStat('ambush');
+            humStat('ambush');nfSet(u,'ambush');
             return;
           }
         }else{

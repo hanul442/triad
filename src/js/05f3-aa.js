@@ -42,8 +42,8 @@ airHit=function(a,d,hits){const td=UT[d.type];if(!hits)return 0;
 // 탐색기 고정: 같은 표적을 1.5초 보고 있어야 쏜다. 표적을 놓치면 처음부터.
 {const _f=rtFight;rtFight=function(u){if(u.type!=='aa'||u.cd>0)return _f(u);const tg=rtPick(u);
   if(!tg){u._lk=null;return _f(u);}
-  if(u._lk!==tg.id){u._lk=tg.id;u._lkT=G.time||0;u.face=Math.atan2(tg.z-u.z,tg.x-u.x)*180/Math.PI;return;}
-  if((G.time||0)-u._lkT<AA.lock)return;return _f(u);};}
+  if(u._lk!==tg.id){u._lk=tg.id;u._lkT=G.time||0;u.face=Math.atan2(tg.z-u.z,tg.x-u.x)*180/Math.PI;nfSet(u,'aim');return;}
+  if((G.time||0)-u._lkT<AA.lock){nfSet(u,'aim');return;}return _f(u);};}
 {const _cg=callGunship;callGunship=function(){const u=_cg.apply(this,arguments);if(u)u.flares=AA.flares;return u;};}
 
 /* ---------- 헬기는 멀리서도 보인다 ---------- */

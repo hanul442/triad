@@ -48,5 +48,5 @@ gunshipTick=function(u,dt){const A=u.air,now=G.time||0;
   rtCell(u);};
 /* 사격: 기수 앞 40° 안의 표적만. 쏜 뒤에도 기수는 그대로(기수 회전은 gunshipTick이 한다) */
 {const _f=rtFight;rtFight=function(u){if(u.type!=='gunship'||!u.air)return _f(u);if(u.hd==null)u.hd=u.face||0;
-  if(u.cd<=0){const tg=rtPick(u);if(tg){u._gt=tg.id;u._gtT=G.time||0;const w=Math.atan2(tg.z-u.z,tg.x-u.x)*180/Math.PI;if(Math.abs(vDiff(w,u.hd))>GS.fire)return;}}
+  if(u.cd<=0){const tg=rtPick(u);if(tg){u._gt=tg.id;u._gtT=G.time||0;const w=Math.atan2(tg.z-u.z,tg.x-u.x)*180/Math.PI;if(Math.abs(vDiff(w,u.hd))>GS.fire){nfSet(u,'aim');return;}}}
   _f(u);u.face=u.hd;};}
