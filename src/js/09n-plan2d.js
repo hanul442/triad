@@ -75,6 +75,7 @@ function p2dEl(){if(P2D.el)return P2D.el;const st=document.createElement('style'
   <div class="p2d-side"><h2>계획 화면 <span class="stats">전투 멈춤</span></h2>
    <div class="p2d-tools" role="group" aria-label="선 도구">${P2D.tools.map(([k,l,c])=>`<button class="btn sm" data-p2t="${k}" aria-pressed="false"><i style="background:${c}"></i>${l}</button>`).join('')}</div>
    <p class="p2d-hint" id="p2d-hint"></p>
+   <div id="p2d-x"></div>
    <h3>소대 (고른 소대에게만)</h3><div id="p2d-pq"></div>
    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:auto"><button class="btn sm" data-p2a="clear">선 모두 지우기</button><button class="btn primary" data-p2a="close">닫고 계속 (O)</button></div></div>`;
   document.body.appendChild(el);P2D.el=el;P2D.cv=el.querySelector('canvas');
@@ -84,7 +85,8 @@ function p2dEl(){if(P2D.el)return P2D.el;const st=document.createElement('style'
   const at=e=>{const b=P2D.cv.getBoundingClientRect();return [(e.clientX-b.left)/b.width*N,(e.clientY-b.top)/b.height*N];};
   P2D.cv.addEventListener('pointerdown',e=>{e.preventDefault();try{P2D.cv.setPointerCapture(e.pointerId);}catch(_){}P2D.draw=[at(e)];p2dDraw();});
   P2D.cv.addEventListener('pointermove',e=>{if(!P2D.draw)return;const p=at(e),q=P2D.draw[P2D.draw.length-1];if(Math.hypot(p[0]-q[0],p[1]-q[1])>=.6){P2D.draw.push(p);p2dDraw();}});
-  const up=e=>{if(!P2D.draw)return;const pts=P2D.draw;P2D.draw=null;if(e.type==='pointerup'){const p=at(e);pts.push(p);
+  const up=e=>{if(!P2D.draw)return;const pts=P2D.draw;P2D.draw=null;if(e.type==='pointerup'&&typeof ptkTool==='function'&&ptkTool(P2D.tool)){ptkClick(at(e));p2dSync();p2dDraw();return;}
+    if(e.type==='pointerup'){const p=at(e);pts.push(p);
       const sel=[...P2D.sel];const r=p2dApply(G.viewer,P2D.tool,pts,sel);
       if(!r)toast('선이 너무 짧습니다 · 끌어서 길게 그으세요');else if(P2D.tool!=='bound'&&!r.length)toast('고른 소대가 없습니다');
       else toast(P2D.tool==='bound'?'경계선을 그었습니다':`${r.length}개 소대에 ${P2D.tool==='front'?'방어 자리':'진격로'} 명령`);}
@@ -92,7 +94,8 @@ function p2dEl(){if(P2D.el)return P2D.el;const st=document.createElement('style'
   P2D.cv.addEventListener('pointerup',up);P2D.cv.addEventListener('pointercancel',up);
   return el;}
 function p2dSync(){const el=P2D.el;if(!el)return;el.querySelectorAll('[data-p2t]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p2t===P2D.tool?'true':'false'));
-  $('#p2d-hint').textContent={front:'끌어서 방어선을 그으면 고른 소대 수만큼 나눠 소대마다 제 몫으로 갑니다.',axis:'끌어서 진격로를 그으면 소대마다 나란히 벌린 길을 경유점마다 따라갑니다.',bound:'소대 사이 경계선(통제선). 명령 없이 표시만 합니다.'}[P2D.tool];
+  if(typeof ptkSide==='function')ptkSide();
+  $('#p2d-hint').textContent=typeof ptkTool==='function'&&ptkTool(P2D.tool)?ptkHint():{front:'끌어서 방어선을 그으면 고른 소대 수만큼 나눠 소대마다 제 몫으로 갑니다.',axis:'끌어서 진격로를 그으면 소대마다 나란히 벌린 길을 경유점마다 따라갑니다.',bound:'소대 사이 경계선(통제선). 명령 없이 표시만 합니다.'}[P2D.tool];
   const L=p2dPqs(G.viewer);if(!P2D.sel)P2D.sel=new Set(L.map(x=>x.p.id));
   $('#p2d-pq').innerHTML=L.length?L.map(x=>`<label><input type="checkbox" data-p2pq="${x.p.id}" ${P2D.sel.has(x.p.id)?'checked':''}>${rcEscP(p2dPqName(G.viewer,x.p))} <small>${x.us.length}개 부대</small></label>`).join(''):'<p class="p2d-hint">명령을 받을 전투 부대가 없습니다.</p>';}
 const rcEscP=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -110,7 +113,8 @@ function p2dDraw(){const cv=P2D.cv;if(!cv||!G)return;const g=cv.getContext('2d')
   const line=(pts,c,w,dash)=>{g.strokeStyle=c;g.lineWidth=w;g.setLineDash(dash||[]);g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p[0]*s,p[1]*s):g.moveTo(p[0]*s,p[1]*s));g.stroke();g.setLineDash([]);};
   if(P&&P.ctl)for(const L of P.ctl){line(L.pts,col(L.k),L.k==='front'?4:3,L.k==='bound'?[8,6]:null);}
   if(P&&P.rt){let first=true;for(const id in P.rt){const R=P.rt[id];line(R.pts.slice(R.i),first?'#38d9ff':'#fbbf24',2,first?null:[6,5]);for(const w of R.pts.slice(R.i)){g.fillStyle='#fff';g.beginPath();g.arc(w[0]*s,w[1]*s,2.5,0,6.283);g.fill();}first=false;}}
-  if(P2D.draw)line(P2D.draw,col(P2D.tool),3,[4,4]);}
+  if(typeof ptkDraw==='function')ptkDraw(g,s);
+  if(P2D.draw&&!(typeof ptkTool==='function'&&ptkTool(P2D.tool)))line(P2D.draw,col(P2D.tool),3,[4,4]);}
 function p2dOpen(was){if(!p2dCan())return;const el=p2dEl();if(!P2D.on)P2D.was=was!=null?was:!!G.paused;G.paused=true;P2D.on=true;P2D.sel=null;el.hidden=false;p2dSync();p2dDraw();
   const b=el.querySelector('[data-p2t][aria-pressed="true"]');if(b)b.focus();}
 function p2dClose(){if(!P2D.on)return;P2D.on=false;P2D.draw=null;if(P2D.el)P2D.el.hidden=true;if(G)G.paused=P2D.was;try{v3UPlanSync(true);}catch(e){}if(typeof render==='function')render();}

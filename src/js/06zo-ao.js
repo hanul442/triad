@@ -27,7 +27,7 @@ function aoRear(p,t){const M=tacMembers(p);if(!M.length||!M.every(tacIdle))retur
   if(p._dep)tacN('ao_dep',M.length);
   for(const u of M){p.mem=p.mem.filter(id=>id!==u.id);best.mem.push(u.id);u.pl=best.id;u.tk={role:'move',at:t};u.hold=false;}
   tacN('ao_rear',M.length);if(typeof planLog==='function')planLog(p.nat,`후방 거점 경계 해제: 전선 ${AO.rear}칸 밖, 분대 ${M.length}개를 전방 소대로`);return true;}
-/* 흑 소대(06c8 _dep)의 후방 경계: 06zc-loop 통합 재편성이 분대 하나를 남기고, 옆 소대가 멀면 아예 못 합쳐 끝까지 섰다(2026-12-17 잰 것: 노는 보병 1.6%p).
+/* 흑 소대(06c8 _dep)의 후방 경계: 06zc-loop 통합 재편성(2026-12-27 지움)이 분대 하나를 남기고, 옆 소대가 멀면 아예 못 합쳐 끝까지 섰다(2026-12-17 잰 것: 노는 보병 1.6%p).
    _dep가 된 지 AO.depT초가 지나면 같은 규칙으로 후방이면 공격 소대에 붙인다(스스로 공격 소대가 되지는 않는다 — 전투력이 바닥이라). */
 const t0dep=p=>{const t=G.time||0;p._aoDep=p._aoDep??t;return t-p._aoDep>=AO.depT;};
 regWrap('tacPlatoon',6999,'ao-rear',function(next,p,K,objs){try{if(!AO.off&&p.mode==='defend'&&p.obj&&!p._pd&&(!p._dep||t0dep(p))&&!p.human&&aiRun(p.nat)){const t=G.time||0;
