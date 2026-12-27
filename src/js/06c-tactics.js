@@ -192,7 +192,7 @@ function tacHot(u){const t=G.time||0;const hot=(u.supp||0)>0||t-(u._hitT??-99)<3
   return G.units.some(e=>e.nat!==u.nat&&!UT[e.type].fly&&Math.hypot(e.x-u.x,e.z-u.z)<R&&(!G.fog||seen(e,u.nat)));}
 const TAC_QUIET={flank:1,ret:1,move:1,bound:1,bof:1,hold:1,cap:1,assault:1};
 {const _f=rtFight;rtFight=function(u){if(u.tk&&u.pl&&TAC_QUIET[u.tk.role]&&u.path&&u.path.length&&!u.climb){
-    if(!tacHot(u))return;}
+    if(!tacHot(u)){nfSet(u,'move');return;}}
   return _f(u);};}
 regHook('rtTick',66,'tick:06c-tactics',function(dt){if(!G||G.over||!G.units)return;
   for(const u of G.units)if(u.tk&&u.pl)try{tacReact(u);tacStall(u);}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}});

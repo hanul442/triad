@@ -53,7 +53,7 @@ function samFire(s,x,z,what){s.cd=KMSAM.cd*(.85+Math.random()*.3);s.firedT=G.tim
 const samReady=s=>!(s.cd>0)&&!(s.path&&s.path.length)&&(amOf(s)==null||amOf(s)>=1)&&!(s.supp>.5);
 // 지상 표적은 쏘지 않는다: 공격헬기만 고른다
 {const _f=rtFight;rtFight=function(u){if(u.type!=='kmsam')return _f.apply(this,arguments);
-  if(!samReady(u))return;let best=null,bd=1e9;
+  if(!samReady(u)){nfSet(u,'reload');return;}let best=null,bd=1e9;
   for(const e of G.units){if(e.nat===u.nat||!UT[e.type].heli)continue;const d=Math.hypot(e.x-u.x,e.z-u.z);if(d>KMSAM.R)continue;if(d<bd){bd=d;best=e;}}
   if(!best)return;samFire(u,best.x,best.z,'heli');
   if(Math.random()<KMSAM.heli){L(`${natName(u.nat)} ${rokName('kmsam',u.nat)||UT.kmsam.n} ${UT[best.type].n} 격추!`);best.hp=0;kill(best,u);}
