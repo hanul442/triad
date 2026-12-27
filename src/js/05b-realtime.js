@@ -134,7 +134,7 @@ function rtSeparate(dt){const us=G.units;for(let i=0;i<us.length;i++){const a=us
       // 서 있는 아군은 반대쪽으로 비켜 준다(마주 오는 부대는 스스로 오른쪽으로 비키니 따로 밀지 않는다)
       if(!(o.path&&o.path.length)&&o.nat===u.nat&&!o.hold&&!(UT[o.type].cls==='veh'&&UT[u.type].cls!=='veh')){const g=push*SEP.give*fw;sd(o,h[1]*g*s,-h[0]*g*s);}}}}
   for(const u of us.slice())if(G.units.includes(u))rtCell(u);}
-function rtFight(u){const t=UT[u.type];if(!t.rng[1]||u.cd>0||u.climb||t.kami)return;const moving=!!(u.path&&u.path.length);if(t.ind&&moving)return;
+function rtFight(u){const t=UT[u.type];if(!t.rng[1]||u.cd>0||u.climb||t.kami){if(u.climb)nfSet(u,'move');return;}const moving=!!(u.path&&u.path.length);if(t.ind&&moving){nfSet(u,'move');return;}
   // 명령받은 표적을 쫓는다
   if(u.tgt!=null){const e=G.units.find(z=>z.id===u.tgt);if(!e||(G.fog&&!seen(e,u.nat))){u.tgt=null;}
     else if(!canHit(u,e)&&!moving&&!u.hold){u.path=pathPts(u,e.x,e.z);}}
