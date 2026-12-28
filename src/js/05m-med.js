@@ -118,7 +118,7 @@ function orphFree(n,x,z,R){let best=null,bd=R;for(const o of G.cas||[]){if(o.nat
 function orphPow(){if(!G.cas||!G.cas.length)return;G.cas=G.cas.filter(o=>{if(o.taken)return true;
   const foe=G.units.find(e=>hostile(e.nat,o.nat)&&UT[e.type].cls==='inf'&&Math.hypot(e.x-o.x,e.z-o.z)<1.2);if(!foe)return true;
   if(G.units.some(u=>u.nat===o.nat&&!UT[u.type].fly&&Math.hypot(u.x-o.x,u.z-o.z)<3))return true;
-  medStats(o.nat).pow++;if(!isAI(o.nat)||!G.fog||o.nat===G.viewer||foe.nat===G.viewer)L(`${natName(foe.nat)} ${UT[foe.type].n}이(가) 남겨진 ${natName(o.nat)} 부상자를 포로로 잡음`);return false;});}
+  medStats(o.nat).pow++;if(typeof powTaken==='function')powTaken(foe.nat,o.nat,1,o.x,o.z);if(!isAI(o.nat)||!G.fog||o.nat===G.viewer||foe.nat===G.viewer)L(`${natName(foe.nat)} ${UT[foe.type].n}이(가) 남겨진 ${natName(o.nat)} 부상자를 포로로 잡음`);return false;});}
 {const _mt=medTick;medTick=function(dt){_mt(dt);orphPow();};}
 // 차가 움직이면(손으로 옮기면) 수습은 그만둔다
 {const _om=orderMoveTo;orderMoveTo=function(u,x,z){if(u&&u.mj&&u.mj.k==='orph'){const o=(G.cas||[]).find(q=>q.id===u.mj.id);if(o)o.taken=0;}return _om(u,x,z);};}

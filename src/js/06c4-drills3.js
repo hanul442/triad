@@ -96,10 +96,13 @@ function d3Gren(u){const t=d3Now();if(!D3_GREN[u.type]||!aiRun(u.nat)||u.cqb||u.
     const s=cv+(2.4-d)*.2;if(s>bs){bs=s;best=e;}}
   if(!best)return;u._d3g=(u._d3g||0)+1;u._d3gT=t;u.firedT=t;
   const e=best;const ang=Math.random()*6.283,rr=Math.random()*.3,x=e.x+Math.cos(ang)*rr,z=e.z+Math.sin(ang)*rr;
+  d3N('gren');
+  if(typeof grnThrow==='function'&&grnThrow(u,e,x,z))return;   // 06zx3-grenade: 신관이 타는 몇 초 동안 적이 보고 피한다
+  d3GrenBoom(u,e,x,z);}
+function d3GrenBoom(u,e,x,z){const t=d3Now();
   if(typeof FXH==='object'&&typeof FXH.boom==='function')try{FXH.boom(x,z,0,false,{pw:.4,gl:1});}catch(er){}
   e.supp=Math.min(3,(e.supp||0)+1);e._thr=[u.x,u.z,t];e._hitT=t;
-  harm(e,D3.gren.amt,u,{kind:'frag',x,z,rad:D3.gren.rad,pk:D3.gren.pk});if(e.hp<=0&&G.units.includes(e))kill(e,u);
-  d3N('gren');}
+  harm(e,D3.gren.amt,u,{kind:'frag',x,z,rad:D3.gren.rad,pk:D3.gren.pk});if(e.hp<=0&&G.units.includes(e))kill(e,u);}
 regHook('rtTick',70,'tick:06c4-drills3',function(dt){if(!G||G.over||!G.units)return;
   for(const u of G.units.slice()){if(!G.units.includes(u))continue;try{d3Alt(u);d3Gren(u);}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}}});
 /* ---------- 8) 사격 중 처치 ---------- */
