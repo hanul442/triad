@@ -57,7 +57,7 @@ function ccpTick(dt){if(CCP.off||!G.order)return;const t=G.time||0;
     const foe=G.units.find(e=>e.nat!==n&&hostile(e.nat,n)&&!UT[e.type].fly&&e.hp>0&&Math.hypot(e.x-c.x,e.z-c.z)<1);if(!foe)continue;
     if(G.units.some(u=>u.nat===n&&!UT[u.type].fly&&u.hp>0&&Math.hypot(u.x-c.x,u.z-c.z)<3))continue;
     let k=0;G.med=(G.med||[]).filter(e=>{if(e.nat===n&&Math.hypot(e.x-c.x,e.z-c.z)<1.2){k++;return false;}return true;});
-    if(k){medStats(n).pow+=k;if(!isAI(n)||!G.fog||n===G.viewer||foe.nat===G.viewer)L(`${natName(foe.nat)} ${natName(n)} 환자집결지를 덮쳐 환자 ${k}명을 포로로 잡음`);}}}
+    if(k){medStats(n).pow+=k;if(typeof powTaken==='function')powTaken(foe.nat,n,k,c.x,c.z);if(!isAI(n)||!G.fog||n===G.viewer||foe.nat===G.viewer)L(`${natName(foe.nat)} ${natName(n)} 환자집결지를 덮쳐 환자 ${k}명을 포로로 잡음`);}}}
 regHook('rtTick',41,'tick:05m3-ccp',function(dt){if(!G||!G.units||G.over)return;try{ccpTick(dt);}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}});
 /* 환자집결지·헬기 착륙 지대 위에는 진지·구호소·탄약 집적소를 짓지 않는다(AI가 개인호·구호소를 천막 위에 겹쳐 지었다) */
 {const _cp=fortCanPlace;fortCanPlace=function(n,k,x,z){const why=_cp.apply(this,arguments);if(why||CCP.off||!G||!G.ccp||!G.ccp[n])return why;const c=G.ccp[n];

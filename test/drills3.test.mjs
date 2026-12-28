@@ -50,6 +50,7 @@ test('근접 수류탄: 엄폐 뒤 적 보병에게 수류탄을 던진다(분�
   const e = put(T, 1, 'rifle', 12.5, 10.5); T.bump(); G.time = 20;
   const hp0 = e.hp; F(T, 'rtTick')(.1);
   assert.equal(u._d3g, 1, '한 발 던짐');
+  for (let i = 0; i < 45; i++) F(T, 'rtTick')(.1);   // 06zx3-grenade: 날아가 떨어진 뒤 신관이 타고 터진다(약 4초)
   assert.ok((e.supp || 0) >= 1 || e.hp < hp0 || !G.units.includes(e), '제압 또는 피해');
   // 엄폐 없는 적에게는 던지지 않는다
   const T2 = loadGame(); const G2 = setup(T2); G2.nats[0].ctrl = 'ai';
