@@ -8,7 +8,11 @@ function dsInit(){const el=$('#v3d-grain');if(!el)return;const c=document.create
   // 울퉁불퉁한 먼지 덩어리 무늬: 둥근 안개가 아니라 덩어리진 구름으로 보이게
   V3.puffD=v3Tex(96,96,(g2)=>{const R2=mulberry(77);for(let i=0;i<9;i++){const x=28+R2()*40,y=28+R2()*40,r=14+R2()*18;const gr=g2.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,'rgba(255,255,255,.95)');gr.addColorStop(.6,'rgba(255,255,255,.55)');gr.addColorStop(1,'rgba(255,255,255,0)');g2.fillStyle=gr;g2.fillRect(0,0,96,96);}});}
 /* ---------- 바닥 흔적 ---------- */
-function dsScar(kind,x,z,r,seed){if(!V3.on)return;const sc={k:kind,x,z,r,s:seed??Math.random()*1e6|0};if(!V3.scars||V3.scars.seed!==V3.seed)V3.scars={seed:V3.seed,list:[]};V3.scars.list.push(sc);if(V3.scars.list.length>900)V3.scars.list.shift();dsDraw(sc);if(V3.gtex)V3.gtex.needsUpdate=true;}
+function dsScar(kind,x,z,r,seed){if(!V3.on)return;const sc={k:kind,x,z,r,s:seed??Math.random()*1e6|0};if(!V3.scars||V3.scars.seed!==V3.seed)V3.scars={seed:V3.seed,list:[]};V3.scars.list.push(sc);if(V3.scars.list.length>900)V3.scars.list.shift();dsDraw(sc);dsGroundUp();}
+/* 땅 그림 다시 올리기: 자국마다 바로 올리면 큰 지도에선 수십 MB짜리 그림을 1초에 수십 번 GPU로 다시 보낸다(휴대폰 탭이 꺼지는 원인).
+   잠깐 모아 한 번에 올린다(휴대폰 .8초, 그 밖 .25초). */
+function dsGroundUp(){if(!V3.gtex||V3.gUpT)return;const ms=typeof LITE==='object'&&LITE.phone?800:250;
+  V3.gUpT=setTimeout(()=>{V3.gUpT=0;if(V3.gtex)V3.gtex.needsUpdate=true;},ms);}
 function dsReplay(){if(!V3.scars||V3.scars.seed!==V3.seed){V3.scars={seed:V3.seed,list:[]};dsPrewar();}for(const sc of V3.scars.list)dsDraw(sc);dsAmbientBuild();}
 function dsDraw(sc){const g=V3.gctx,P=V3.gP;if(!g)return;const R=mulberry(sc.s);const X=sc.x*P,Y=sc.z*P,rr=sc.r*P;g.save();g.translate(X,Y);
   if(sc.k==='crater'){// 구덩이: 어두운 안쪽, 밝은 흙 테두리, 둘레로 흩어진 흙
