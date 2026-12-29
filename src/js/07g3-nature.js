@@ -144,7 +144,7 @@ const NAT_PAL={
 /* 숲 칸의 나무들 — 07g2 bmBuildWorld가 숲 칸(x.wild)에 원래 놓던 큰 원뿔 대신 */
 function natWildTrees(r,c,x,out){const k=key(r,c),cl=natCl(),pal=NAT_PAL[cl]||NAT_PAL.temp;const H=(s)=>v3Hash(k,s);
   // 3×3 칸 격자에서 흔들어 놓고 몇 개는 뺀다 → 칸 경계에서도 숲이 이어져 보인다
-  const keep=natLite()?.45:NAT_LO?.62:.86;let i=0;
+  const keep=(natLite()?.45:NAT_LO?.62:.86)*(NAT.keepK||1);let i=0;
   for(let a=0;a<3;a++)for(let b=0;b<3;b++){i++;if(H(1100+i)>keep)continue;
     const px=c+(b+.5)/3+(H(1120+i)-.5)*.3,pz=r+(a+.5)/3+(H(1140+i)-.5)*.3;
     const big=H(1160+i),s=.62+big*big*.75;   // 대부분 중간, 가끔 큰 나무
@@ -152,11 +152,17 @@ function natWildTrees(r,c,x,out){const k=key(r,c),cl=natCl(),pal=NAT_PAL[cl]||NA
     const pl=pine?pal.pi:pal.sp;const col=dead?pal.dead:pl[Math.floor(H(1220+i)*pl.length)];
     (pine?out.pine:out.spruce).push({x:px,y:0,z:pz,s,sy:s*(.85+H(1240+i)*.45),ry:H(1260+i)*6.28,rx:(H(1280+i)-.5)*.08,rz:(H(1300+i)-.5)*.08,col,k});}
   // 숲 바닥 덤불
-  const nb=natLite()?(H(1321)<.5?1:0):NAT_LO?1:2+Math.floor(H(1320)*2);for(let j=0;j<nb;j++)out.bush.push({x:c+.1+H(1330+j)*.8,y:0,z:r+.1+H(1340+j)*.8,s:.8+H(1350+j)*.8,ry:H(1360+j)*6,col:pal.bu[Math.floor(H(1370+j)*pal.bu.length)],k});}
+  const nb=natLite()||NAT.keepK<.6?(H(1321)<.5?1:0):NAT_LO?1:2+Math.floor(H(1320)*2);for(let j=0;j<nb;j++)out.bush.push({x:c+.1+H(1330+j)*.8,y:0,z:r+.1+H(1340+j)*.8,s:.8+H(1350+j)*.8,ry:H(1360+j)*6,col:pal.bu[Math.floor(H(1370+j)*pal.bu.length)],k});}
 
 /* ---------- 지면 그룹: 숲·덤불·지도 밖 풍경 ---------- */
 {const _bw=v3BuildWorld;v3BuildWorld=function(){_bw();try{natTerrMat();natWorld(V3.G.world);}catch(e){console.error(e);}};}
+/* 휴대폰 나무 상한: 큰 지도(특대형·광역)는 숲 칸이 수천 개라 나무가 수만~십수만 그루(삼각형 수천만 개)가 되어
+   휴대폰 그래픽이 버티지 못하고 탭이 꺼졌다(2026-12-29). 휴대폰이면 숲 나무 총수를 상한 안으로 고르게 솎는다(보이는 것만, 판정은 그대로). */
+function natTreeK(){if(!NAT_LO&&!natLite())return 1;const M=G.map;let w=0;
+  for(let r=0;r<N;r++)for(let c=0;c<N;c++){const x=M[r][c];if(x.t==='park'&&x.wild&&!x.orch)w++;}
+  const est=w*9*(natLite()?.45:NAT_LO?.62:.86),cap=NAT_LO?(natLite()?9000:14000):30000;return est>cap?cap/est:1;}
 function natWorld(g){const T=V3.T,M=G.map,cl=natCl(),pal=NAT_PAL[cl]||NAT_PAL.temp,G3=natGeos(),MT=natMats();
+  NAT.keepK=natTreeK();
   if(!campPlain()){const out={spruce:[],pine:[],bush:[]};
     for(let r=0;r<N;r++)for(let c=0;c<N;c++){const x=M[r][c],k=key(r,c),H=s=>v3Hash(k,s);
       if(x.t==='park'&&x.wild&&!x.orch)natWildTrees(r,c,x,out);
@@ -167,6 +173,8 @@ function natWorld(g){const T=V3.T,M=G.map,cl=natCl(),pal=NAT_PAL[cl]||NAT_PAL.te
           if(x.crop){const e=H(1430+j)<.5?.06:.94;if(H(1440+j)<.5)px=c+e;else pz=r+e;}   // 밭은 둑에만
           out.bush.push({x:px,y:0,z:pz,s:.7+H(1450+j)*.9,ry:H(1460+j)*6,col:pal.bu[Math.floor(H(1470+j)*pal.bu.length)],k});}
         if(edge>=2&&x.mead&&H(1480)<.5)out.spruce.push({x:c+.2+H(1490)*.6,y:0,z:r+.2+H(1491)*.6,s:.5+H(1492)*.3,ry:H(1493)*6,col:pal.sp[Math.floor(H(1494)*pal.sp.length)],k});}}   // 숲 가장자리 어린 나무
+    // 덤불도 휴대폰·저사양이면 총수 상한(광역 목초지 덤불만 6만 개, 삼각형 1400만 개였다). 칸 해시로 고르게 솎는다
+    const bc=NAT_LO?(natLite()?5000:9000):natLite()?15000:1e9;if(out.bush.length>bc){const p=bc/out.bush.length;out.bush=out.bush.filter((b,i)=>v3Hash(b.k,1500+(i&7))<p);}
     v3Inst(g,G3.spruce,MT.tree,out.spruce,{keys:1});v3Inst(g,G3.pine,MT.tree,out.pine,{keys:1});v3Inst(g,G3.bush,MT.bush,out.bush,{noShadow:1});}
   natOuter(g);}
 /* 지도 밖: 바깥 땅에 잡음 얼룩을 입히고, 지도 종류에 따라 숲·들판 나무를 띠 모양으로 */
@@ -178,7 +186,7 @@ function natOuter(g){const T=V3.T,cl=natCl(),L=natLay(),pal=NAT_PAL[cl]||NAT_PAL
       m.customProgramCacheKey=()=>'natOut';m.needsUpdate=true;}}
   if(campPlain())return;
   const dens={forest:2.4,country:.5,port:.12,river:.25,sym:.18}[L]??.2;const n=(NAT_LO?dens*.6:dens)*(natLite()?.35:1);const far=[];const R=mulberry(((G.seed|0)^0x0a7e)>>>0);
-  const band=10,A=-band,B=N+band;const area=(B-A)*(B-A)-N*N;const cnt=Math.min(9000,Math.round(area*n));
+  const band=10,A=-band,B=N+band;const area=(B-A)*(B-A)-N*N;const cnt=Math.min(NAT_LO?3000:9000,Math.round(area*n));
   for(let i=0;i<cnt;i++){let x=A+R()*(B-A),z=A+R()*(B-A);if(x>-.3&&x<N+.3&&z>-.3&&z<N+.3)continue;
     // 들판 지도는 띠 모양 수림(밭 사이 방풍림)이 되도록 줄무늬 잡음으로 거른다
     if(L==='country'&&Math.sin(x*.55+Math.sin(z*.21)*2)*Math.sin(z*.47+x*.13)<.2)continue;
