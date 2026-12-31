@@ -12,7 +12,14 @@
    화면: 07zzj-ccp.js. 끄기 CCP.off=1(예전 자리·동작, 다음 판부터). */
 const CCP={off:0,back:4,R:1.5,heal:25,lzR:2.5,depotGap:2.5};
 /* 환자집결지 자리 고르기: 05g ccpOf가 처음 부를 때 쓴다 */
-function ccpPick(n){if(CCP.off||!G||!G.map)return null;
+function ccpPick(n){if(CCP.off||!G||!G.map)return null;CCP.ix=ccpIndex();try{return ccpPickIn(n);}finally{CCP.ix=null;}}
+/* 칸마다 둘레의 소품·엄폐물만 보게 하는 색인. 자리를 고르는 동안만 쓴다(큰 지도에서 칸마다 전부 훑어 5~9초 멈추던 것) */
+function ccpIndex(){const P=new Map(),C=new Map(),big=[],lz=new Map();const add=(M,o)=>{const k=Math.floor(o.z)*4096+Math.floor(o.x);const a=M.get(k);if(a)a.push(o);else M.set(k,[o]);};
+  for(const p of G.props||[])add(P,p);for(const o of G.covers||[])if((o.r||.1)>.5)big.push(o);else add(C,o);
+  const near=(M,r,c,f)=>{for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const a=M.get((r+i)*4096+c+j);if(a&&a.some(f))return true;}return false;};
+  return {lz,prop:(r,c,f)=>near(P,r,c,f),cover:(r,c,f)=>near(C,r,c,f)||big.some(f)};}
+const ccpProp=(r,c,f)=>CCP.ix?CCP.ix.prop(r,c,f):(G.props||[]).some(f),ccpCover=(r,c,f)=>CCP.ix?CCP.ix.cover(r,c,f):(G.covers||[]).some(f);
+function ccpPickIn(n){
   const bk=(r,c)=>[c,N-1-c,r,N-1-r][n]??0,al=(r,c)=>(n<2?r:c)/Math.max(1,N-1);
   const okT=x=>x&&(x.t==='plaza'||x.t==='park'||x.t==='road')&&!(x.t==='park'&&(x.wild||x.orch)&&!x.mead);
   const dp=G.depot&&G.depot[n];let best=null,bs=1e9;
@@ -20,12 +27,13 @@ function ccpPick(n){if(CCP.off||!G||!G.map)return null;
     let open=0,bl=0;for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){if(!inb(r+i,c+j))continue;const t=G.map[r+i][c+j].t;if(t==='bldg')bl++;else if(t!=='water')open++;}
     if(open<5)continue;
     if(typeof elAt==='function'){const e0=elAt(c+.5,r+.5);let bad=0;for(const [a,q] of [[.5,0],[-.5,0],[0,.5],[0,-.5]])if(Math.abs(elAt(c+.5+a,r+.5+q)-e0)>.3)bad=1;if(bad)continue;}
-    {const cx=c+.5,cz=r+.5;if((G.props||[]).some(p=>(p.k==='tree'||p.k==='lamp'||p.k==='light'||p.k==='pole'||p.k==='car'||p.k==='hedge')&&Math.abs(p.x-cx)<.55&&Math.abs(p.z-cz)<.55))continue;   // 천막 위에 나무·가로등이 서지 않게
-      if((G.covers||[]).some(o=>Math.hypot(o.x-cx,o.z-cz)<.35+(o.r||.1)))continue;}
-    const lz=ccpLzNear(r,c,n);
-    let s=Math.abs(al(r,c)-.5)*N*.22+(x.t==='road'?1.4:0)+(x.lot?1.2:0)+(x.t==='park'&&!x.mead?.9:0)+(b<2?2.5:0)+Math.abs(b-2.5)*.3-Math.min(bl,3)*.35+(lz?0:3.5);
+    {const cx=c+.5,cz=r+.5;if(ccpProp(r,c,p=>(p.k==='tree'||p.k==='lamp'||p.k==='light'||p.k==='pole'||p.k==='car'||p.k==='hedge')&&Math.abs(p.x-cx)<.55&&Math.abs(p.z-cz)<.55))continue;   // 천막 위에 나무·가로등이 서지 않게
+      if(ccpCover(r,c,o=>Math.hypot(o.x-cx,o.z-cz)<.35+(o.r||.1)))continue;}
+    const sc=lz=>{let s=Math.abs(al(r,c)-.5)*N*.22+(x.t==='road'?1.4:0)+(x.lot?1.2:0)+(x.t==='park'&&!x.mead?.9:0)+(b<2?2.5:0)+Math.abs(b-2.5)*.3-Math.min(bl,3)*.35+(lz?0:3.5);
     if(dp&&Math.hypot(dp.x-c-.5,dp.z-r-.5)<CCP.depotGap)s+=4;
-    s+=((r*31+c*17)%7)*.01;                                     // 같은 점수면 늘 같은 자리
+    return s+((r*31+c*17)%7)*.01;};
+    if(sc(1)>bs+1e-6)continue;                                   // 착륙 지대가 있다고 쳐도 지금 1등보다 나쁘면 찾아볼 것도 없다
+    const lz=ccpLzNear(r,c,n),s=sc(lz);                                    // 같은 점수면 늘 같은 자리
     if(s<bs){bs=s;best={r,c,lz};}}
   if(!best)return null;return {x:best.c+.5,z:best.r+.5,lz:best.lz};}
 /* (r,c) 둘레 2.5칸 안의 헬기 착륙 지대(건물·나무·물 없는 평지, 환자집결지 칸 바로는 피함) */
@@ -34,10 +42,11 @@ function ccpLzNear(r0,c0,n){let best=null,bs=1e9;const R=Math.ceil(CCP.lzR);
     const s=Math.abs(d-1.6)+(n!=null&&inZone(n,r,c)?2:0);   // 출발 지역(증원이 내리는 띠)은 피한다
       if(s<bs){bs=s;best=[c+.5,r+.5];}}
   return best;}
-function ccpLzTile(r,c){const x=G.map[r][c];if(!x||!(x.t==='road'||x.t==='plaza'||x.t==='park')||(x.t==='park'&&(x.wild||x.orch)&&!x.mead))return false;
+function ccpLzTile(r,c){const m=CCP.ix&&CCP.ix.lz;if(!m)return ccpLzTile0(r,c);const k=r*4096+c;let v=m.get(k);if(v===undefined)m.set(k,v=ccpLzTile0(r,c));return v;}
+function ccpLzTile0(r,c){const x=G.map[r][c];if(!x||!(x.t==='road'||x.t==='plaza'||x.t==='park')||(x.t==='park'&&(x.wild||x.orch)&&!x.mead))return false;
   for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)if(!inb(r+i,c+j)||G.map[r+i][c+j].t==='bldg'||G.map[r+i][c+j].t==='water')return false;
-  const cx=c+.5,cz=r+.5;if((G.props||[]).some(p=>(p.k==='lamp'||p.k==='light'||p.k==='pole'||p.k==='tree')&&Math.hypot(p.x-cx,p.z-cz)<.6))return false;
-  if((G.covers||[]).some(o=>Math.hypot(o.x-cx,o.z-cz)<.45+(o.r||.1)))return false;
+  const cx=c+.5,cz=r+.5;if(ccpProp(r,c,p=>(p.k==='lamp'||p.k==='light'||p.k==='pole'||p.k==='tree')&&Math.hypot(p.x-cx,p.z-cz)<.6))return false;
+  if(ccpCover(r,c,o=>Math.hypot(o.x-cx,o.z-cz)<.45+(o.r||.1)))return false;
   if(typeof elAt==='function'){const e0=elAt(cx,cz);for(const [a,b] of [[.5,0],[-.5,0],[0,.5],[0,-.5]])if(Math.abs(elAt(cx+a,cz+b)-e0)>.35)return false;}
   return true;}
 /* 헬기 착륙 지대(없으면 다시 찾아본다) */
