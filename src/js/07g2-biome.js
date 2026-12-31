@@ -13,8 +13,8 @@ function bmClimeApply(){const cl=bmClime();
   if(cl==='desert'){const T=V3.T,s=new T.Color('#d8c49c'),c=new T.Color();for(const k in KSTY)KSTY[k].c=KSTY[k].c.map(h=>'#'+c.set(h).lerp(s,.5).getHexString());
     ROOFC.splice(0,ROOFC.length,'#b9a382','#a8916e','#c4b08e','#9c8566');Object.assign(ENVP.day,{fog:'#c4ae8a',sky:'#e2d4b6',gr:'#8f7a5a',sun:'#fff0d4'});Object.assign(ENVP.dusk,{fog:'#a07a58'});}
   else if(cl==='winter'){ROOFC.splice(0,ROOFC.length,'#e8ebee','#dfe3e7','#d5dade','#eef0f2');Object.assign(ENVP.day,{fog:'#b4b9be',sky:'#d6dade',gr:'#a9aeb2',sun:'#fff6ec'});Object.assign(ENVP.dusk,{fog:'#958a8a',gr:'#8a8a90'});}
-  else if(cl==='autumn')Object.assign(ENVP.day,{fog:'#a08c70',gr:'#6e5a44'});}
-const BM_LEAF={temp:null,autumn:['#a0522d','#b8862f','#8b4513','#c46a2b','#9a6a2a','#7a5a2a'],winter:['#d9dee1','#cfd5d8','#e4e7e9'],desert:['#7d7a4a','#8a8452','#6e6c42']};
+  else if(cl==='autumn')Object.assign(ENVP.day,{fog:'#a9a598',gr:'#6e5a44'});}
+const BM_LEAF={temp:null,autumn:['#7d4a30','#8f7038','#6b4527','#95603a','#7b6236','#5f5a38'],winter:['#d9dee1','#cfd5d8','#e4e7e9'],desert:['#7d7a4a','#8a8452','#6e6c42']};
 const BM_PINE={temp:['#34402e','#3d4a34','#2e3a2a','#46513a'],autumn:['#34402e','#3d4a34','#2e3a2a'],winter:['#dfe3e6','#c9d0d3','#56604f','#e8ebed'],desert:['#5a5e3e','#4f5536']};
 const BM_HEDGE={temp:['#3f4a30','#46512f','#3a442c'],autumn:['#5a4a2a','#6b5530','#4f4a2c'],winter:['#c9cfd2','#b9c0c3','#d6dadc'],desert:['#6e6a44','#7a7450']};
 

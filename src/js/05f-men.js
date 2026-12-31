@@ -15,7 +15,7 @@
    - 사상자: 맞을 때마다 병사 한 명씩 다친다(05g-casualty). 엄폐 밖·움직이는 병사가 먼저 맞는다.
    게임 규칙(명중률·피해)은 바뀌지 않는다. 이 파일은 분대 점을 움직이지 않는다. */
 const MEN_N={rifle:9,mg:6,at:4,sniper:2,eng:6,mortar:5};
-const MEN={lostR:6,farT:20,waitK:.45,gapW:.34,gapN:.16,spread:.24,bound:3.2,threatT:5,leash:2.6,settle:6,mag:{rifle:5,mg:3,at:1,sniper:4,eng:3,mortar:2},rl:{rifle:2.4,mg:4,at:3.2,sniper:2.6,eng:2.4,mortar:2.8}};
+const MEN={acc:3.2,lostR:6,farT:20,waitK:.45,gapW:.34,gapN:.16,spread:.24,bound:3.2,threatT:5,leash:2.6,settle:6,mag:{rifle:5,mg:3,at:1,sniper:4,eng:3,mortar:2},rl:{rifle:2.4,mg:4,at:3.2,sniper:2.6,eng:2.4,mortar:2.8}};
 const menN=ty=>(typeof SQUAD==='object'&&SQUAD[ty])||MEN_N[ty]||4;
 const menWX=(u,x1,z1,x2,z2)=>typeof wallCross==='function'&&wallCross(u,x1,z1,x2,z2);
 /* 두 점 사이를 병사가 곧게 갈 수 있는가(벽·물·건물 경계) */
@@ -166,8 +166,10 @@ function menTick(u,dt){let M=u._men;if(!M)M=menInit(u);const t=G.time||0;
     if(typeof vegPush==='function'){const q=vegPush(gx,gz,m.x,m.z);if(q&&(q[0]!==gx||q[1]!==gz)&&menClear(u,gx,gz,q[0],q[1])){gx=q[0];gz=q[1];}}   // 밀 곳이 제자리면 검사할 것 없다(성능)   // 설 자리가 나무·덤불 안이면 바깥으로(05f4-veg)
     let dx=gx-m.x,dz=gz-m.z,d=Math.hypot(dx,dz);
     if(d>.006&&typeof vegSteer==='function'&&!(m.vfree>t)){const s=vegSteer(m.x,m.z,dx/d,dz/d,Math.min(d,.12));dx=s[0]*d;dz=s[1]*d;}   // 앞에 줄기가 있으면 돌아간다
-    if(d>.3)dash=Math.max(dash,1.7);else if(d>.12)dash=Math.max(dash,1.25);if(m.cat)dash=Math.max(dash,2);   // 뒤처진 병사는 달려서 따라붙는다
+    dash=Math.max(dash,1+.75*Math.max(0,Math.min(1,(d-.06)/.3)));   // 멀수록 조금씩 빨라진다(예전엔 1→1.25→1.7로 뚝뚝 바뀜)
+    if(m.cat)dash=Math.max(dash,2);   // 뒤처진 병사는 달려서 따라붙는다
     const crawl=m.pr>0&&!moving;m.crawl=crawl;let sp=base*(crawl?.35:dash)*(m.rl>0&&!moving?.6:1);
+    {const v0=m.spd||0,up=MEN.acc*dt;if(sp>v0+up)sp=Math.max(v0+up,base*.35);}   // 출발·가속은 몇 걸음에 걸쳐
     if(d>.006){const st=Math.min(d,sp*dt);let nx=m.x+dx/d*st,nz=m.z+dz/d*st;
       if(!menClear(u,m.x,m.z,nx,nz)){// 바로 앞이 막혔으면(주차 차 모서리·생울타리 끝) 옆으로 비껴 돌아간다: ±30°·±60°·±90° 중 처음 트인 쪽
         let sl=null;const a0=Math.atan2(dz,dx),sd=m.i%2?1:-1;

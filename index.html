@@ -4190,7 +4190,7 @@ function aiAirSup(n,E){const N2=G.nats[n];if(N2.cp<SUP.gunship.cost+2||WX[G.wx].
    - 사상자: 맞을 때마다 병사 한 명씩 다친다(05g-casualty). 엄폐 밖·움직이는 병사가 먼저 맞는다.
    게임 규칙(명중률·피해)은 바뀌지 않는다. 이 파일은 분대 점을 움직이지 않는다. */
 const MEN_N={rifle:9,mg:6,at:4,sniper:2,eng:6,mortar:5};
-const MEN={lostR:6,farT:20,waitK:.45,gapW:.34,gapN:.16,spread:.24,bound:3.2,threatT:5,leash:2.6,settle:6,mag:{rifle:5,mg:3,at:1,sniper:4,eng:3,mortar:2},rl:{rifle:2.4,mg:4,at:3.2,sniper:2.6,eng:2.4,mortar:2.8}};
+const MEN={acc:3.2,lostR:6,farT:20,waitK:.45,gapW:.34,gapN:.16,spread:.24,bound:3.2,threatT:5,leash:2.6,settle:6,mag:{rifle:5,mg:3,at:1,sniper:4,eng:3,mortar:2},rl:{rifle:2.4,mg:4,at:3.2,sniper:2.6,eng:2.4,mortar:2.8}};
 const menN=ty=>(typeof SQUAD==='object'&&SQUAD[ty])||MEN_N[ty]||4;
 const menWX=(u,x1,z1,x2,z2)=>typeof wallCross==='function'&&wallCross(u,x1,z1,x2,z2);
 /* 두 점 사이를 병사가 곧게 갈 수 있는가(벽·물·건물 경계) */
@@ -4341,8 +4341,10 @@ function menTick(u,dt){let M=u._men;if(!M)M=menInit(u);const t=G.time||0;
     if(typeof vegPush==='function'){const q=vegPush(gx,gz,m.x,m.z);if(q&&(q[0]!==gx||q[1]!==gz)&&menClear(u,gx,gz,q[0],q[1])){gx=q[0];gz=q[1];}}   // 밀 곳이 제자리면 검사할 것 없다(성능)   // 설 자리가 나무·덤불 안이면 바깥으로(05f4-veg)
     let dx=gx-m.x,dz=gz-m.z,d=Math.hypot(dx,dz);
     if(d>.006&&typeof vegSteer==='function'&&!(m.vfree>t)){const s=vegSteer(m.x,m.z,dx/d,dz/d,Math.min(d,.12));dx=s[0]*d;dz=s[1]*d;}   // 앞에 줄기가 있으면 돌아간다
-    if(d>.3)dash=Math.max(dash,1.7);else if(d>.12)dash=Math.max(dash,1.25);if(m.cat)dash=Math.max(dash,2);   // 뒤처진 병사는 달려서 따라붙는다
+    dash=Math.max(dash,1+.75*Math.max(0,Math.min(1,(d-.06)/.3)));   // 멀수록 조금씩 빨라진다(예전엔 1→1.25→1.7로 뚝뚝 바뀜)
+    if(m.cat)dash=Math.max(dash,2);   // 뒤처진 병사는 달려서 따라붙는다
     const crawl=m.pr>0&&!moving;m.crawl=crawl;let sp=base*(crawl?.35:dash)*(m.rl>0&&!moving?.6:1);
+    {const v0=m.spd||0,up=MEN.acc*dt;if(sp>v0+up)sp=Math.max(v0+up,base*.35);}   // 출발·가속은 몇 걸음에 걸쳐
     if(d>.006){const st=Math.min(d,sp*dt);let nx=m.x+dx/d*st,nz=m.z+dz/d*st;
       if(!menClear(u,m.x,m.z,nx,nz)){// 바로 앞이 막혔으면(주차 차 모서리·생울타리 끝) 옆으로 비껴 돌아간다: ±30°·±60°·±90° 중 처음 트인 쪽
         let sl=null;const a0=Math.atan2(dz,dx),sd=m.i%2?1:-1;
@@ -17691,8 +17693,10 @@ function v3Corpse(s,o,nat){if(!s.m.visible)return;const T=V3.T;let c;if(typeof v
   wrap.traverse(m=>{if(m.isMesh){if(!m.userData.keepMat)m.material=V3.corpseM||(V3.corpseM=new T.MeshStandardMaterial({color:'#4a463e',roughness:1}));m.userData.keepMat=1;m.userData.keepGeo=1;}});wrap.userData.keepGeo=1;wrap.userData.keepMat=1;
   V3.G.fx.add(wrap);
   // 발밑이 사라지면(건물 붕괴·지붕이 낮아짐) 떨어져 잔해·땅 위에 눕는다
-  const cr=Math.floor(s.wz),cc=Math.floor(s.wx);let vy=0,last=performance.now();
-  V3.fx.push({o:wrap,t0:performance.now(),dur:120000,upd:(o)=>{const now=performance.now(),dt=Math.min(.1,(now-last)/1000);last=now;if(!inb(cr,cc))return;
+  const cr=Math.floor(s.wz),cc=Math.floor(s.wx);let vy=0,last=performance.now();const t00=last,lie=typeof v3SoldierDead==='function'?c.children[0]:null;
+  V3.fx.push({o:wrap,t0:performance.now(),dur:120000,upd:(o)=>{const now=performance.now(),dt=Math.min(.1,(now-last)/1000);last=now;
+    if(lie&&lie.userData.fell!==1){const k=Math.min(1,(now-t00)/620),a=1.25*(1-k*k),px=-1.25*MU;lie.rotation.z=a;lie.position.set(px-px*Math.cos(a),-px*Math.sin(a)*(1-k),0);if(k>=1){lie.userData.fell=1;lie.position.set(0,0,0);lie.rotation.z=0;}}   // 발을 축으로 넘어진다
+    if(!inb(cr,cc))return;
     const x=G.map[cr][cc];const floor=x.t==='bldg'?Math.min(o.position.y,.06+bldgH(x)*FLOOR_H):v3Top(cr,cc)+.005;
     if(o.position.y>floor+.003){vy+=9.8*MU*12*dt;o.position.y=Math.max(floor,o.position.y-vy*dt);}else vy=0;}});
   s.m.visible=false;if(typeof dsScar==='function')dsScar('blood',s.wx,s.wz,.07);}
@@ -17854,7 +17858,7 @@ function v3Frame(now){if(!V3.on)return;requestAnimationFrame(typeof fastRaf==='f
   if(G&&G.elv&&typeof v3TY==='function'){const p=V3.cam.position,gy=v3TY(p.x,p.z)+.3;if(p.y<gy)p.y=gy;}   // 낮게 내려 봐도 언덕 속으로 들어가지 않게
   V3.cam.lookAt(s.x,ly,s.z);
   const fogK=V3.fogK||1;V3.scene.fog.near=s.d*.75*fogK;V3.scene.fog.far=s.d*2.8*fogK+10;
-  const sa=V3.sunAng||0;V3.sun.position.set(s.x-12*sa-4,18-Math.abs(sa)*6,s.z+8);V3.sun.target.position.set(s.x,0,s.z);
+  const sa=V3.sunAng||0;V3.sun.position.set(s.x-12*sa-4,18-Math.abs(sa)*10,s.z+8);V3.sun.target.position.set(s.x,0,s.z);
   const shs=Math.min(34,Math.max(10,s.d*.85));const sc=V3.sun.shadow.camera;if(Math.abs(sc.right-shs)>.5){sc.left=-shs;sc.right=shs;sc.top=shs;sc.bottom=-shs;sc.updateProjectionMatrix();}
   if(V3.press&&typeof prFrame==='function')prFrame(now,rdt);   // 종군기자 시점(07r)이 카메라를 넘겨받는다
   if(G)v3AnimUnits(rdt,now);if(typeof dsFrame==='function')dsFrame(now,dt);if(typeof v3AirFrame==='function')v3AirFrame(now,dt);if(typeof v3WarFrame==='function')v3WarFrame(now,dt);if(typeof sndFrame==='function')sndFrame(now);if(typeof v3FortFrame==='function')v3FortFrame();if(typeof v3EnvFrame==='function')v3EnvFrame(now,dt);if(typeof v3CampFrame==='function')v3CampFrame(now,dt);
@@ -18737,8 +18741,8 @@ function bmClimeApply(){const cl=bmClime();
   if(cl==='desert'){const T=V3.T,s=new T.Color('#d8c49c'),c=new T.Color();for(const k in KSTY)KSTY[k].c=KSTY[k].c.map(h=>'#'+c.set(h).lerp(s,.5).getHexString());
     ROOFC.splice(0,ROOFC.length,'#b9a382','#a8916e','#c4b08e','#9c8566');Object.assign(ENVP.day,{fog:'#c4ae8a',sky:'#e2d4b6',gr:'#8f7a5a',sun:'#fff0d4'});Object.assign(ENVP.dusk,{fog:'#a07a58'});}
   else if(cl==='winter'){ROOFC.splice(0,ROOFC.length,'#e8ebee','#dfe3e7','#d5dade','#eef0f2');Object.assign(ENVP.day,{fog:'#b4b9be',sky:'#d6dade',gr:'#a9aeb2',sun:'#fff6ec'});Object.assign(ENVP.dusk,{fog:'#958a8a',gr:'#8a8a90'});}
-  else if(cl==='autumn')Object.assign(ENVP.day,{fog:'#a08c70',gr:'#6e5a44'});}
-const BM_LEAF={temp:null,autumn:['#a0522d','#b8862f','#8b4513','#c46a2b','#9a6a2a','#7a5a2a'],winter:['#d9dee1','#cfd5d8','#e4e7e9'],desert:['#7d7a4a','#8a8452','#6e6c42']};
+  else if(cl==='autumn')Object.assign(ENVP.day,{fog:'#a9a598',gr:'#6e5a44'});}
+const BM_LEAF={temp:null,autumn:['#7d4a30','#8f7038','#6b4527','#95603a','#7b6236','#5f5a38'],winter:['#d9dee1','#cfd5d8','#e4e7e9'],desert:['#7d7a4a','#8a8452','#6e6c42']};
 const BM_PINE={temp:['#34402e','#3d4a34','#2e3a2a','#46513a'],autumn:['#34402e','#3d4a34','#2e3a2a'],winter:['#dfe3e6','#c9d0d3','#56604f','#e8ebed'],desert:['#5a5e3e','#4f5536']};
 const BM_HEDGE={temp:['#3f4a30','#46512f','#3a442c'],autumn:['#5a4a2a','#6b5530','#4f4a2c'],winter:['#c9cfd2','#b9c0c3','#d6dadc'],desert:['#6e6a44','#7a7450']};
 
@@ -18961,7 +18965,7 @@ function natMerge(parts){const T=V3.T;let n=0;const ps=parts.map(g=>g.index?g.to
   for(const g of ps){P.set(g.attributes.position.array,o);o+=g.attributes.position.array.length;g.dispose();}
   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(P,3));geo.computeVertexNormals();
   // 아래는 그늘져 어둡고 꼭대기는 볕을 받아 밝게(정점 색 × 그루마다 색)
-  let top=0;for(let i=1;i<P.length;i+=3)top=Math.max(top,P[i]);const C=new Float32Array(P.length);for(let i=0;i<P.length;i+=3){const v=.62+.55*Math.pow(P[i+1]/(top||1),1.3);C[i]=v;C[i+1]=v;C[i+2]=v*.96;}
+  let top=0;for(let i=1;i<P.length;i+=3)top=Math.max(top,P[i]);const C=new Float32Array(P.length);for(let i=0;i<P.length;i+=3){const v=.62+.55*Math.pow(Math.max(0,P[i+1])/(top||1),1.3);C[i]=v;C[i+1]=v;C[i+2]=v*.96;}
   geo.setAttribute('color',new T.BufferAttribute(C,3));return geo;}
 function natGeos(){if(NAT.geo)return NAT.geo;const T=V3.T;const G3={};
   const lump=(rad,sx,sy,sz,ox,oy,oz,seed)=>{
@@ -20560,7 +20564,7 @@ function solShader(m){m.onBeforeCompile=function(s,ren){const P=V3.T.Material.pr
   m.customProgramCacheKey=()=>'solcamo'+(V3.T.Material.prototype.customProgramCacheKey.call(m)||'');return m;}
 /* 세력마다 재질 하나(무늬만 다르다). 시신은 먼지 낀 어두운 색 */
 function solMat(n,dead){const id='sol'+(dead?'d':'')+n+(isRok(n)?'r':'');if(V3.matc.has(id))return V3.matc.get(id);const T=V3.T;
-  const m=solShader(new T.MeshStandardMaterial({vertexColors:true,roughness:.9,flatShading:true,map:solCamoTex(isRok(n)?'rk':SOL_PAT[n%4]),color:dead?'#8f8a80':'#ffffff'}));
+  const m=solShader(new T.MeshStandardMaterial({vertexColors:true,roughness:.9,map:solCamoTex(isRok(n)?'rk':SOL_PAT[n%4]),color:dead?'#8f8a80':'#ffffff'}));
   V3.matc.set(id,m);return m;}
 
 /* ---------- 짓는 도구 ---------- */
@@ -20575,16 +20579,19 @@ function solFrameX(o,xd,yd){const T=V3.T;const x=xd.clone().normalize();const y=
 function solIK(S,H,L1,L2,pole){const d=H.clone().sub(S);const L=d.length()||1e-4;const dir=d.clone().divideScalar(L);const Lc=Math.min(L,L1+L2-.002);
   const a=(L1*L1-L2*L2+Lc*Lc)/(2*Lc),h=Math.sqrt(Math.max(0,L1*L1-a*a));const pp=pole.clone().sub(dir.clone().multiplyScalar(pole.dot(dir)));if(pp.lengthSq()<1e-8)pp.set(0,0,1);pp.normalize();
   return S.clone().add(dir.multiplyScalar(a)).add(pp.multiplyScalar(h));}
+/* 팔다리: 네모 토막 대신 위아래가 둥글게 좁아지는 통. 몸통·조끼처럼 큰 상자는 모서리를 깎는다 */
+function solLimb(w,L,d){const T=V3.T,r=w*.54,h=L/2,g=new T.LatheGeometry([[r*.45,-h],[r*.86,-h+r*.42],[r*.94,-h*.35],[r,h*.35],[r*.9,h-r*.42],[r*.45,h]].map(p=>new T.Vector2(p[0],p[1])),7);g.scale(1,1,d/w);return g;}
+function solBox(w,h,d){const m=Math.min(w,h,d);return m>=.09&&typeof rl3Cham==='function'?rl3Cham(w,h,d,m*.24).clone():new V3.T.BoxGeometry(w,h,d);}
 /* 부품 목록 P에 담는다. 부품: {g, M(미터 단위 행렬), c, cam} */
 function solKit(P){const T=V3.T;const tmp=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler(),sc=new T.Vector3(1,1,1),up=new T.Vector3(0,1,0);
   const put=(F,g,c,cam,x,y,z,rx,ry,rz)=>{e.set(rx||0,ry||0,rz||0);q.setFromEuler(e);tmp.compose(solV(x||0,y||0,z||0),q,sc);P.push({g,M:F.clone().multiply(tmp),c,cam:cam?1:0});};
   const K={
-    box:(F,w,h,d,x,y,z,c,cam,rx,ry,rz)=>put(F,new T.BoxGeometry(w,h,d),c,cam,x,y,z,rx,ry,rz),
+    box:(F,w,h,d,x,y,z,c,cam,rx,ry,rz)=>put(F,solBox(w,h,d),c,cam,x,y,z,rx,ry,rz),
     sph:(F,r,x,y,z,c,cam,sx,sy,sz,th)=>{const g=new T.SphereGeometry(r,7,th?3:5,0,Math.PI*2,0,th||Math.PI);if(sx)g.scale(sx,sy,sz);put(F,g,c,cam,x,y,z);},
     cyl:(F,r1,r2,h,x,y,z,c,cam,rx,ry,rz,n)=>put(F,new T.CylinderGeometry(r1,r2,h,Math.min(n||6,6),1,false),c,cam,x,y,z,rx,ry,rz),
     /* 두 점(월드, 미터)을 잇는 토막 */
     seg:(a,b,w,d,c,cam)=>{const v=b.clone().sub(a);const L=v.length();if(L<1e-4)return;q.setFromUnitVectors(up,v.clone().divideScalar(L));
-      tmp.compose(a.clone().add(b).multiplyScalar(.5),q,sc);P.push({g:new T.BoxGeometry(w,L+w*.35,d),M:tmp.clone(),c,cam:cam?1:0});},
+      tmp.compose(a.clone().add(b).multiplyScalar(.5),q,sc);P.push({g:solLimb(w,L+w*.3,d),M:tmp.clone(),c,cam:cam?1:0});},
     /* 점에 놓는 상자, 축을 X 방향 d·위 u로 */
     at:(p,d,u,w,h,dd,c,cam)=>{P.push({g:new T.BoxGeometry(w,h,dd),M:solFrameX(p,d,u),c,cam:cam?1:0});},
   };return K;}
@@ -20660,7 +20667,7 @@ const SOL_POSE={
   dead:{pel:[-.45,.11,0],tor:[1,.02,.18],chest:[-.2,1,-.35],legs:'dead',up:'dead',head:'body'},
 };
 const SOL_LAUNCH={at:1,aa:1,atgm:1,tb:1};
-function solBody(s,pose){const T=V3.T,P=[],K=solKit(P),Q=SOL_POSE[pose]||SOL_POSE.move,kind=s.kind;
+function solBody(s,pose,noLegs){const T=V3.T,P=[],K=solKit(P),Q=SOL_POSE[pose]||SOL_POSE.move,kind=s.kind;
   const pel=solV(...Q.pel),tY=solV(...Q.tor).normalize(),tX=Q.chest?solV(...Q.chest):solV(1,0,0);
   const TF=solFrameY(pel,tX,tY);const L=(x,y,z)=>solV(x,y,z).applyMatrix4(TF);                     // 몸통 좌표 → 월드
   const TR=new V3.T.Matrix3().setFromMatrix4(TF);const Ld=(x,y,z)=>solV(x,y,z).applyMatrix3(TR);                 // 몸통 방향 → 월드(길이 유지)
@@ -20725,7 +20732,7 @@ function solBody(s,pose){const T=V3.T,P=[],K=solKit(P),Q=SOL_POSE[pose]||SOL_POS
     K.seg(E,W,.088,.085,ar,s.topC);K.seg(W,H.clone().add(hand.multiplyScalar(.03)),.085,.06,s.glove);
     if(kind==='medic')K.seg(S.clone().lerp(E,.3),S.clone().lerp(E,.55),.115,.11,'#e9e6dc');}               // 위생병 완장
   /* 다리(서 있는 자세는 따로 그린다) */
-  if(Q.legs!=='sep')solLegs(K,s,Q.legs,TF,L);
+  if(Q.legs!=='sep'&&!noLegs)solLegs(K,s,Q.legs,TF,L);
   return solMerge(P);}
 /* 머리(머리 좌표: 머리 가운데, Y 정수리, X 얼굴) */
 function solHead(K,F,s){const dk='#262624';
@@ -22129,28 +22136,96 @@ function v3MenAnim(o,uu,dt,now,fa){const M=uu._men,S=o.userData.sold;const ox=o.
     if(ins){y=ins.y||0;if(ins.stair&&ins.x!=null){gx=ins.x;gz=ins.z;}}
     const pk=ins&&!ins.stair&&!moving&&typeof v3WinPeek==='function'?v3WinPeek(uu,m,t):null;if(pk){gx=pk.x;gz=pk.z;y+=pk.y;}   // 창가 병사: 쏠 때 창 밖으로 몸을 내민다
     const dx=gx-s.wx,dz=gz-s.wz,d=Math.hypot(dx,dz);
-    if(d>.8){s.wx=gx;s.wz=gz;}else{s.wx+=dx*k;s.wz+=dz*k;}
-    const v=ins&&ins.stair?d*k/dt:m.spd;s.spd+=(v-s.spd)*Math.min(1,dt*8);
+    const x0=s.wx,z0=s.wz;if(d>.8||!(dt<.5)){s.wx=gx;s.wz=gz;s.vx=s.vz=0;}
+    else if(typeof gaitDamp==='function'){const tau=GAIT.tau/Math.max(1,G.spd||1);[s.wx,s.vx]=gaitDamp(s.wx,gx,s.vx||0,tau,dt);[s.wz,s.vz]=gaitDamp(s.wz,gz,s.vz||0,tau,dt);}
+    else{s.wx+=dx*k;s.wz+=dz*k;}
+    const v=d>.8?0:Math.hypot(s.wx-x0,s.wz-z0)/dt;s.spd+=(v-s.spd)*Math.min(1,dt*12);   // 화면에서 실제로 움직인 빠르기(발걸음이 여기에 맞는다)
     const fig=s.m;
     const prone=m.pr>0||(!moving&&uu.supp>0&&m.spd<.05);
     const kneel=!prone&&m.spd<.05&&(m.rl>0||t-m.ft<2.5||m.hold||uu.tgt!=null);
-    const head=ins&&ins.stair&&s.spd>.05?Math.atan2(dz,dx):pk?pk.f:m.f;
-    let cur=fig.rotation.y,want=-head,dd=want-cur;while(dd>Math.PI)dd-=2*Math.PI;while(dd<-Math.PI)dd+=2*Math.PI;fig.rotation.y=cur+dd*Math.min(1,dt*9);
+    const mvA=Math.atan2(s.vz||0,s.vx||0),aimN=t-m.ft<1.2;const head=pk?pk.f:s.spd>.05&&!aimN?mvA:m.f;
+    let cur=fig.rotation.y,want=-head,dd=want-cur;while(dd>Math.PI)dd-=2*Math.PI;while(dd<-Math.PI)dd+=2*Math.PI;fig.rotation.y=cur+dd*(1-Math.exp(-dt*(prone?4:7.5)));
     /* 자세: 다른 코드가 m.pose를 정했으면 그것(point→signal, crawl→prone 등 없는 이름은 가까운 자세로), 아니면 상황으로 고른다 */
     let pz=m.pose||(m.down?'down':prone?(moving&&m.spd>.05?'crawl':'prone'):pk?'aim':moving?(t-m.ft<1.2?'aim':'move'):m.rl>0?'reload':kneel?'kneel':'move');
     if(pz==='lean')pz=(m.leanS||1)>0?'leanR':'leanL';
-    if(pz==='crawl'&&Math.floor(now/420+s.ph)%2)pz='crawl2';
-    if(typeof v3FigPose==='function'){const U=fig.userData;if(U.pose!==pz){if(s.pw!==pz){s.pw=pz;s.pwt=0;}s.pwt=(s.pwt||0)+dt;
+        const rig=typeof gaitPose==='function'&&fig.userData.tor&&fig.userData.tor.userData.rec;
+    if(rig){if(s.pw!==pz){s.pw=pz;s.pwt=0;}s.pwt=(s.pwt||0)+dt;const q=s.pwt>.14||!s.g||pz==='down'?pz:s.g.pose;   // 잠깐 스치는 자세는 무시
+      gaitPose(fig,s,q,s.spd/MU/(fig.scale.x||1),mvA+fig.rotation.y,dt,now);}
+    else if(typeof v3FigPose==='function'){const U=fig.userData;if(U.pose!==pz){if(s.pw!==pz){s.pw=pz;s.pwt=0;}s.pwt=(s.pwt||0)+dt;
       if(s.pwt>.14||pz==='crawl'||pz==='crawl2'||U.pose==='crawl'||U.pose==='crawl2')v3FigPose(fig,pz);}else s.pw=pz;}
     else{const tilt=prone?-1.42:0;fig.rotation.z+=(tilt-fig.rotation.z)*Math.min(1,dt*7);const sy=kneel?.72:1;fig.scale.y+=(sy-fig.scale.y)*Math.min(1,dt*7);}
     const standing=!fig.userData.pose||{move:1,aim:1,signal:1,carry:1,point:1,leanL:1,leanR:1}[fig.userData.pose];
     if(pk){s.py=(s.py??y)+(y-(s.py??y))*k;y=s.py;}else s.py=y;   // 창턱으로 오르내림은 부드럽게
     fig.position.set(s.wx-ox,y+(prone&&typeof v3FigPose!=='function'?.012:0)-(typeof trenchAt==='function'&&trenchAt(s.wx,s.wz)?.9*MU:0),s.wz-oz);/* 참호 안 병사는 허리까지 잠긴다 */
     const gait=prone?.25:1,sw=Math.min(1,s.spd/.35)*Math.sin(now/(prone?160:70)+s.ph)*.7*gait;
-    if(fig.userData.legL&&standing){fig.userData.legL.rotation.z=sw;fig.userData.legR.rotation.z=-sw;}});}
+    if(!rig&&fig.userData.legL&&standing){fig.userData.legL.rotation.z=sw;fig.userData.legR.rotation.z=-sw;}});}
 /* 분대 사격 연출: 쏜 병사마다 예광탄 하나씩 */
 {const _f=v3FxFire;v3FxFire=function(a,r,c){const args=[...arguments];if(!a||!UT[a.type]||UT[a.type].cls!=='inf'||!a._sh||a._sh.length<2)return _f.apply(null,args);
   const sh=a._sh.slice(0,4);sh.forEach((i,k)=>{const go=()=>{if(!G||!V3.uo.has(a.id))return;const keep=a._sh;a._sh=[i];try{_f.apply(null,args);}finally{a._sh=keep;}};if(k===0)go();else setTimeout(go,k*55+Math.random()*60);});};}
+
+/* ---- 07s1-gait.js ---- */
+/* ===================== 3D: 이어지는 병사 움직임 =====================
+   2026-12-31 "보병 움직임을 실제처럼. 너무 레고 같이 뚝딱뚝딱 움직여". 예전 병사는 통짜 다리 두 개를 시계에 맞춰 흔들고,
+   자세가 바뀌면 다른 모형으로 순간에 바뀌었다. 이제
+   1) 다리는 허벅지·정강이 두 마디다. 발이 땅을 디딘 동안에는 그 자리에 붙어 있고(미끄러지지 않음), 보폭은 실제로 간 거리에서 나온다.
+      빠르면 보폭이 커지고 몸이 앞으로 숙는다. 옆걸음·뒷걸음은 가는 방향으로 발을 뗀다.
+   2) 자세(서기·무릎·엎드림·기기)가 바뀌면 골반 높이·몸통 기울기·발 자리가 지금 자세에서 새 자세로 이어진다.
+   3) 위치는 시뮬레이션이 0.1초마다 옮기는 것을 부드럽게 따라간다.
+   그리는 덩어리는 여전히 묶어 그린다(07z-inst). 단위는 미터(MU를 곱해 칸), 병사 모형 좌표: X 앞, Y 위, Z 오른쪽. */
+const GAIT={hip:.1,ank:.08,L1:.46,L2:.45,v0:.12,v1:.55,tau:.15};
+/* 자세마다 발(왼·오른) 자리. y는 발목 높이 */
+const GAIT_FT={sep:[[.13,.08,-.13],[-.12,.08,.14]],kneel:[[.38,.09,-.14],[-.36,.19,.15]],prone:[[-1.38,.2,-.26],[-1.38,.2,.26]],crawlA:[[-1.25,.18,-.3],[-1.25,.18,.3]]};
+function gaitThigh(s){const P=[],K=solKit(P),pc=s.pantsC;K.seg(solV(0,.03,0),solV(0,-GAIT.L1,0),.165,.17,s.pants,pc);return solMerge(P);}
+function gaitShin(s){const P=[],K=solKit(P),pc=s.pantsC;K.sph(new V3.T.Matrix4(),.078,0,0,0,s.pants,pc);K.seg(solV(0,.02,0),solV(0,-GAIT.L2+.04,0),.125,.13,s.pants,pc);
+  if(s.knee)K.at(solV(.06,-.01,0),solV(0,-1,0),solV(1,0,0),.12,.05,.12,'#2d2e2a');
+  K.at(solV(.05,-GAIT.L2-.035,0),solV(1,0,0),solV(0,1,0),.27,.09,.105,'#2e2a24');K.seg(solV(0,-GAIT.L2+.12,0),solV(0,-GAIT.L2-.02,0),.12,.12,'#2e2a24');return solMerge(P);}
+/* 다리를 두 마디로 바꿔 끼운다. 다른 코드가 쓰는 legL·legR(엉덩이 축)은 그대로 */
+{const _s=v3SoldierM;v3SoldierM=function(n,kind){const g=_s(n,kind),U=g.userData,R=V3.solByGeo&&V3.solByGeo.get(U.tor.geometry);if(!R)return g;
+  U.tor.userData.rec=R;if(!R.th){R.th=gaitThigh(R.s);R.sh=gaitShin(R.s);}
+  for(const l of [U.legL,U.legR]){l.geometry=R.th;const k=new V3.T.Mesh(R.sh,l.material);k.castShadow=true;k.position.y=-GAIT.L1*MU;k.userData.keepGeo=1;l.add(k);l.userData.shin=k;if(typeof instReg==='function')instReg(k);}
+  return g;};}
+const gaitTilt=Q=>Math.atan2(Q.tor[0],Q.tor[1]);
+function gaitGeo(R,pose){R.up=R.up||{};return R.up[pose]||(R.up[pose]=solBody(R.s,pose,true));}
+/* 엉덩이(hx,hy,hz)에서 발목(ax,ay,az)까지 두 마디로 잇는다. 무릎은 앞(또는 아래)으로 굽는다 */
+function gaitLeg(l,hx,hy,hz,ax,ay,az){const a=GAIT.L1,b=GAIT.L2,dx=ax-hx,dy=ay-hy,dz=az-hz,h=Math.hypot(dy,dz)||1e-4,L=Math.max(.16,Math.min(a+b-.004,Math.hypot(dx,h)));
+  const sw=Math.atan2(dx,h),A=Math.acos(Math.max(-1,Math.min(1,(a*a+L*L-b*b)/(2*a*L)))),K=Math.PI-Math.acos(Math.max(-1,Math.min(1,(a*a+b*b-L*L)/(2*a*b))));
+  l.position.set(hx*MU,hy*MU,hz*MU);l.rotation.set(Math.atan2(-dz,Math.max(.02,-dy)),0,sw+A);l.userData.shin.rotation.z=-K;}
+/* 걸음 한 발: 위상 u(0~1)에서 [앞뒤 자리, 높이]. d = 땅에 붙어 있는 비율, S = 그동안 몸이 나아가는 거리 */
+function gaitFoot(u,d,S,lift){if(u<d)return [S*(.5-u/d),0];const w=(u-d)/(1-d),e=w*w*(3-2*w);return [S*(e-.5),lift*Math.sin(Math.PI*Math.pow(w,.8))];}
+/* 병사 하나, 한 프레임. pz 자세, v 빠르기(m/s), dir 가는 방향(병사 정면 기준 각), act: 겨누는 중 */
+function gaitPose(fig,s,pz,v,dir,dt,now){const U=fig.userData,body=U.tor,R=body.userData.rec;if(!R)return false;
+  let g=s.g;
+  if(pz==='down'||pz==='dead'){if(g){s.g=null;body.position.set(0,0,0);body.rotation.set(0,0,0);U.pose=null;}v3FigPose(fig,pz);return true;}
+  if(pz==='crawl2')pz='crawl';const Q=SOL_POSE[pz]||SOL_POSE.move,crawl=pz==='crawl',low=crawl||pz==='prone',kn=pz==='kneel'||pz==='reload';
+  const ft=GAIT_FT[Q.legs]||GAIT_FT.sep;
+  if(!g){g=s.g={ph:(s.ph||0)%1,pose:null,th:gaitTilt(Q),ro:0,px:Q.pel[0],py:Q.pel[1],f:ft.map(a=>a.slice()),w:0,yaw:0};body.rotation.order='YXZ';U.legL.visible=U.legR.visible=true;U.legL.rotation.order=U.legR.rotation.order='XYZ';}
+  if(g.pose!==pz){body.geometry=gaitGeo(R,pz);g.pose=U.pose=pz;U.legL.visible=U.legR.visible=true;}
+  const run=Math.max(0,Math.min(1,(v-1.4)/2.6)),want=Math.max(0,Math.min(1,(v-GAIT.v0)/(GAIT.v1-GAIT.v0)));g.w+=(want-g.w)*(1-Math.exp(-dt*11));
+  // 한 바퀴(두 걸음) 거리. 1초에 두 바퀴 남짓보다 빨리 구르지 않게 빠르면 보폭을 늘리고, 그만큼 땅을 딛는 시간을 줄인다(전력 질주)
+  const cyc=low?Math.max(.95,v/1.5):Math.max(.86+.5*Math.min(v,4),v/2.15),d=low?.6:Math.min(.62-.2*run,.98/cyc),S=low?Math.min(.6,d*cyc):d*cyc;
+  g.ph=(g.ph+v*dt/cyc)%1;const p2=g.ph*Math.PI*2,w=g.w;
+  // 몸통·골반이 갈 곳
+  const lean=low?0:(.05+.17*run+.1*Math.min(1,Math.max(0,v-4)/8))*w*Math.cos(dir),th=gaitTilt(Q)+lean+(low?0:Math.sin(now/1100+(s.ph||0)*3)*.012),ro=Math.atan2(Q.tor[2],Q.tor[1]);
+  const reach=low?9:Math.sqrt(Math.max(.2,.81-S*S*.2))+GAIT.ank,py=low||kn?Q.pel[1]+(kn?w*.12:0):Math.min(Q.pel[1],Q.pel[1]*(1-w)+Math.min(Q.pel[1],reach)*w);
+  const k=1-Math.exp(-dt*(low||g.py<.4?4.6:7.5));g.th+=(th-g.th)*k;g.ro+=(ro-g.ro)*k;g.px+=(Q.pel[0]-g.px)*k;g.py+=(py-g.py)*k;
+  // 걸음에 맞춘 출렁임: 한 걸음에 한 번 오르내리고, 딛는 쪽으로 기울고, 어깨가 다리와 엇갈려 돈다
+  const bob=low?0:w*(.018+.03*run)*Math.sin(p2*2+.6),sway=(low?.05:.022)*w*Math.sin(p2),tw=(low?.13:.07+.07*run)*w*Math.sin(p2+.4);
+  const hy=g.py+bob,cd=Math.cos(dir),sd=Math.sin(dir);
+  // 몸통: 구운 자세(기울기 Q.tor, 골반 Q.pel)를 지금 기울기·골반으로 옮긴다
+  const dz=-(g.th-gaitTilt(Q)),c=Math.cos(dz),n=Math.sin(dz);body.rotation.set(g.ro-ro+sway*1.4,tw,dz);
+  body.position.set((g.px-(Q.pel[0]*c-Q.pel[1]*n))*MU,(hy-(Q.pel[0]*n+Q.pel[1]*c))*MU,sway*MU);
+  // 발
+  const sk=1-Math.exp(-dt*9),liftH=low?.05:.07+.2*run+.14*Math.min(1,Math.max(0,v-4)/8);
+  for(let i=0;i<2;i++){const f=g.f[i],b=ft[i],G2=gaitFoot((g.ph+i*.5)%1,d,S,liftH),sg=i?1:-1;
+    for(let a=0;a<3;a++)f[a]+=(b[a]-f[a])*sk;
+    const step=Math.min(.09,Math.hypot(b[0]-f[0],b[2]-f[2])*.35);   // 자세를 바꿀 때는 발을 살짝 들어 옮긴다
+    let ax,ay,az;if(low){ax=f[0]+w*(G2[0]*.75+.12);ay=f[1]+w*G2[1];az=f[2]+w*sg*.1*(1+Math.sin(p2+i*Math.PI));}
+    else{const gx=g.px*.5-.02+G2[0]*cd,gz=sg*(.1-.03*run)+G2[0]*sd;ax=f[0]*(1-w)+gx*w;ay=f[1]*(1-w)+(GAIT.ank+G2[1])*w+step*(1-w);az=f[2]*(1-w)+gz*w;}
+    const hx=g.px+Math.sin(tw)*-sg*.05,hz=sg*GAIT.hip+sway;
+    gaitLeg(i?U.legR:U.legL,hx,hy,hz,ax,ay,az);}
+  return true;}
+/* 부드럽게 따라가기(임계 감쇠): [새 값, 새 속도] */
+function gaitDamp(x,to,v,tau,dt){const o=2/tau,q=o*dt,e=1/(1+q+.48*q*q+.235*q*q*q),c=x-to,t=(v+o*c)*dt;return [to+(c+t)*e,(v-o*t)*e];}
 
 /* ---- 07s2-bldg.js ---- */
 /* ===================== 3D: 건물 안 병사 보이기 (2026-11-30, 05k2-bldg와 짝) =====================
@@ -23419,6 +23494,7 @@ void main(){vec3 c=texture2D(tCol,vUv).rgb;float d=texture2D(tDep,vUv).x;
   const raw=ren.render.bind(ren);ren.info.autoReset=false;
   Object.assign(GRADE,{rt,mat,sc,cam:new T.OrthographicCamera(-1,1,1,-1,0,1),raw,v2:new T.Vector2(),dir:new T.Vector3()});
   ren.render=function(scene,cam){ren.info.reset();
+    if(!grOn()&&!GRADE.skip&&ren.getRenderTarget()===null&&typeof filmWant==='function'&&filmWant(scene,cam))return filmRender(raw,scene,cam);   // 07zzo: 선명일 때의 후처리
     if(!grOn()||GRADE.skip||scene!==V3.scene||ren.getRenderTarget()!==null||!cam.isPerspectiveCamera)return raw(scene,cam);
     const s=ren.getDrawingBufferSize(GRADE.v2);if(rt.width!==s.x||rt.height!==s.y)rt.setSize(s.x,s.y);
     ren.setRenderTarget(rt);raw(scene,cam);ren.setRenderTarget(null);
@@ -29296,7 +29372,11 @@ function rl3Wear(mat,o){if(!mat||mat.userData.rl3w||!rl3On())return mat;mat.user
     if(o.rust)F+=`
    {float rs=rl3N(vec3(q.x*5.,q.y*.22,q.z*5.));float rb=rl3N(q*1.3+5.);float run=side*smoothstep(.68,.86,rs)*smoothstep(.35,.7,rb);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.33,.22,.15),run*${(+o.rust).toFixed(3)}*.6);}`;
     if(o.leaf)F+=`
-   {float lv=rl3N(q*${(+o.leaf).toFixed(3)})*.55+rl3N(q*${(o.leaf*2.7).toFixed(3)})*.45;diffuseColor.rgb*=.72+.5*lv;float gap=smoothstep(.62,.8,rl3N(q*${(o.leaf*1.6).toFixed(3)}+7.));diffuseColor.rgb*=1.-.35*gap;}`;
+   {float lv=rl3N(q*${(+o.leaf).toFixed(3)})*.55+rl3N(q*${(o.leaf*2.7).toFixed(3)})*.45;diffuseColor.rgb*=.72+.5*lv;float gap=smoothstep(.62,.8,rl3N(q*${(o.leaf*1.6).toFixed(3)}+7.));diffuseColor.rgb*=1.-.35*gap;
+    #ifndef FILM_LO
+    float ed=abs(dot(normalize(vNormal),normalize(vViewPosition)));float hl=rl3N(q*${(o.leaf*1.15).toFixed(3)}+3.)*.6+rl3N(q*${(o.leaf*2.6).toFixed(3)})*.4;if(hl>.42+ed*.75)discard;diffuseColor.rgb*=.8+.35*smoothstep(-.2,.9,vR3N.y);
+    #endif
+    }`;
     else F+=`
    {float st=rl3N(vec3(q.x*4.,q.y*.3,q.z*4.));diffuseColor.rgb*=1.-side*.1*smoothstep(.5,.85,st);diffuseColor.rgb*=1.+.05*smoothstep(.75,.98,vR3N.y);}`;
     F+='}';
@@ -30285,13 +30365,167 @@ function fastRaf(now){if(!FAST.off&&V3.on&&now-(V3.last||0)<FAST.gap-1&&now>=(V3
 
 /* 해상도 자동 조절. 한 번 낮추면 새로고침할 때까지 그대로 둔다(오르내리면 화면이 깜빡인다) */
 if(typeof v3PixelRatio==='function'){const f=v3PixelRatio;v3PixelRatio=function(){const p=f.apply(this,arguments);return FAST.off||FAST.scale===1?p:Math.max(Math.min(p,.5),p*FAST.scale);};}
-function fastMeasure(now){const m=FAST.m;if(!G||G.boot||G.over||LITE.mode==='off'||LITE.on||V3.press||FAST.scale<=FAST.minScale)return;
+function fastMeasure(now){const m=FAST.m;if(!G||G.boot||G.over||LITE.mode==='off'||LITE.on||V3.press||FAST.scale<=FAST.minScale&&!(typeof FILM==='object'&&FILM.force==null&&FILM.q>0))return;
   if(typeof document!=='undefined'&&document.visibilityState==='hidden'){m.t0=0;return;}
   if(!m.warm)m.warm=now+5000;if(now<m.warm)return;
   if(m.last&&now-m.last>400)m.t0=0;m.last=now;if(!m.t0){m.t0=now;m.n=0;return;}m.n++;
-  if(now-m.t0>=3000){const fps=m.n*1000/(now-m.t0);m.t0=0;if(fps<40){FAST.scale=Math.max(FAST.minScale,FAST.scale*.85);m.warm=now+1500;v3Size();}}}
+  if(now-m.t0>=3000){const fps=m.n*1000/(now-m.t0);m.t0=0;if(fps<40){if(typeof filmDown==='function'&&filmDown()){m.warm=now+1500;return;}FAST.scale=Math.max(FAST.minScale,FAST.scale*.85);m.warm=now+1500;v3Size();}}}
 
 if(typeof startView==='function'){const f=startView;startView=async function(){const r=await f.apply(this,arguments);try{fastHook();}catch(e){console.warn('fast',e);}return r;};}
+
+/* ---- 07zzo-film.js ---- */
+/* ===================== 3D: 영화 같은 빛 (하늘·대기·빛 번짐·그늘) =====================
+   2026-12-31 레퍼런스 사진(발사 순간, 밤하늘에서 쏟아지는 미사일, 흙먼지 속 전차): "빛 질감과 디테일을 이런 식으로".
+   비싼 실시간 조명 대신 화면 한 장에 한 번만 하는 계산과 미리 계산해 둔 그림으로 낸다.
+   1) 하늘: 지평선은 안개색, 위로 갈수록 하늘색. 해 둘레가 환하고 옅은 구름이 흐른다. 밤에 불이 많으면 지평선이 주황으로 물든다.
+   2) 미리 계산한 그늘: 건물 밑·골목의 그늘과 땅의 얼룩을 전장의 안개 그림(V3.fowT)의 남는 칸(G·B)에 한 번 적어 둔다. 그릴 때 드는 값은 없다.
+   3) 후처리(FILM.q 1 이상): 낮게 깔린 대기(해 쪽은 따뜻하게), 밝은 빛 번짐, 색보정, 계단 없애기. 2(높음)면 구석 그늘과 높은 해상도까지.
+   4) 반사: 차량·유리가 하늘빛을 받는다(작은 하늘 그림 한 장, 시간대가 바뀔 때만 다시 만든다).
+   단계 FILM.q: 0 가볍게(하늘과 그늘만) · 1 보통 · 2 높음. 그래픽카드를 보고 고르고, 느리면 07zzn이 재서 한 단계씩 내린다.
+   화면만 바꾼다. 규칙과 난수는 건드리지 않는다. */
+const FILM={q:1,key:'triad-film',force:null,rt:null,heat:0,glow:0,envT:'',raw:null,soft:false};
+try{if(typeof localStorage!=='undefined'){const v=localStorage.getItem(FILM.key);if(v==='2')FILM.force=2;}}catch(e){}
+const filmQ=()=>typeof LITE==='object'&&LITE.on?0:FILM.force??FILM.q;
+
+/* 그래픽카드 이름으로 처음 단계를 고른다. CPU로 그리는 환경(가상 PC·드라이버 없음)이면 저사양부터 */
+function filmPick(name,cores,touch){const s=String(name||'');if(/swiftshader|llvmpipe|softpipe|basic render|software/i.test(s))return 0;
+  if(touch)return 1;if(/nvidia|geforce|quadro|rtx|gtx|radeon (rx|pro)|apple m\d|arc\(?tm|\barc a\d/i.test(s)&&!/geforce (8|9|g|gt )|mx1\d0/i.test(s)&&cores>4)return 2;return 1;}
+function filmGpu(ren){try{const g=ren.getContext(),x=g.getExtension('WEBGL_debug_renderer_info');return x?g.getParameter(x.UNMASKED_RENDERER_WEBGL):'';}catch(e){return '';}}
+
+/* ---------- 1) 하늘 ---------- */
+const FILM_NOISE=`float fh(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.55);}
+float fn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(fh(i),fh(i+vec2(1.,0.)),f.x),mix(fh(i+vec2(0.,1.)),fh(i+vec2(1.,1.)),f.x),f.y);}`;
+function filmSky(){const T=V3.T;const m=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,fog:false,
+  uniforms:{hor:{value:new T.Color()},zen:{value:new T.Color()},sunC:{value:new T.Color()},sunD:{value:new T.Vector3(0,1,0)},glow:{value:0},cl:{value:1},t:{value:0},nk:{value:0}},
+  vertexShader:'varying vec3 vD;void main(){vD=position;vec4 p=projectionMatrix*vec4(mat3(viewMatrix)*position,1.);gl_Position=p.xyww;}',
+  fragmentShader:`uniform vec3 hor,zen,sunC,sunD;uniform float glow,cl,t,nk;varying vec3 vD;${FILM_NOISE}
+void main(){vec3 d=normalize(vD);float h=max(d.y,0.);vec3 c=mix(hor,zen,1.-exp(-h*3.6));
+  float s=max(dot(d,sunD),0.);c+=sunC*(pow(s,6.)*.10+pow(s,60.)*.35+smoothstep(.9994,.9998,s)*6.*(1.-nk));
+  if(cl>0.&&h>.015){vec2 p=d.xz/(h+.16)*1.1+t;float n=fn(p*1.3)*.5+fn(p*2.9)*.3+fn(p*6.1)*.2;float k=smoothstep(.42,.78,n)*smoothstep(.015,.2,h);
+    c=mix(c,mix(hor*1.12,vec3(1.)*dot(hor,vec3(.33))*1.5+sunC*.08*s,.5)*(1.-.35*nk),k*.62);}
+  c+=vec3(1.,.34,.09)*glow*exp(-h*5.)*(.7+.5*fn(d.xz*4.+t));
+  gl_FragColor=vec4(c,1.);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`});
+  const o=new T.Mesh(new T.SphereGeometry(1,24,12),m);o.frustumCulled=false;o.renderOrder=-100;o.raycast=()=>{};o.userData.keepGeo=1;o.name='film-sky';V3.scene.add(o);FILM.sky=o;}
+/* 한낮 안개색: 누런 갈색 대신 맑은 회청색 */
+if(typeof ENVP==='object'){Object.assign(ENVP.day,{fog:'#a3aaae',sky:'#cdd8e2',sun:'#ffe6c2',si:2.7,hi:1.02});Object.assign(ENVP.dusk,{sun:'#ff9550',si:3.1,fog:'#a87e64',sky:'#c4b3b4'});}
+const FILM_ZEN={day:'#5f86ad',dusk:'#4b5a80',night:'#060a14'};
+function filmLight(dt){if(!FILM.sky||!G)return;const U=FILM.sky.material.uniforms,s=V3;
+  const nk=typeof nightK==='function'?nightK():0,dk=typeof duskK==='function'?duskK():0,wr=typeof ENV3==='object'?Math.max(ENV3.wr||0,(ENV3.wf||0)*.9):0;
+  // 밤의 불빛: 터질 때마다 달아올랐다가 식고, 불난 건물만큼 남는다
+  FILM.heat*=Math.exp(-dt/5);const want=Math.min(1,FILM.heat*.16+(G.fires&&(G.fires.length||G.fires.size)||0)*.05)*Math.max(nk,dk*.35);FILM.glow+=(want-FILM.glow)*Math.min(1,dt*2.5);const g=FILM.glow;
+  const C=FILM.c||(FILM.c=[0,1,2,3].map(()=>new s.T.Color()));const nvg=UI.nvg?1:0;
+  if(g>.005&&!nvg){s.scene.fog.color.lerp(C[0].set('#4a2512'),g*.55);if(s.scene.background&&s.scene.background.isColor)s.scene.background.copy(s.scene.fog.color);s.hemi.color.lerp(C[1].set('#c86a34'),g*.4);s.hemi.intensity+=g*.25;}
+  U.hor.value.copy(s.scene.fog.color);C[2].set(FILM_ZEN.day).lerp(C[3].set(FILM_ZEN.dusk),dk).lerp(C[3].set(FILM_ZEN.night),nk).lerp(s.scene.fog.color,.25+.7*Math.min(1,wr));U.zen.value.copy(nvg?s.scene.fog.color:C[2]);
+  U.sunC.value.copy(s.sun.color).multiplyScalar(s.sun.intensity*(1-.85*wr)*(nvg?0:1));U.sunD.value.copy(s.sun.position).sub(s.sun.target.position).normalize();
+  U.glow.value=nvg?0:g*.4;U.cl.value=filmQ()>0?1:0;U.t.value=(G.time||0)*.004;U.nk.value=nk;
+  if(typeof PFX==='object'&&PFX.on&&g>.005)for(const B of [PFX.s,PFX.a]){const a=B.mesh.material.uniforms.uAmb.value;a.r+=g*.34;a.g+=g*.13;a.b+=g*.035;}
+  filmEnv(nk,dk);}
+
+/* ---------- 4) 반사: 하늘 그림 ---------- */
+function filmEnv(nk,dk){const T=V3.T,ren=V3.ren;const on=filmQ()>0;if(!on){if(V3.scene.environment)V3.scene.environment=null;FILM.envT='';return;}
+  const k=[Math.round(nk*4),Math.round(dk*4),G.wx||'',G.seed].join();if(FILM.envT===k)return;const now=performance.now();if(FILM.envAt&&now-FILM.envAt<4000&&FILM.envT)return;FILM.envT=k;FILM.envAt=now;
+  try{if(!FILM.pm){FILM.pm=new T.PMREMGenerator(ren);FILM.envS=new T.Scene();const m=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:{a:{value:new T.Color()},b:{value:new T.Color()},g:{value:new T.Color()}},
+      vertexShader:'varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      fragmentShader:'uniform vec3 a,b,g;varying vec3 vD;void main(){float h=normalize(vD).y;gl_FragColor=vec4(h>0.?mix(a,b,1.-exp(-h*3.)):mix(a,g,1.-exp(h*8.)),1.);}'});
+      FILM.envS.add(new T.Mesh(new T.SphereGeometry(5,16,10),m));FILM.envM=m;}
+    const U=FILM.envM.uniforms,S=FILM.sky.material.uniforms,q=.42;U.a.value.copy(S.hor.value).multiplyScalar(q*1.25);U.b.value.copy(S.zen.value).multiplyScalar(q);U.g.value.copy(V3.hemi.groundColor).multiplyScalar(q*.35);
+    const sm=ren.shadowMap.autoUpdate;ren.shadowMap.autoUpdate=false;const old=FILM.envRT;FILM.envRT=FILM.pm.fromScene(FILM.envS,0,.1,20);ren.shadowMap.autoUpdate=sm;V3.scene.environment=FILM.envRT.texture;if(old)old.dispose();
+  }catch(e){V3.scene.environment=null;}}
+
+/* ---------- 2) 미리 계산한 그늘과 땅 얼룩: 안개 그림의 G(그늘)·B(얼룩) ---------- */
+function filmBake(){const d=V3.fowD;if(!d||!G||!G.map)return;const R=FOW_R,M=N*R;if(d.length!==M*M*4)return;
+  let a=new Float32Array(M*M),b=new Float32Array(M*M);
+  for(let r=0;r<N;r++)for(let c=0;c<N;c++){const x=G.map[r][c];let v=0;if(x.t==='bldg')v=Math.min(1,.55+.12*bldgH(x));else if(x.t==='park'||x.wild)v=.12;else if(x.t==='rubble')v=.22;if(!v)continue;
+    for(let i=0;i<R;i++)for(let j=0;j<R;j++)a[(r*R+i)*M+c*R+j]=v;}
+  const blur=(s,o,w,step,line)=>{for(let l=0;l<M;l++){const b0=l*line;let t=0;for(let i=-w;i<=w;i++)t+=s[b0+Math.max(0,Math.min(M-1,i))*step];
+    for(let i=0;i<M;i++){o[b0+i*step]=t/(2*w+1);t+=s[b0+Math.min(M-1,i+w+1)*step]-s[b0+Math.max(0,i-w)*step];}}};
+  for(const w of [1,2]){blur(a,b,w,1,M);blur(b,a,w,M,1);}
+  const P=i=>{const s=Math.sin(i*127.1+(G.seed|0)%997)*43758.5453;return s-Math.floor(s);},vn=(x,y)=>{const i=Math.floor(x),j=Math.floor(y),f=x-i,g=y-j,u=f*f*(3-2*f),v=g*g*(3-2*g),h=(p,q)=>P(p+q*311.7);return (h(i,j)*(1-u)+h(i+1,j)*u)*(1-v)+(h(i,j+1)*(1-u)+h(i+1,j+1)*u)*v;};
+  for(let y=0;y<M;y++)for(let x=0;x<M;x++){const i=y*M+x;d[i*4+1]=255*(1-Math.min(.62,a[i]*.78));d[i*4+2]=255*(vn(x/R*.35,y/R*.35)*.45+vn(x/R*1.1+9,y/R*1.1)*.33+vn(x/R*1.5,y/R*1.5+7)*.22);}
+  V3.fowT.needsUpdate=true;}
+{const _w=v3BuildCity;v3BuildCity=function(){const r=_w.apply(this,arguments);try{filmBake();}catch(e){console.warn('film',e);}return r;};}
+/* 안개를 입히는 재질(땅·건물·나무·소품)에 그늘과 얼룩을 같이 입힌다. 땅에서 멀수록 옅다 */
+{const _f=v3FowMat;v3FowMat=function(mat){_f(mat);const b=mat.onBeforeCompile;
+  mat.onBeforeCompile=function(sh){b.apply(this,arguments);
+    sh.vertexShader='varying float vFilmY;\n'+sh.vertexShader.replace('vFowW=(modelMatrix*fowP).xz;','{vec4 fq=modelMatrix*fowP;vFowW=fq.xz;vFilmY=fq.y;}');
+    sh.fragmentShader='varying float vFilmY;\n'+sh.fragmentShader.replace('#include <opaque_fragment>','{vec3 fb=texture2D(fowMap,vFowW/fowN).rgb;float fg=exp(-max(vFilmY,0.)*1.7);outgoingLight*=mix(1.,fb.g,fg)*mix(vec3(1.),mix(vec3(.74,.72,.70),vec3(1.16,1.13,1.07),fb.b),fg);}\n#include <opaque_fragment>');};};
+}
+
+/* 찌그러진 면(길이 0인 법선)에서 나오던 깨진 픽셀(검은·흰 점)을 막는다: 셰이더 조각에 안전장치를 붙인다 */
+{const _i=v3Init;v3Init=function(){const S=V3.T.ShaderChunk;if(S&&!FILM.nf){FILM.nf=1;const fix='\nif(!(dot(normal,normal)>.1))normal=vec3(0.,0.,1.);\n';for(const k of ['normal_fragment_begin','normal_fragment_maps'])S[k]+=fix;}return _i.apply(this,arguments);};}
+
+/* ---------- 3) 후처리 ---------- */
+const FILM_VS='varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
+function filmInit(){const T=V3.T,ren=V3.ren;if(FILM.rt||!ren)return;
+  const H=T.HalfFloatType,L=T.LinearFilter,mk=()=>new T.WebGLRenderTarget(4,4,{type:H,minFilter:L,magFilter:L,depthBuffer:false});
+  FILM.rt=new T.WebGLRenderTarget(4,4,{type:H,minFilter:L,magFilter:L,depthBuffer:true});FILM.rt.depthTexture=new T.DepthTexture(4,4);FILM.rt.depthTexture.type=T.UnsignedIntType;
+  FILM.b=[mk(),mk(),mk(),mk()];const mat=(fs,u)=>new T.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:u,vertexShader:FILM_VS,fragmentShader:fs});
+  // 밝은 곳만 ¼ 크기로
+  FILM.mB=mat(`uniform sampler2D t;uniform vec2 px;uniform float th;varying vec2 vUv;
+vec3 s(vec2 o){vec3 c=texture2D(t,vUv+o*px).rgb;if(!(c.r+c.g+c.b<1e4))return vec3(0.);c=min(c,vec3(24.));float l=max(c.r,max(c.g,c.b));return c*smoothstep(th,th*2.2,l)/(1.+l*.12);}
+void main(){gl_FragColor=vec4((s(vec2(-1.,-1.))+s(vec2(1.,-1.))+s(vec2(-1.,1.))+s(vec2(1.,1.)))*.25,1.);}`,{t:{value:null},px:{value:new T.Vector2()},th:{value:1}});
+  FILM.mG=mat(`uniform sampler2D t;uniform vec2 d;varying vec2 vUv;void main(){vec3 c=texture2D(t,vUv).rgb*.227;
+  c+=(texture2D(t,vUv+d*1.385).rgb+texture2D(t,vUv-d*1.385).rgb)*.316;c+=(texture2D(t,vUv+d*3.231).rgb+texture2D(t,vUv-d*3.231).rgb)*.0703;gl_FragColor=vec4(c,1.);}`,{t:{value:null},d:{value:new T.Vector2()}});
+  FILM.mC=mat(`#include <packing>
+uniform sampler2D tCol,tDep,b0,b1;uniform float near,far,hK,hD,ao,camY,night,sat,time;uniform vec2 px,proj;uniform vec3 haze,sunC,sunD;uniform mat3 cam;varying vec2 vUv;
+float Z(vec2 u){return -perspectiveDepthToViewZ(texture2D(tDep,u).x,near,far);}
+float lm(vec3 c){float l=dot(c,vec3(.3,.59,.11));return l/(1.+l);}
+void main(){vec3 c=texture2D(tCol,vUv).rgb;if(!(c.r+c.g+c.b<1e4))c=texture2D(tCol,vUv+px*3.).rgb;
+  // 계단 없애기: 밝기가 꺾이는 방향을 따라 살짝 섞는다
+  {float m=lm(c),a=lm(texture2D(tCol,vUv+px*vec2(-1.,-1.)).rgb),b=lm(texture2D(tCol,vUv+px*vec2(1.,-1.)).rgb),d=lm(texture2D(tCol,vUv+px*vec2(-1.,1.)).rgb),e=lm(texture2D(tCol,vUv+px*vec2(1.,1.)).rgb);
+   float lo=min(m,min(min(a,b),min(d,e))),hi=max(m,max(max(a,b),max(d,e)));
+   if(hi-lo>max(.03,hi*.12)){vec2 g=vec2(-((a+b)-(d+e)),(a+d)-(b+e));g=clamp(g/(min(abs(g.x),abs(g.y))+.02),-6.,6.)*px;
+     vec3 p=.5*(texture2D(tCol,vUv-g*.166).rgb+texture2D(tCol,vUv+g*.166).rgb),q=p*.5+.25*(texture2D(tCol,vUv-g*.5).rgb+texture2D(tCol,vUv+g*.5).rgb);float w=lm(q);c=w<lo||w>hi?p:q;}}
+  float dp=texture2D(tDep,vUv).x;
+  if(dp<1.){float z=-perspectiveDepthToViewZ(dp,near,far);
+    if(ao>0.){float n=fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))*1.5708,o=0.;
+      for(int i=0;i<4;i++){float an=n+float(i)*.7854,r=.09+.075*float(i);vec2 v=vec2(cos(an),sin(an))*r*proj/z;v=clamp(v,-.05,.05);
+        float k=z-.5*(Z(vUv+v)+Z(vUv-v));o+=smoothstep(.004,r*.55,k)*(1.-smoothstep(r*1.2,r*3.2,k));}
+      c*=1.-ao*o*.25*(1.-smoothstep(18.,46.,z));}
+    vec3 ray=cam*vec3((vUv*2.-1.)/proj,-1.);float dist=z*length(ray);float y=max(0.,camY+ray.y*z);vec3 rd=normalize(ray);
+    float h=(1.-exp(-dist/hD))*hK*mix(.3,1.,exp(-y*.33));float s=max(dot(rd,sunD),0.);
+    c=mix(c,haze+sunC*(pow(s,5.)*.13+.012),clamp(h,0.,.8));}
+  vec3 bl=texture2D(b0,vUv).rgb*.55+texture2D(b1,vUv).rgb*.75;c+=bl*mix(.32,.62,night);
+  c=toneMapping(c*mix(1.5,1.7,night));
+  // 색: 그늘은 푸른 회색, 밝은 곳은 바랜 모래색. 채도는 조금 빼고 대비는 부드러운 S자로
+  float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,sat);
+  c*=mix(vec3(.93,.99,1.07),vec3(1.05,1.,.92),smoothstep(.02,.55,l));c=clamp(c,0.,1.);c=mix(c,c*c*(3.-2.*c),.42)*1.05;
+  c=linearToOutputTexel(vec4(c,1.)).rgb;
+  c+=(fract(sin(dot(gl_FragCoord.xy+time,vec2(12.9898,78.233)))*43758.5453)-.5)*.018;
+  gl_FragColor=vec4(c,1.);}`,{tCol:{value:FILM.rt.texture},tDep:{value:FILM.rt.depthTexture},b0:{value:FILM.b[0].texture},b1:{value:FILM.b[2].texture},near:{value:.1},far:{value:400},hK:{value:0},hD:{value:30},ao:{value:0},camY:{value:0},night:{value:0},sat:{value:.88},time:{value:0},
+    px:{value:new T.Vector2()},proj:{value:new T.Vector2()},haze:{value:new T.Color()},sunC:{value:new T.Color()},sunD:{value:new T.Vector3(0,1,0)},cam:{value:new T.Matrix3()}});
+  FILM.quad=new T.Mesh(new T.PlaneGeometry(2,2),FILM.mC);FILM.quad.frustumCulled=false;FILM.sc=new T.Scene();FILM.sc.add(FILM.quad);FILM.oc=new T.OrthographicCamera(-1,1,1,-1,0,1);FILM.v2=new T.Vector2();}
+const filmWant=(scene,cam)=>!!(FILM.rt&&filmQ()>0&&!FILM.off&&scene===V3.scene&&cam===V3.cam&&!(UI&&UI.nvg));
+/* raw: 07z-grade가 감싸기 전의 그리기 */
+function filmRender(raw,scene,cam){const ren=V3.ren,s=ren.getDrawingBufferSize(FILM.v2),w=Math.max(4,s.x),h=Math.max(4,s.y);
+  if(FILM.rt.width!==w||FILM.rt.height!==h){FILM.rt.setSize(w,h);const a=Math.max(2,w>>2),b=Math.max(2,h>>2);FILM.b[0].setSize(a,b);FILM.b[1].setSize(a,b);FILM.b[2].setSize(Math.max(2,a>>2),Math.max(2,b>>2));FILM.b[3].setSize(Math.max(2,a>>2),Math.max(2,b>>2));}
+  const pass=(m,rt)=>{FILM.quad.material=m;ren.setRenderTarget(rt);raw(FILM.sc,FILM.oc);};
+  ren.setRenderTarget(FILM.rt);raw(scene,cam);
+  const nk=typeof nightK==='function'&&G?nightK():0,[A,B,C,D]=FILM.b;let U=FILM.mB.uniforms;U.t.value=FILM.rt.texture;U.px.value.set(1/w,1/h);U.th.value=1.25-.55*nk;pass(FILM.mB,A);
+  U=FILM.mG.uniforms;const bl=(src,dst,x,y)=>{U.t.value=src.texture;U.d.value.set(x,y);pass(FILM.mG,dst);};
+  bl(A,B,1/A.width,0);bl(B,A,0,1/A.height);bl(A,C,1.5/C.width,0);bl(C,D,0,1.5/C.height);bl(D,C,1.5/C.width,1.5/C.height);
+  U=FILM.mC.uniforms;U.near.value=cam.near;U.far.value=cam.far;U.px.value.set(1/w,1/h);U.proj.value.set(cam.projectionMatrix.elements[0],cam.projectionMatrix.elements[5]);
+  U.cam.value.setFromMatrix4(cam.matrixWorld);U.camY.value=cam.position.y;U.night.value=nk;U.ao.value=filmQ()>1?.75:0;U.haze.value.copy(scene.fog.color);U.time.value=performance.now()%977;
+  const sk=FILM.sky&&FILM.sky.material.uniforms;if(sk){U.sunC.value.copy(sk.sunC.value);U.sunD.value.copy(sk.sunD.value);}
+  const down=cam.matrixWorld.elements[9];   // 내려다볼수록 대기가 옅다
+  U.hK.value=.46*Math.min(1,Math.max(.12,(.95-down)/.6));U.hD.value=Math.max(9,(V3.fogK||1)*34+(V3.cs?V3.cs.d*.9:0));
+  pass(FILM.mC,null);ren.setRenderTarget(null);}
+
+/* 해상도: 높음이면 화면 픽셀 그대로(최대 1.5배) */
+{const f=v3PixelRatio;v3PixelRatio=function(){const p=f.apply(this,arguments);if(filmQ()<2||GRADE.levels[GRADE.lv].pr>0)return p;return Math.max(p,Math.min(1.5,window.devicePixelRatio||1)*(typeof FAST==='object'&&!FAST.off?FAST.scale:1));};}
+/* 느릴 때 07zzn이 먼저 부른다. 단계를 하나 내렸으면 true */
+function filmDown(){if(FILM.force!=null||FILM.q<=0)return false;FILM.q--;if(typeof v3Size==='function')v3Size();return true;}
+function filmSet(hi){FILM.force=hi?2:null;try{hi?localStorage.setItem(FILM.key,'2'):localStorage.removeItem(FILM.key);}catch(e){}if(V3.on&&typeof v3Size==='function')v3Size();}
+
+{const f=startView;startView=async function(){const r=await f.apply(this,arguments);try{if(V3.ren&&!FILM.sky){
+    const nav=typeof navigator!=='undefined'?navigator:{};FILM.gpu=filmGpu(V3.ren);FILM.q=filmPick(FILM.gpu,nav.hardwareConcurrency||4,typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches);
+    if(FILM.q===0){FILM.soft=true;FILM.q=1;if(LITE.mode==='auto'&&!LITE.on){LITE.on=true;liteApply();}}   // 그래픽카드 없이 그리는 PC: 처음부터 저사양
+    filmSky();filmInit();v3Size();}}catch(e){console.warn('film',e);}return r;};}
+{const f=v3EnvFrame;v3EnvFrame=function(now,dt){const r=f.apply(this,arguments);try{filmLight(dt);}catch(e){if(!FILM.err){FILM.err=1;console.error('film',e);}}return r;};}
+{const f=pfxBlast;pfxBlast=function(x,y,z,s){FILM.heat=Math.min(9,FILM.heat+(s||1));return f.apply(this,arguments);};}
 
 /* ---- 08-ui.js ---- */
 /* ===================== UI: HUD·하단 바·메뉴 ===================== */

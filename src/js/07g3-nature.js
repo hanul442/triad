@@ -82,7 +82,7 @@ function natMerge(parts){const T=V3.T;let n=0;const ps=parts.map(g=>g.index?g.to
   for(const g of ps){P.set(g.attributes.position.array,o);o+=g.attributes.position.array.length;g.dispose();}
   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(P,3));geo.computeVertexNormals();
   // 아래는 그늘져 어둡고 꼭대기는 볕을 받아 밝게(정점 색 × 그루마다 색)
-  let top=0;for(let i=1;i<P.length;i+=3)top=Math.max(top,P[i]);const C=new Float32Array(P.length);for(let i=0;i<P.length;i+=3){const v=.62+.55*Math.pow(P[i+1]/(top||1),1.3);C[i]=v;C[i+1]=v;C[i+2]=v*.96;}
+  let top=0;for(let i=1;i<P.length;i+=3)top=Math.max(top,P[i]);const C=new Float32Array(P.length);for(let i=0;i<P.length;i+=3){const v=.62+.55*Math.pow(Math.max(0,P[i+1])/(top||1),1.3);C[i]=v;C[i+1]=v;C[i+2]=v*.96;}
   geo.setAttribute('color',new T.BufferAttribute(C,3));return geo;}
 function natGeos(){if(NAT.geo)return NAT.geo;const T=V3.T;const G3={};
   const lump=(rad,sx,sy,sz,ox,oy,oz,seed)=>{

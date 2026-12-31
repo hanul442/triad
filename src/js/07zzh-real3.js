@@ -98,7 +98,11 @@ function rl3Wear(mat,o){if(!mat||mat.userData.rl3w||!rl3On())return mat;mat.user
     if(o.rust)F+=`
    {float rs=rl3N(vec3(q.x*5.,q.y*.22,q.z*5.));float rb=rl3N(q*1.3+5.);float run=side*smoothstep(.68,.86,rs)*smoothstep(.35,.7,rb);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.33,.22,.15),run*${(+o.rust).toFixed(3)}*.6);}`;
     if(o.leaf)F+=`
-   {float lv=rl3N(q*${(+o.leaf).toFixed(3)})*.55+rl3N(q*${(o.leaf*2.7).toFixed(3)})*.45;diffuseColor.rgb*=.72+.5*lv;float gap=smoothstep(.62,.8,rl3N(q*${(o.leaf*1.6).toFixed(3)}+7.));diffuseColor.rgb*=1.-.35*gap;}`;
+   {float lv=rl3N(q*${(+o.leaf).toFixed(3)})*.55+rl3N(q*${(o.leaf*2.7).toFixed(3)})*.45;diffuseColor.rgb*=.72+.5*lv;float gap=smoothstep(.62,.8,rl3N(q*${(o.leaf*1.6).toFixed(3)}+7.));diffuseColor.rgb*=1.-.35*gap;
+    #ifndef FILM_LO
+    float ed=abs(dot(normalize(vNormal),normalize(vViewPosition)));float hl=rl3N(q*${(o.leaf*1.15).toFixed(3)}+3.)*.6+rl3N(q*${(o.leaf*2.6).toFixed(3)})*.4;if(hl>.42+ed*.75)discard;diffuseColor.rgb*=.8+.35*smoothstep(-.2,.9,vR3N.y);
+    #endif
+    }`;
     else F+=`
    {float st=rl3N(vec3(q.x*4.,q.y*.3,q.z*4.));diffuseColor.rgb*=1.-side*.1*smoothstep(.5,.85,st);diffuseColor.rgb*=1.+.05*smoothstep(.75,.98,vR3N.y);}`;
     F+='}';

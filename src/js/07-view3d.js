@@ -439,8 +439,10 @@ function v3Corpse(s,o,nat){if(!s.m.visible)return;const T=V3.T;let c;if(typeof v
   wrap.traverse(m=>{if(m.isMesh){if(!m.userData.keepMat)m.material=V3.corpseM||(V3.corpseM=new T.MeshStandardMaterial({color:'#4a463e',roughness:1}));m.userData.keepMat=1;m.userData.keepGeo=1;}});wrap.userData.keepGeo=1;wrap.userData.keepMat=1;
   V3.G.fx.add(wrap);
   // 발밑이 사라지면(건물 붕괴·지붕이 낮아짐) 떨어져 잔해·땅 위에 눕는다
-  const cr=Math.floor(s.wz),cc=Math.floor(s.wx);let vy=0,last=performance.now();
-  V3.fx.push({o:wrap,t0:performance.now(),dur:120000,upd:(o)=>{const now=performance.now(),dt=Math.min(.1,(now-last)/1000);last=now;if(!inb(cr,cc))return;
+  const cr=Math.floor(s.wz),cc=Math.floor(s.wx);let vy=0,last=performance.now();const t00=last,lie=typeof v3SoldierDead==='function'?c.children[0]:null;
+  V3.fx.push({o:wrap,t0:performance.now(),dur:120000,upd:(o)=>{const now=performance.now(),dt=Math.min(.1,(now-last)/1000);last=now;
+    if(lie&&lie.userData.fell!==1){const k=Math.min(1,(now-t00)/620),a=1.25*(1-k*k),px=-1.25*MU;lie.rotation.z=a;lie.position.set(px-px*Math.cos(a),-px*Math.sin(a)*(1-k),0);if(k>=1){lie.userData.fell=1;lie.position.set(0,0,0);lie.rotation.z=0;}}   // 발을 축으로 넘어진다
+    if(!inb(cr,cc))return;
     const x=G.map[cr][cc];const floor=x.t==='bldg'?Math.min(o.position.y,.06+bldgH(x)*FLOOR_H):v3Top(cr,cc)+.005;
     if(o.position.y>floor+.003){vy+=9.8*MU*12*dt;o.position.y=Math.max(floor,o.position.y-vy*dt);}else vy=0;}});
   s.m.visible=false;if(typeof dsScar==='function')dsScar('blood',s.wx,s.wz,.07);}
@@ -602,7 +604,7 @@ function v3Frame(now){if(!V3.on)return;requestAnimationFrame(typeof fastRaf==='f
   if(G&&G.elv&&typeof v3TY==='function'){const p=V3.cam.position,gy=v3TY(p.x,p.z)+.3;if(p.y<gy)p.y=gy;}   // 낮게 내려 봐도 언덕 속으로 들어가지 않게
   V3.cam.lookAt(s.x,ly,s.z);
   const fogK=V3.fogK||1;V3.scene.fog.near=s.d*.75*fogK;V3.scene.fog.far=s.d*2.8*fogK+10;
-  const sa=V3.sunAng||0;V3.sun.position.set(s.x-12*sa-4,18-Math.abs(sa)*6,s.z+8);V3.sun.target.position.set(s.x,0,s.z);
+  const sa=V3.sunAng||0;V3.sun.position.set(s.x-12*sa-4,18-Math.abs(sa)*10,s.z+8);V3.sun.target.position.set(s.x,0,s.z);
   const shs=Math.min(34,Math.max(10,s.d*.85));const sc=V3.sun.shadow.camera;if(Math.abs(sc.right-shs)>.5){sc.left=-shs;sc.right=shs;sc.top=shs;sc.bottom=-shs;sc.updateProjectionMatrix();}
   if(V3.press&&typeof prFrame==='function')prFrame(now,rdt);   // 종군기자 시점(07r)이 카메라를 넘겨받는다
   if(G)v3AnimUnits(rdt,now);if(typeof dsFrame==='function')dsFrame(now,dt);if(typeof v3AirFrame==='function')v3AirFrame(now,dt);if(typeof v3WarFrame==='function')v3WarFrame(now,dt);if(typeof sndFrame==='function')sndFrame(now);if(typeof v3FortFrame==='function')v3FortFrame();if(typeof v3EnvFrame==='function')v3EnvFrame(now,dt);if(typeof v3CampFrame==='function')v3CampFrame(now,dt);

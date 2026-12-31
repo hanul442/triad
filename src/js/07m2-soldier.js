@@ -47,7 +47,7 @@ function solShader(m){m.onBeforeCompile=function(s,ren){const P=V3.T.Material.pr
   m.customProgramCacheKey=()=>'solcamo'+(V3.T.Material.prototype.customProgramCacheKey.call(m)||'');return m;}
 /* 세력마다 재질 하나(무늬만 다르다). 시신은 먼지 낀 어두운 색 */
 function solMat(n,dead){const id='sol'+(dead?'d':'')+n+(isRok(n)?'r':'');if(V3.matc.has(id))return V3.matc.get(id);const T=V3.T;
-  const m=solShader(new T.MeshStandardMaterial({vertexColors:true,roughness:.9,flatShading:true,map:solCamoTex(isRok(n)?'rk':SOL_PAT[n%4]),color:dead?'#8f8a80':'#ffffff'}));
+  const m=solShader(new T.MeshStandardMaterial({vertexColors:true,roughness:.9,map:solCamoTex(isRok(n)?'rk':SOL_PAT[n%4]),color:dead?'#8f8a80':'#ffffff'}));
   V3.matc.set(id,m);return m;}
 
 /* ---------- 짓는 도구 ---------- */
@@ -62,16 +62,19 @@ function solFrameX(o,xd,yd){const T=V3.T;const x=xd.clone().normalize();const y=
 function solIK(S,H,L1,L2,pole){const d=H.clone().sub(S);const L=d.length()||1e-4;const dir=d.clone().divideScalar(L);const Lc=Math.min(L,L1+L2-.002);
   const a=(L1*L1-L2*L2+Lc*Lc)/(2*Lc),h=Math.sqrt(Math.max(0,L1*L1-a*a));const pp=pole.clone().sub(dir.clone().multiplyScalar(pole.dot(dir)));if(pp.lengthSq()<1e-8)pp.set(0,0,1);pp.normalize();
   return S.clone().add(dir.multiplyScalar(a)).add(pp.multiplyScalar(h));}
+/* 팔다리: 네모 토막 대신 위아래가 둥글게 좁아지는 통. 몸통·조끼처럼 큰 상자는 모서리를 깎는다 */
+function solLimb(w,L,d){const T=V3.T,r=w*.54,h=L/2,g=new T.LatheGeometry([[r*.45,-h],[r*.86,-h+r*.42],[r*.94,-h*.35],[r,h*.35],[r*.9,h-r*.42],[r*.45,h]].map(p=>new T.Vector2(p[0],p[1])),7);g.scale(1,1,d/w);return g;}
+function solBox(w,h,d){const m=Math.min(w,h,d);return m>=.09&&typeof rl3Cham==='function'?rl3Cham(w,h,d,m*.24).clone():new V3.T.BoxGeometry(w,h,d);}
 /* 부품 목록 P에 담는다. 부품: {g, M(미터 단위 행렬), c, cam} */
 function solKit(P){const T=V3.T;const tmp=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler(),sc=new T.Vector3(1,1,1),up=new T.Vector3(0,1,0);
   const put=(F,g,c,cam,x,y,z,rx,ry,rz)=>{e.set(rx||0,ry||0,rz||0);q.setFromEuler(e);tmp.compose(solV(x||0,y||0,z||0),q,sc);P.push({g,M:F.clone().multiply(tmp),c,cam:cam?1:0});};
   const K={
-    box:(F,w,h,d,x,y,z,c,cam,rx,ry,rz)=>put(F,new T.BoxGeometry(w,h,d),c,cam,x,y,z,rx,ry,rz),
+    box:(F,w,h,d,x,y,z,c,cam,rx,ry,rz)=>put(F,solBox(w,h,d),c,cam,x,y,z,rx,ry,rz),
     sph:(F,r,x,y,z,c,cam,sx,sy,sz,th)=>{const g=new T.SphereGeometry(r,7,th?3:5,0,Math.PI*2,0,th||Math.PI);if(sx)g.scale(sx,sy,sz);put(F,g,c,cam,x,y,z);},
     cyl:(F,r1,r2,h,x,y,z,c,cam,rx,ry,rz,n)=>put(F,new T.CylinderGeometry(r1,r2,h,Math.min(n||6,6),1,false),c,cam,x,y,z,rx,ry,rz),
     /* 두 점(월드, 미터)을 잇는 토막 */
     seg:(a,b,w,d,c,cam)=>{const v=b.clone().sub(a);const L=v.length();if(L<1e-4)return;q.setFromUnitVectors(up,v.clone().divideScalar(L));
-      tmp.compose(a.clone().add(b).multiplyScalar(.5),q,sc);P.push({g:new T.BoxGeometry(w,L+w*.35,d),M:tmp.clone(),c,cam:cam?1:0});},
+      tmp.compose(a.clone().add(b).multiplyScalar(.5),q,sc);P.push({g:solLimb(w,L+w*.3,d),M:tmp.clone(),c,cam:cam?1:0});},
     /* 점에 놓는 상자, 축을 X 방향 d·위 u로 */
     at:(p,d,u,w,h,dd,c,cam)=>{P.push({g:new T.BoxGeometry(w,h,dd),M:solFrameX(p,d,u),c,cam:cam?1:0});},
   };return K;}
@@ -147,7 +150,7 @@ const SOL_POSE={
   dead:{pel:[-.45,.11,0],tor:[1,.02,.18],chest:[-.2,1,-.35],legs:'dead',up:'dead',head:'body'},
 };
 const SOL_LAUNCH={at:1,aa:1,atgm:1,tb:1};
-function solBody(s,pose){const T=V3.T,P=[],K=solKit(P),Q=SOL_POSE[pose]||SOL_POSE.move,kind=s.kind;
+function solBody(s,pose,noLegs){const T=V3.T,P=[],K=solKit(P),Q=SOL_POSE[pose]||SOL_POSE.move,kind=s.kind;
   const pel=solV(...Q.pel),tY=solV(...Q.tor).normalize(),tX=Q.chest?solV(...Q.chest):solV(1,0,0);
   const TF=solFrameY(pel,tX,tY);const L=(x,y,z)=>solV(x,y,z).applyMatrix4(TF);                     // 몸통 좌표 → 월드
   const TR=new V3.T.Matrix3().setFromMatrix4(TF);const Ld=(x,y,z)=>solV(x,y,z).applyMatrix3(TR);                 // 몸통 방향 → 월드(길이 유지)
@@ -212,7 +215,7 @@ function solBody(s,pose){const T=V3.T,P=[],K=solKit(P),Q=SOL_POSE[pose]||SOL_POS
     K.seg(E,W,.088,.085,ar,s.topC);K.seg(W,H.clone().add(hand.multiplyScalar(.03)),.085,.06,s.glove);
     if(kind==='medic')K.seg(S.clone().lerp(E,.3),S.clone().lerp(E,.55),.115,.11,'#e9e6dc');}               // 위생병 완장
   /* 다리(서 있는 자세는 따로 그린다) */
-  if(Q.legs!=='sep')solLegs(K,s,Q.legs,TF,L);
+  if(Q.legs!=='sep'&&!noLegs)solLegs(K,s,Q.legs,TF,L);
   return solMerge(P);}
 /* 머리(머리 좌표: 머리 가운데, Y 정수리, X 얼굴) */
 function solHead(K,F,s){const dk='#262624';
