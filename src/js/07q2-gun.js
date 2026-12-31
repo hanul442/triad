@@ -256,10 +256,10 @@ v3FxLaunch=function(a){if(typeof sndLaunch==='function')sndLaunch(a.x??a.c+.5,a.
 /* ---------- 날아가는 포탄: 빛나지 않는 검은 점. 로켓탄만 불꽃과 연기 꼬리 ---------- */
 v3ShellsDraw=function(){if(!PFX.on)pfxInit();const T=V3.T;V3.shellO=V3.shellO||new Map();const live=new Set();const gt=(G.time||0)+(typeof RT!=='undefined'?Math.min(RT.acc||0,.1):0);
   for(const s of G.shells||[]){const k=(gt-s.t0)/s.T;if(k<0||k>1)continue;live.add(s.id);let o=V3.shellO.get(s.id);const rk=s.type==='mlrs';
-    if(!o){o=new T.Sprite(new T.SpriteMaterial({map:V3.puff,color:rk?'#ffd9a0':'#26231f',blending:rk?T.AdditiveBlending:T.NormalBlending,transparent:true,depthWrite:false}));o.scale.setScalar(rk?.08:.045);V3.G.fx.add(o);V3.shellO.set(s.id,o);o.userData.lt=0;}
+    if(!o){o=new T.Sprite(new T.SpriteMaterial({map:V3.puff,color:rk?'#ffd9a0':'#26231f',blending:rk?T.AdditiveBlending:T.NormalBlending,transparent:true,depthWrite:false}));o.scale.setScalar(rk?.16:.045);V3.G.fx.add(o);V3.shellO.set(s.id,o);o.userData.lt=0;if(rk&&typeof FTR==='object')FTR.heads.add(o);}
     const [x,z,h]=shellPos(s,Math.min(1,k));const y=v3H(h);o.position.set(x,y,z);
     if(PFX.on&&k-o.userData.lt>(rk?.012:.05)&&k<.98){o.userData.lt=k;
-      if(rk){pfx({x,y,z,vx:gfxR(-.05,.05),vy:gfxR(-.02,.05),vz:gfxR(-.05,.05),drag:.6,acc:.01,life:gfxR(4,7),s0:.05,s1:gfxR(.25,.4),col:Math.random()<.5?'#d8d3c9':'#c3bdb1',a:.55,fi:.03,wind:1});
+      if(rk){if(!o.userData.ft)pfx({x,y,z,vx:gfxR(-.05,.05),vy:gfxR(-.02,.05),vz:gfxR(-.05,.05),drag:.6,acc:.01,life:gfxR(4,7),s0:.05,s1:gfxR(.25,.4),col:Math.random()<.5?'#d8d3c9':'#c3bdb1',a:.55,fi:.03,wind:1});
         pfx({x,y,z,life:.08,s0:.06,s1:.03,k:PFXK.FIRE,col:'#ffffff',a:.9,fi:.01,wind:0});}
       else if(k<.25)pfx({x,y,z,vy:.02,drag:.5,life:gfxR(.6,1),s0:.02,s1:.06,col:'#bdb7ac',a:.18,fi:.05,wind:1});}}
   for(const [id,o] of V3.shellO)if(!live.has(id)){V3.G.fx.remove(o);o.material.dispose();V3.shellO.delete(id);}};

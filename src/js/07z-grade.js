@@ -39,6 +39,7 @@ void main(){vec3 c=texture2D(tCol,vUv).rgb;float d=texture2D(tDep,vUv).x;
   const raw=ren.render.bind(ren);ren.info.autoReset=false;
   Object.assign(GRADE,{rt,mat,sc,cam:new T.OrthographicCamera(-1,1,1,-1,0,1),raw,v2:new T.Vector2(),dir:new T.Vector3()});
   ren.render=function(scene,cam){ren.info.reset();
+    if(!grOn()&&!GRADE.skip&&ren.getRenderTarget()===null&&typeof filmWant==='function'&&filmWant(scene,cam))return filmRender(raw,scene,cam);   // 07zzo: 선명일 때의 후처리
     if(!grOn()||GRADE.skip||scene!==V3.scene||ren.getRenderTarget()!==null||!cam.isPerspectiveCamera)return raw(scene,cam);
     const s=ren.getDrawingBufferSize(GRADE.v2);if(rt.width!==s.x||rt.height!==s.y)rt.setSize(s.x,s.y);
     ren.setRenderTarget(rt);raw(scene,cam);ren.setRenderTarget(null);

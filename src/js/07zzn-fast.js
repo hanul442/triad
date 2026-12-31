@@ -58,10 +58,10 @@ function fastRaf(now){if(!FAST.off&&V3.on&&now-(V3.last||0)<FAST.gap-1&&now>=(V3
 
 /* 해상도 자동 조절. 한 번 낮추면 새로고침할 때까지 그대로 둔다(오르내리면 화면이 깜빡인다) */
 if(typeof v3PixelRatio==='function'){const f=v3PixelRatio;v3PixelRatio=function(){const p=f.apply(this,arguments);return FAST.off||FAST.scale===1?p:Math.max(Math.min(p,.5),p*FAST.scale);};}
-function fastMeasure(now){const m=FAST.m;if(!G||G.boot||G.over||LITE.mode==='off'||LITE.on||V3.press||FAST.scale<=FAST.minScale)return;
+function fastMeasure(now){const m=FAST.m;if(!G||G.boot||G.over||LITE.mode==='off'||LITE.on||V3.press||FAST.scale<=FAST.minScale&&!(typeof FILM==='object'&&FILM.force==null&&FILM.q>0))return;
   if(typeof document!=='undefined'&&document.visibilityState==='hidden'){m.t0=0;return;}
   if(!m.warm)m.warm=now+5000;if(now<m.warm)return;
   if(m.last&&now-m.last>400)m.t0=0;m.last=now;if(!m.t0){m.t0=now;m.n=0;return;}m.n++;
-  if(now-m.t0>=3000){const fps=m.n*1000/(now-m.t0);m.t0=0;if(fps<40){FAST.scale=Math.max(FAST.minScale,FAST.scale*.85);m.warm=now+1500;v3Size();}}}
+  if(now-m.t0>=3000){const fps=m.n*1000/(now-m.t0);m.t0=0;if(fps<40){if(typeof filmDown==='function'&&filmDown()){m.warm=now+1500;return;}FAST.scale=Math.max(FAST.minScale,FAST.scale*.85);m.warm=now+1500;v3Size();}}}
 
 if(typeof startView==='function'){const f=startView;startView=async function(){const r=await f.apply(this,arguments);try{fastHook();}catch(e){console.warn('fast',e);}return r;};}
