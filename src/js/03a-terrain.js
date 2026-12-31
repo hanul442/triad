@@ -7,7 +7,7 @@
      철도가 강을 건너 도심 옆 역을 지난다. 강변은 둔치 공원, 철길·강가 바깥 블록은 공업지대가 된다.
    규칙에서 쓰는 것: elT(r,c) 칸 높이, elAt(x,z) 실제 좌표 높이(이중선형), slopeK(u,dx,dz) 비탈 속도 배수. */
 const RELIEF={flat:{n:'평지',h:0},hills:{n:'완만한 언덕',h:3.5},steep:{n:'가파른 구릉',h:6}};   // h: 가장 높은 언덕(층)
-const LAYOUTS={sym:{n:'대칭 도시 (4세력 공정)'},river:{n:'강이 흐르는 도시 (비대칭)'}};
+const LAYOUTS={sym:{n:'대칭 도시'},river:{n:'강이 흐르는 도시 (비대칭)'}};
 const EL_MAX=8;                    // 높이 상한(층). 3D 높이 텍스처의 눈금 범위
 const shuf=(a,rnd)=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};   // 엔진마다 sort 비교 횟수가 달라 같은 씨앗이 다른 지도가 되지 않게
 const sstep=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);};

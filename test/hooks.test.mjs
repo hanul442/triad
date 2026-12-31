@@ -10,12 +10,12 @@ const J = x => JSON.parse(JSON.stringify(x));   // 게임 쪽 배열은 다른 �
 test('M1-2: 엔진 함수에 얹힌 훅이 파일 번호 순서로 등록돼 있다', () => {
   const T = loadGame(); const list = g(T, 'hookList');
   const ids = J(list('rtTick').map(h => h.id));
-  const want = ['doctrine-say', 'sitrep', 'fleet', 'sam', 'c2', 'queue-buy', 'straggler', 'cell-sync'];
+  const want = ['doctrine-say', 'fleet', 'sam', 'c2', 'straggler', 'cell-sync'];
   assert.deepEqual(ids.filter(i => want.includes(i)), want);
   const aiWant = ['fleet-hide:wrap', 'sam-hide:wrap', 'c2-buy:post', 'straggler-hide:wrap'];
   assert.deepEqual(J(list('aiThink').map(h => h.id + ':' + h.kind)).filter(x => aiWant.includes(x)), aiWant);
   assert.ok(g(T, 'aiPipeline')().count >= 25 && g(T, 'tickPipeline')().count >= 70);
-  assert.deepEqual(J(list('newGame').map(h => h.id + ':' + h.kind)), ['menu-cfg:post', 'camp-names:pre', 'start-exits:post', 'loop:post', 'prep-ui:post']);
+  assert.deepEqual(J(list('newGame').map(h => h.id + ':' + h.kind)), ['camp-names:pre', 'start-exits:post', 'loop:post', 'prep-ui:post']);
   // 디스패처 밑에 예전 감싸기 사슬이 그대로 있다
   assert.equal(typeof T.rtTick._hookBase, 'function');
 });
@@ -53,14 +53,13 @@ test('M1-2: 훅 하나가 예외를 던져도 다른 훅과 본체는 돌고 G.e
   g(T, 'unregHook')('rtTick', 'boom');
 });
 
-test('M1-2: 이관한 모듈이 여전히 일한다(칸 맞추기·예약 증원·사상황 보고)', () => {
+test('M1-2: 이관한 모듈이 여전히 일한다(칸 맞추기)', () => {
   const T = loadGame(); seedRandom(T, 4);
   T.newGame({ slots: ['ai', 'ai', 'none', 'none'], size: 's', seed: 4, fog: true, speed: 0 });
   const G = T.G; const u = G.units.find(x => T.UT[x.type].cls === 'veh' || T.UT[x.type].cls === 'inf');
   u.x = u.c + 1.5; u.z = u.r + .5;   // 좌표만 옆 칸으로
   T.rtTick(.1);
   assert.equal(u.c, Math.floor(u.x), 'cell-sync 훅이 칸을 맞춘다');
-  assert.ok(G.sit, 'sitrep 훅이 보고 상태를 만든다');
   for (let i = 0; i < 300 && !G.over; i++) T.rtTick(.1);
   assert.deepEqual(J(G.errs || []), []);
 });

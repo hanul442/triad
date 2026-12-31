@@ -6,13 +6,13 @@
      다른 적을 쏘다 폭발에 휘말리는 것은 막지 않는다(우발 피해는 벌점 없음).
    - 일부러 쏘면(직접 사격 명령, 지원 사격을 그 자리에) 위반: 승점 −2, 쏜 세력 보병 사기 −4, 맞은 세력 보병 사기 +3.
      같은 공격자-대상 쌍은 15초에 한 번만 센다. 무전 기록과 관전 화면(자동 연출이 그 장면으로 감)에 나온다.
-   - 새 게임 설정 "제네바 협약": 모두 지킴 / 민병대는 무시(기본: 앰버 민병대 AI는 보호 대상도 겨눈다, 벌점은 받는다) / 끄기(규칙 없음).
+   - 새 게임 설정 "제네바 협약": 모두 지킴(기본) / 끄기(규칙 없음).
    - 구호소 둘레 1.2칸에서 그 세력 부대가 사격하면 구호소를 사격 진지로 쓴 것으로 보고 30초 동안 보호를 잃는다. */
-const GEN={vp:2,morA:4,morV:3,cd:15,lose:30,loseR:1.2,mil:2,supPad:.6};
-function genMode(){return G&&G.geneva||'mil';}
+const GEN={vp:2,morA:4,morV:3,cd:15,lose:30,loseR:1.2,supPad:.6};
+function genMode(){return G&&G.geneva||'all';}
 function genOn(){return genMode()!=='off';}
-// 이 세력이 협약을 지키는가(민병대 무시 모드에서 민병대는 안 지킨다)
-function genKeeps(n){if(!genOn())return false;if(genMode()==='mil'&&n===GEN.mil)return false;return true;}
+// 이 세력이 협약을 지키는가
+function genKeeps(n){return genOn();}
 function genProtUnit(e){return !!(e&&e.type==='amb'&&genOn()&&!((e._genOff||0)>(G.time||0)));}
 // (x,z) 둘레 rad 안의 보호 시설·차량(세력 n의 적 것만)
 function genSites(n){const out=[];if(!genOn())return out;const t=G.time||0;
@@ -53,4 +53,4 @@ regHook('rtTick',42,'tick:05m2-geneva',function(dt){if(!G||!G.units||G.over)retu
 /* 새 게임 설정 */
 {const _n=newGame;newGame=function(cfg){const g=_n(cfg);let m=cfg&&cfg.geneva;
   if(!m){try{const el=typeof document!=='undefined'&&document.getElementById('opt-geneva');m=el?el.value:null;}catch(e){m=null;}}
-  G.geneva=['all','mil','off'].includes(m)?m:'mil';G.genEv=[];G.genCd={};return g;};}
+  G.geneva=m==='off'?'off':'all';G.genEv=[];G.genCd={};return g;};}

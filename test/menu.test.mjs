@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadGame, seedRandom } from './harness.mjs';
 
-// 작전 메뉴(09i-menu): 항목, 다시 시작 설정 기억, 포기하기 자리, 배경 전투는 저장하지 않음
+// 작전 메뉴(09i-menu): 항목, 배경 전투는 저장하지 않음
 function start() {
   const T = loadGame(); seedRandom(T, 7);
   T.newGame({ slots: ['human', 'ai', 'none', 'none'], size: 's', seed: 7, fog: false, speed: 0, auto: false });
@@ -11,26 +11,10 @@ function start() {
 }
 const keys = T => T.__eval('pmItems')().filter(x => !x.gap).map(x => x.k);
 
-test('메뉴 항목: 자유 전투는 계속·현황·설정·설명서·다시 시작·시작 화면', () => {
+test('메뉴 항목: 계속·현황·설정·설명서·업데이트·조작·시작 화면(다시 시작·포기하기는 없다)', () => {
   const T = start(); const k = keys(T);
-  for (const x of ['go', 'sit', 'set', 'man', 'upd', 'key', 're', 'quit']) assert.ok(k.includes(x), '빠짐: ' + x);
-  assert.ok(k.indexOf('re') < k.indexOf('quit'), '나가기는 맨 아래');
-});
-
-test('다시 시작: 자유 전투는 같은 지도(같은 씨앗)·같은 설정을 기억한다', () => {
-  const T = start(); const PM = T.__eval('PM');
-  assert.equal(PM.cfg.seed, T.G.seed); assert.equal(PM.cfg.size, 's'); assert.equal(PM.cfgG, T.G);
-  assert.equal(T.__eval('pmCanRestart')(), true);
-  T.newGame({ slots: ['ai', 'ai', 'none', 'none'], size: 'm', fog: false, speed: 0 });   // 배경 AI 판은 기억하지 않는다
-  assert.equal(PM.cfg.size, 's'); assert.equal(T.__eval('pmCanRestart')(), false, '다른 판이면 다시 시작 없음');
-});
-
-test('포기하기 자리: 09j-giveup이 붙인 [포기하기]가 다시 시작과 시작 화면 사이에 들어간다', () => {
-  const T = start();
-  const k = keys(T);
-  assert.ok(k.indexOf('re') < k.indexOf('give') && k.indexOf('give') < k.indexOf('quit'));
-  assert.equal(T.__eval('pmAskOf')('give').ok, '포기하기');
-  T.__eval('pmAdd')({ k: 'give', n: '중복' }); assert.equal(keys(T).filter(x => x === 'give').length, 1, '같은 키는 한 번만');
+  for (const x of ['go', 'sit', 'set', 'man', 'upd', 'key', 'quit']) assert.ok(k.includes(x), '빠짐: ' + x);
+  assert.ok(!k.includes('re') && !k.includes('give')); assert.equal(k[k.length - 1], 'quit', '나가기는 맨 아래');
 });
 
 test('저장: 시작 화면 뒤 배경 전투(boot)는 저장된 판을 덮어쓰지 않는다', () => {

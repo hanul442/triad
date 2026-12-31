@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadGame } from './harness.mjs';
 
-const mk = (T, cfg) => { T.newGame({ slots: ['ai', 'ai', 'ai', 'ai'], speed: 0, size: 'm', ...cfg }); return T.G; };
+const mk = (T, cfg) => { T.newGame({ slots: ['ai', 'ai'], speed: 0, size: 'm', ...cfg }); return T.G; };
 function reach(T, n, type) {
   const G = T.G, N = T.N, mc = T.__get('mcost'), inZone = T.__get('inZone');
   const ok = (r, c) => r >= 0 && c >= 0 && r < N && c < N && mc(type, G.map[r][c]) < Infinity;
@@ -22,7 +22,7 @@ test('새 지도 다섯: 90도 대칭, 거점 수·이름, 모든 세력이 모�
     assert.equal(G.objs.length, T.SIZES[size].obj * 4, `거점 수 (${layout}/${size}/${seed})`);
     assert.equal(new Set(G.objs.map(o => o.name)).size, G.objs.length, `거점 이름 겹침 (${layout}/${size}/${seed})`);
     for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) assert.equal(sig(G.map[c][N - 1 - r]), sig(G.map[r][c]), `대칭 ${r},${c} (${layout}/${size}/${seed})`);
-    for (const n of [0, 1, 2, 3]) { assert.equal(G.units.filter(u => u.nat === n).length, 8, `시작 부대 ${n}`);
+    for (const n of [0, 1]) { assert.equal(G.units.filter(u => u.nat === n).length, 8, `시작 부대 ${n}`);
       const R = reach(T, n, 'rifle'); for (const o of G.objs) assert.ok(R.has(o.r * N + o.c), `보병 ${n} → ${o.name} (${layout}/${size}/${seed})`); }
   }
 });

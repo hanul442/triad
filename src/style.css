@@ -1,7 +1,7 @@
 /* Layout: full-screen theater — map fills the viewport; top HUD, right map controls, bottom action bar, side/bottom sheet for menus */
 :root{
   --bg:#0d1217; --surface:#151c22; --raise:#1c252d; --ink:#e8ecef; --muted:#93a0a8; --line:#2b363f;
-  --n0:#4f8cff; --n1:#ff5a4e; --n2:#f0a537; --n3:#b383ff; --n4:#3fc6c0; --n5:#c3cbdb; --neutral:#8b9294;
+  --n0:#4f8cff; --n1:#ff5a4e; --n4:#3fc6c0; --n5:#c3cbdb; --neutral:#8b9294;
   --move:#5aa0ff; --hit:#ff6a3d; --ok:#5cd18a; --accent:#8fd0a2; --on:#ffffff;
   --font-d:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
   --font-m:"IBM Plex Mono",ui-monospace,Menlo,monospace;
@@ -35,7 +35,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font-d);fo
 .ib svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .mapctl{position:absolute;right:max(10px,env(safe-area-inset-right,0px));top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:6px;transition:right .2s}
 .dock{position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;padding:0 max(8px,env(safe-area-inset-right,0px)) max(8px,env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px));pointer-events:none;transition:right .2s}
-.dock .actbar{pointer-events:auto;width:100%;max-width:760px}
+.dock .actbar{pointer-events:auto;width:100%;max-width:900px}
 .sheet{position:absolute;z-index:5;background:var(--surface);border-left:1px solid var(--line);display:flex;flex-direction:column;top:0;right:0;bottom:0;width:min(400px,100%);box-shadow:-12px 0 30px rgba(0,0,0,.35)}
 .sheet-h{display:flex;align-items:flex-end;gap:6px;padding:max(6px,env(safe-area-inset-top,0px)) 10px 0 12px;border-bottom:1px solid var(--line)}
 .sheet-h .tabs{flex:1;min-width:0;border-bottom:0}

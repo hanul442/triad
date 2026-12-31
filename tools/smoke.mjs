@@ -42,7 +42,7 @@ try {
   page.on('pageerror', e => errors.push('pageerror: ' + (e.stack || e.message || e)));
   await page.goto(base + '/index.html', { waitUntil: 'load' });
   await page.waitForFunction(() => typeof specStart === 'function' && typeof specBegin === 'function', null, { timeout: 30000 });
-  await page.evaluate(([size, seed]) => { specStart({ n: 2, size, seed }); specBegin(); }, [SIZE, SEED]);
+  await page.evaluate(([size, seed]) => { specStart({ size, seed }); specBegin(); }, [SIZE, SEED]);
   const t0 = Date.now(), cap = Math.max(300, SECS * 15) * 1000;   // CI 소프트웨어 WebGL에서 게임 60초에 실제 ~6분 걸린다
   let st = null;
   while (Date.now() - t0 < cap) {

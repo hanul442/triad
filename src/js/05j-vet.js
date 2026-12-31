@@ -98,14 +98,4 @@ function vetPanel(){const n=G.viewer;const mine=G.units.filter(u=>u.nat===n&&((u
   const fl=(G.vetFallen||[]).filter(f=>f.nat===n);if(fl.length)h+=`<h3>전사한 베테랑</h3><p>${fl.map(f=>`${f.title} ${f.name} (${UT[f.type].n}, 전과 ${f.k})`).join(' · ')}</p>`;
   if(G.over&&G.vetOut)h+=G.vetOut.length?`<p>살아남은 ${G.vetOut.length}개 분대가 고참 명부에 올랐습니다. 다음 작전에서 같은 병종으로 다시 합류합니다.</p>`:(G.nats[n].ctrl==='human'&&!G.scn?'<p>이번 작전에서 명부에 오른 분대는 없습니다. 숙련 이상으로 살아남으면 다음 작전에 데려갑니다.</p>':'');
   return h;}
-function vetSetupHtml(){const S=vetRoster();const on=vetStore.on();
-  if(!S.roster.length&&!S.fallen.length)return `<p class="vet-empty">고참 명부가 비어 있습니다. 작전에서 숙련 이상으로 살아남은 분대가 여기에 올라 다음 작전에 함께합니다.</p>`;
-  let h=`<label class="vet-on"><input type="checkbox" id="vet-on" ${on?'checked':''}> 고참 분대 데려가기 <small>일반 작전에서 같은 병종 시작 부대에 배치</small></label>`;
-  if(S.roster.length)h+=`<div class="tbl"><table><tr><th>부대</th><th>계급</th><th>경험</th><th>베테랑</th><th>작전</th></tr>`+S.roster.map(e=>vetRow(e.type,rankOf(e.xp),e.xp,(e.men||[]).map(m=>`${vetTitleOf(m.i,m.k,rankOf(e.xp))} ${m.n}`),e.ops||1)).join('')+`</table></div>`;
-  if(S.fallen.length)h+=`<p class="vet-fallen"><b>추모</b> ${S.fallen.slice(0,8).map(f=>`${f.t} ${f.n}`).join(' · ')}</p>`;
-  return h;}
-if(typeof showSetup==='function'){const _ss=showSetup;showSetup=function(){_ss();const sl=$('#setup-err');if(!sl)return;let b=$('#vet-box');
-    if(!b){b=document.createElement('div');b.id='vet-box';b.className='vet-box';sl.insertAdjacentElement('beforebegin',b);
-      b.addEventListener('change',e=>{if(e.target&&e.target.id==='vet-on')vetStore.setOn(e.target.checked);});}
-    b.innerHTML=`<h3 class="sec">고참 명부</h3>`+vetSetupHtml();};}
 if(typeof renderPanel==='function'){const _rp=renderPanel;renderPanel=function(){_rp();const p=typeof document!=='undefined'&&$('#panel');if(!p||!UI.sheet||UI.tab!=='world')return;const h=vetPanel();if(h)p.insertAdjacentHTML('beforeend',h);};}

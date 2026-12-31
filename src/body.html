@@ -14,7 +14,7 @@
     <button class="ib" data-act="rot:1" id="b-rot" aria-label="시점 회전 (Q/E)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg></button>
     <button class="ib x" data-act="zoom:1" id="z-in" aria-label="확대">+</button>
     <button class="ib x" data-act="zoom:-1" id="z-out" aria-label="축소">−</button>
-    <button class="ib" data-act="home" id="b-home" aria-label="집결지로 이동"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-6 8 6v8H4z"/><path d="M10 19v-5h4v5"/></svg></button>
+    <button class="ib" data-act="home" id="b-home" aria-label="전체 보기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-6 8 6v8H4z"/><path d="M10 19v-5h4v5"/></svg></button>
     <button class="ib x" data-act="cine" id="b-cine" aria-label="낮은 시점 (C)" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h13l5 3v6H3z"/><circle cx="8" cy="12" r="2.5"/></svg></button>
     <button class="ib x" data-act="press" id="b-press" aria-label="종군기자 카메라 (V)" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
     <button class="ib x" data-act="grid" id="b-grid" aria-label="격자 표시" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM4 12h16M12 4v16"/></svg></button>
@@ -75,56 +75,23 @@
 
 <div class="overlay" id="setup" hidden>
   <div class="card">
-    <h2>TRIAD 시가전</h2>
-    <p>도시 한복판의 거점을 두고 분대 단위로 싸우는 실시간 전술 게임입니다. 건물에 들어가 엄폐하고, 시야를 가리는 빌딩을 이용하고, 필요하면 건물째 무너뜨리세요.</p>
-    <h3 class="sec">캠페인 · 하령 작전</h3>
-    <p class="csub">공화국군이 하령시로 밀고 들어왔습니다. 연방군 기동대대를 지휘해 세 임무를 차례로 해내세요.</p>
-    <div class="clist" id="camp-list"></div>
-    <h3 class="sec">역사 캠페인 · 상륙 작전</h3>
-    <p class="csub">노르망디 오마하 해변과 인천 월미도. 바다에서 상륙정으로 들어와 해안 진지를 뚫으세요. 두 임무는 순서 없이 고를 수 있고, 부대는 이 게임의 현대 부대로 재현합니다.</p>
-    <div class="clist" id="camp-land"></div>
-    <h3 class="sec">역사 캠페인 · 역사 전투</h3>
-    <p class="csub">스탈린그라드에서 73 이스팅까지, 실제 전투 여섯. 그날의 지형·계절·날씨·병력과 증원이 오는 때를 따릅니다. 순서 없이 고를 수 있고, 부대는 이 게임의 현대 부대로 재현합니다.</p>
-    <div class="clist" id="camp-hist"></div>
-    <h3 class="sec" data-tsec="camp:snow" data-tname="설원의 방패">캠페인 · 설원의 방패</h3>
-    <p class="csub">겨울 국경. 눈 덮인 마을을 지키고, 얼어붙은 숲길로 보급 트럭을 보내고, 밤에 적 포대를 치고, 국경 능선을 되찾으세요. 네 임무가 차례로 열립니다.</p>
-    <div class="clist" id="camp-snow"></div>
-    <h3 class="sec" data-tsec="camp:sand" data-tname="모래 위의 깃발">캠페인 · 모래 위의 깃발</h3>
-    <p class="csub">사막의 대상로. 오아시스 마을을 빼앗고, 모래바람 속에 물자를 호송하고, 비행장을 기습하고, 옛 성채를 끝까지 지키세요. 네 임무가 차례로 열립니다.</p>
-    <div class="clist" id="camp-sand"></div>
-    <h3 class="sec" data-tsec="camp:coast" data-tname="해안 회랑">캠페인 · 해안 회랑</h3>
-    <p class="csub">가을 바닷가. 항구를 되찾고, 빗속에 운하 다리목을 지키고, 신도시 해안 도로로 트럭을 보내고, 공업 단지의 적 보급창을 불태우세요. 네 임무가 차례로 열립니다.</p>
-    <div class="clist" id="camp-coast"></div>
-    <h3 class="sec" data-tsec="camp:civil" data-tname="분열의 시대">캠페인 · 분열의 시대</h3>
-    <p class="csub">내전 장편. 서쪽 국경에서 수도까지 열두 임무, 임무마다 지도와 계절이 바뀝니다. 이긴 임무에서 살아남은 부대는 경험과 계급을 안고 다음 임무로 이어집니다.</p>
-    <div class="clist" id="camp-civil"></div>
-    <h3 class="sec">훈련과 시나리오</h3>
-    <div class="grid" id="scn-list"></div>
-    <h3 class="sec">자유 전투</h3>
-    <div id="slots" style="display:flex;flex-direction:column;gap:8px"></div>
+    <div id="spec-box" class="spec-box"></div>
+    <h3 class="sec">세력과 장비</h3>
+    <div id="slots" class="spec-box"></div>
+    <h3 class="sec">지도와 환경</h3>
+    <div class="spec-box">
     <div class="slot"><span></span><label for="opt-size">지도 크기</label><select id="opt-size"><option value="s">소형 36×36 (거점 4)</option><option value="m" selected>중형 52×52 (거점 12)</option><option value="l">대형 64×64 (거점 16)</option></select></div>
-    <div class="slot"><span></span><label for="opt-layout">지도 종류</label><select id="opt-layout"><option value="rand" selected>무작위 (판마다 다른 지도)</option><option value="sym">대칭 도시 (4세력 공정)</option><option value="river">강이 흐르는 도시 (비대칭: 강·다리·철도·역)</option><option value="country">농촌 · 보카주 (생울타리 들판과 마을)</option><option value="forest">숲 (벌목길·호수·산골 마을)</option><option value="port">항구 도시 (가운데 내항·부두·컨테이너)</option><option value="alpine">알프스 산악 (바위벽·산길: 전차는 골짜기 길로만, 산악보병은 바위벽도 오름)</option></select></div>
+    <div class="slot"><span></span><label for="opt-layout">지도 종류</label><select id="opt-layout"><option value="rand" selected>무작위 (판마다 다른 지도)</option><option value="sym">대칭 도시</option><option value="river">강이 흐르는 도시 (비대칭: 강·다리·철도·역)</option><option value="country">농촌 · 보카주 (생울타리 들판과 마을)</option><option value="forest">숲 (벌목길·호수·산골 마을)</option><option value="port">항구 도시 (가운데 내항·부두·컨테이너)</option><option value="alpine">알프스 산악 (바위벽·산길: 전차는 골짜기 길로만, 산악보병은 바위벽도 오름)</option></select></div>
     <div class="slot"><span></span><label for="opt-relief">지형 고저차</label><select id="opt-relief"><option value="rand" selected>무작위 (지도에 맞게)</option><option value="flat">평지</option><option value="hills">완만한 언덕 (최고 약 10m)</option><option value="steep">가파른 구릉 (최고 약 18m)</option></select></div>
     <div class="slot"><span></span><label for="opt-clime">계절 · 기후</label><select id="opt-clime"><option value="rand" selected>무작위</option><option value="temp">온대 (기본)</option><option value="autumn">가을</option><option value="winter">겨울 (눈: 길 밖 이동 느림)</option><option value="desert">사막 (모래빛 도시)</option></select></div>
-    <div class="slot"><span></span><label for="opt-fog">전장의 안개</label><select id="opt-fog"><option value="1">켜기</option><option value="0">끄기</option></select></div>
     <div class="slot"><span></span><label for="opt-hour">시작 시각</label><select id="opt-hour"><option value="day">아침 07시</option><option value="dusk">해질녘 17시</option><option value="night">한밤 22시</option><option value="dawn">새벽 03시</option></select></div>
     <div class="slot"><span></span><label for="opt-tflow">시간 흐름</label><select id="opt-tflow"><option value="fixed">고정 (시간이 멈춤)</option><option value="real">실시간 (한 판 12분)</option><option value="slow">느리게 (한 판 3시간)</option><option value="normal" selected>보통 (한 판 6시간)</option><option value="fast">빠르게 (한 판 하루)</option></select></div>
     <div class="slot"><span></span><label for="opt-wx">날씨</label><select id="opt-wx"><option value="auto">바뀜 (무작위)</option><option value="clear">맑음</option><option value="rain">비 (겨울엔 눈)</option><option value="fog">짙은 안개 (사막엔 먼지 연무)</option><option value="storm">폭우 (겨울엔 눈보라, 사막엔 모래폭풍)</option></select></div>
-    <div class="slot"><span></span><label for="opt-win">승리 방식</label><select id="opt-win"><option value="vp" selected>작전 목표 (거점 장악·적 전선 붕괴, 16분 뒤 승점+영역)</option><option value="lts">최후 생존 (마지막까지 남은 세력이 승리)</option></select></div>
-    <div class="slot"><span></span><label for="opt-diff">AI 난이도</label><select id="opt-diff"><option value="normal">보통</option><option value="easy">쉬움</option><option value="hard">어려움</option></select></div>
-    <div class="slot"><span></span><label for="opt-geneva">제네바 협약</label><select id="opt-geneva"><option value="mil" selected>민병대는 무시 (나머지는 구급차·구호소를 쏘지 않음)</option><option value="all">모두 지킴</option><option value="off">끄기 (보호 없음)</option></select></div>
-    <input type="hidden" id="opt-speed" value="0">
-    <div class="err" id="setup-err"></div>
-    <button class="btn primary" data-act="start" id="b-start">작전 개시</button>
-    <button class="btn" data-act="resume" id="b-resume" hidden>저장된 작전 이어하기</button>
+    <div class="slot"><span></span><label for="opt-win">승리 방식</label><select id="opt-win"><option value="vp" selected>작전 목표 (거점 장악·적 전선 붕괴, 16분 뒤 승점+영역)</option><option value="lts">최후 생존 (끝까지 남은 세력이 승리)</option></select></div>
+    <div class="slot"><span></span><label for="opt-geneva">제네바 협약</label><select id="opt-geneva"><option value="all" selected>지킴 (구급차·구호소를 쏘지 않음)</option><option value="off">끄기 (보호 없음)</option></select></div>
+    </div>
+    <button class="btn primary" data-act="spec-start" id="b-spec">시뮬레이션 시작</button>
     <button class="btn" data-act="archive" id="b-archive">지난 전투 기록</button>
-  </div>
-</div>
-<div class="overlay" id="handoff" hidden>
-  <div class="card">
-    <h2 id="ho-title">차례</h2>
-    <p>기기를 넘겨주세요. 준비되면 시작합니다.</p>
-    <button class="btn primary" data-act="handoff" id="b-ho">작전 시작</button>
   </div>
 </div>
 <div class="overlay" id="brief" hidden role="dialog" aria-modal="true" aria-label="작전 브리핑">

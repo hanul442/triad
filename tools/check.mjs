@@ -94,7 +94,7 @@ async function oneGame(seed, size) {
       }
     }
   };
-  await playAI(T, { size, seed, check, slots: ['ai', 'ai', 'ai', 'ai'] });
+  await playAI(T, { size, seed, check, slots: ['ai', 'ai'] });
   const G = T.G;
   for (const e of G.errs || []) note('err', String(e).split('\n').slice(0, 2).join(' | '));
   if (!G.over) note('longGame', `seed ${seed}`);

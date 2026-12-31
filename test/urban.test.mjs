@@ -128,7 +128,7 @@ test('민간인은 없다: 새 판 어느 건물에도 민간인이 없고 피�
 
 test('AI끼리 한 판: 새 규칙에서 오류 없이 끝난다', async () => {
   const T = loadGame();
-  await playAI(T, { slots: ['ai', 'ai', 'ai', 'ai'], size: 's', seed: 104 });
+  await playAI(T, { slots: ['ai', 'ai'], size: 's', seed: 104 });
   assert.ok(T.G.over);
   assert.equal((T.G.errs || []).length, 0, (T.G.errs || [])[0]);
 });

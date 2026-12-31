@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadGame, seedRandom } from './harness.mjs';
 
-const mk = (T, cfg) => { T.newGame({ slots: ['ai', 'ai', 'ai', 'ai'], speed: 0, size: 'm', layout: 'alpine', ...cfg }); return T.G; };
+const mk = (T, cfg) => { T.newGame({ slots: ['ai', 'ai'], speed: 0, size: 'm', layout: 'alpine', ...cfg }); return T.G; };
 function reach(T, n, type) {
   const G = T.G, N = T.N, mc = T.__get('mcost'), inZone = T.__get('inZone');
   const ok = (r, c) => r >= 0 && c >= 0 && r < N && c < N && mc(type, G.map[r][c]) < Infinity;
@@ -24,7 +24,7 @@ test('알프스: 90도 대칭, 거점 수, 바위벽·눈·산길이 있고 보�
     assert.ok(all.filter(x => x.cliff).length >= 8, `바위벽 ${tag}`);
     assert.ok(all.some(x => x.mtr) && all.some(x => x.summit), `산길·꼭대기 ${tag}`);
     assert.ok(G.feat.alp.peak > G.feat.alp.tl && G.feat.alp.tl > G.feat.alp.pass, `높이 순서 ${tag}`);
-    for (const n of [0, 1, 2, 3]) {
+    for (const n of [0, 1]) {
       const R = reach(T, n, 'rifle'); for (const o of G.objs) assert.ok(R.has(o.r * N + o.c), `보병 ${n} → ${o.name} ${tag}`);
       const V = reach(T, n, 'tank'); const pass = G.objs.filter(o => G.map[o.r][o.c].alpRole === 'pass' || G.map[o.r][o.c].alpRole === 'valley');
       const near = o => { for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) if (V.has((o.r + a) * N + o.c + b)) return true; return false; };
@@ -54,7 +54,7 @@ test('알프스: 차량은 비탈·바위벽·산길을 못 가고, 산악보병
 
 test('알프스: 헬기는 비탈·바위벽에 내리지 않고, 시작 부대에 산악보병 둘', () => {
   const T = loadGame(); const G = mk(T, { seed: 1 }); const N = T.N, hc = T.__get('heliCanLand');
-  for (const n of [0, 1, 2, 3]) assert.equal(G.units.filter(u => u.nat === n && u.type === 'alp').length, 2);
+  for (const n of [0, 1]) assert.equal(G.units.filter(u => u.nat === n && u.type === 'alp').length, 2);
   let bad = 0;
   for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) { const x = G.map[r][c]; if ((x.cliff || x.scree || x.sl > .12) && hc(0, r, c)) bad++; }
   assert.equal(bad, 0);

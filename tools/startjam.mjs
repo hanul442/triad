@@ -7,7 +7,7 @@ const LAYS = process.argv[4] ? process.argv[4].split(',') : T0.__eval('BM_LAYOUT
 let tot = 0, bad = 0; const by = {};
 for (const lay of LAYS) for (const size of SZ) for (let s = 0; s < NS; s++) {
   const T = loadGame(); const seed = 7000 + s * 131; seedRandom(T, seed);
-  T.newGame({ slots: ['ai', 'ai', 'ai', 'ai'], size, diff: 'normal', fog: true, speed: 0, seed, layout: lay });
+  T.newGame({ slots: ['ai', 'ai'], size, diff: 'normal', fog: true, speed: 0, seed, layout: lay });
   const G = T.G, N = T.N, navPath = T.__eval('navPath'), navCls = T.__eval('navCls');
   for (const u of G.units) {
     const t = T.UT[u.type]; if (t.fly || !navCls(u)) continue; tot++;

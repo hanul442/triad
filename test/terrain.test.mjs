@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadGame } from './harness.mjs';
 
-const mk = (T, cfg) => { T.newGame({ slots: ['ai', 'ai', 'ai', 'ai'], speed: 0, size: 'm', ...cfg }); return T.G; };
+const mk = (T, cfg) => { T.newGame({ slots: ['ai', 'ai'], speed: 0, size: 'm', ...cfg }); return T.G; };
 // 세력 n의 집결지에서 걸어서(병종 type) 닿는 칸
 function reach(T, n, type) {
   const G = T.G, N = T.N, mc = T.__get('mcost'), inZone = T.__get('inZone');
@@ -20,7 +20,7 @@ test('강이 흐르는 도시: 강·다리·철도·역이 생기고, 모든 세
     let water = 0, br = 0, rail = 0; for (const row of G.map) for (const x of row) { if (x.rv && !x.br) water++; if (x.br === 2) br++; if (x.rail) rail++; }
     assert.ok(water > N, `강 칸 ${water} (${size}/${seed})`); assert.ok(br >= 2, `다리 칸 ${br}`); assert.ok(rail > N * .6, `철길 칸 ${rail}`);
     assert.equal(G.objs.length, T.SIZES[size].obj * 4, `거점 수 (${size}/${seed})`);
-    for (const n of [0, 1, 2, 3]) { const R = reach(T, n, 'rifle'), V = reach(T, n, 'tank');
+    for (const n of [0, 1]) { const R = reach(T, n, 'rifle'), V = reach(T, n, 'tank');
       for (const o of G.objs) { assert.ok(R.has(o.r * N + o.c), `보병 ${n} → ${o.name} (${size}/${seed})`);
         let near = false; for (let a = -3; a <= 3; a++) for (let b = -3; b <= 3; b++) if (V.has((o.r + a) * N + o.c + b)) near = true;
         assert.ok(near, `차량 ${n} → ${o.name} 3칸 안 (${size}/${seed})`); } }
@@ -37,7 +37,7 @@ test('같은 씨앗이면 같은 지형이 나온다', () => {
 test('고저차: 집결지는 평지, 건물 블록은 평평, 대칭 도시는 90도 돌려도 높이가 같다', () => {
   const T = loadGame(); const G = mk(T, { seed: 5, layout: 'sym', relief: 'steep' }); const N = T.N, inZone = T.__get('inZone');
   assert.ok(Math.max(...G.elv) > 3, '언덕이 있다');
-  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if ([0, 1, 2, 3].some(n => inZone(n, r, c))) assert.equal(G.map[r][c].el || 0, 0, `집결지 ${r},${c}`);
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if ([0, 1].some(n => inZone(n, r, c))) assert.equal(G.map[r][c].el || 0, 0, `집결지 ${r},${c}`);
   const blk = new Map(); for (const row of G.map) for (const x of row) if (x.t === 'bldg' && x.blk != null) { if (!blk.has(x.blk)) blk.set(x.blk, []); blk.get(x.blk).push(x.el || 0); }
   const flat = [...blk.values()].filter(s => Math.max(...s) - Math.min(...s) < .3).length; assert.ok(flat / blk.size > .9, `거의 평평한 블록 ${flat}/${blk.size}`);
   let diff = 0; for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) diff = Math.max(diff, Math.abs((G.map[r][c].el || 0) - (G.map[c][N - 1 - r].el || 0)));

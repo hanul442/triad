@@ -42,8 +42,9 @@ function v3PlanSync(){
   const T=V3.T;
   const n=G.viewer;if(n==null||!G.plan||!G.plan[n])return;
   const P=G.plan[n];
-  const mainT=P.main?(P.T||[]).find(x=>x.id===P.main):null;
-  const supT=P.sup?(P.T||[]).find(x=>x.id===P.sup):((P.T||[]).find(x=>x.k==='atk'&&x!==mainT&&P.want&&P.want.includes(x.id))||null);
+  const all=specAll();   // 모든 세력을 볼 때는 한 세력 계획만 땅에 그리지 않는다
+  const mainT=all?null:P.main?(P.T||[]).find(x=>x.id===P.main):null;
+  const supT=all?null:P.sup?(P.T||[]).find(x=>x.id===P.sup):((P.T||[]).find(x=>x.k==='atk'&&x!==mainT&&P.want&&P.want.includes(x.id))||null);
   const sig=(mainT?`${mainT.id}:${mainT.x.toFixed(1)},${mainT.z.toFixed(1)},${mainT.go?1:0}`:'')+'|'+(supT?`${supT.id}:${supT.x.toFixed(1)},${supT.z.toFixed(1)}`:'');
   if(V3._planSig===sig)return;
   V3._planSig=sig;

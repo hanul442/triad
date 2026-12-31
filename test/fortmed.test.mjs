@@ -19,7 +19,7 @@ const build = (T, f) => { f.prog = 1; T.fortCovers(); T.G.fortNV = (T.G.fortNV |
 test('특별 거점: 만든 도시의 거점마다 종류가 붙고 이름이 겹치지 않는다', () => {
   const T = loadGame();
   for (const size of ['s', 'm', 'l']) for (const seed of [1, 2, 3, 4]) {
-    T.newGame({ slots: ['ai', 'ai', 'ai', 'ai'], size, seed, fog: false });
+    T.newGame({ slots: ['ai', 'ai'], size, seed, fog: false });
     const names = T.G.objs.map(o => o.name);
     assert.equal(new Set(names).size, names.length, `${size}/${seed} 이름 중복`);
     for (const o of T.G.objs) { assert.ok(T.OBJ_KIND[o.name], `${o.name} 종류 없음`); assert.ok(T.G.map[o.r][o.c].lkc, '건물 색'); }
@@ -171,8 +171,8 @@ test('제네바 협약: 지키는 세력은 구급차를 겨누지 않고, 일�
   T.rtShoot(s, a); assert.equal(G.nats[0].vp, 8, '위반 승점 −2'); assert.ok((s.mor ?? 80) < m0, '사기 하락');
   T.rtShoot(s, a); assert.equal(G.nats[0].vp, 8, '15초에 한 번만');
   assert.ok(G.log.some(l => String(l.m || l).includes('제네바')), '무전 기록');
-  // 민병대(2)는 무시
-  G.geneva = 'mil'; assert.equal(F(T, 'genKeeps')(2), false); assert.equal(F(T, 'genKeeps')(0), true);
+  assert.equal(F(T, 'genKeeps')(0), true); assert.equal(F(T, 'genKeeps')(1), true);
+  G.geneva = 'off'; assert.equal(F(T, 'genKeeps')(0), false, '끄면 아무도 지키지 않아도 된다');
 });
 
 test('제네바 협약: AI는 구호소 둘레에 포격을 부르지 않고, 곁에서 쏘면 보호를 잃는다', () => {

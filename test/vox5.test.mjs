@@ -113,11 +113,11 @@ test('겁먹은 나라 말 무전: 외침·끊김이 원어와 해석에 같이 
 
 test('국적: 시작 화면 값, 서방식·동구권식 장비, 모두 한국어 설정', () => {
   const T = loadGame();
-  T.newGame({ slots: ['ai', 'ai', 'ai', 'ai'], size: 's', seed: 1, armies: ['ru', 'us', 'cn', 'xx'] });
-  assert.equal(T.G.nats.map(n => n.army).join(), 'ru,us,cn,std');
-  assert.equal(T.__eval('natEast(0)'), true); assert.equal(T.__eval('natEast(1)'), false); assert.equal(T.__eval('natEast(2)'), true); assert.equal(T.__eval('natEast(3)'), true);
+  T.newGame({ slots: ['ai', 'ai'], size: 's', seed: 1, armies: ['ru', 'us'] });
+  assert.equal(T.G.nats.map(n => n.army).join(), 'ru,us');
+  assert.equal(T.__eval('natEast(0)'), true); assert.equal(T.__eval('natEast(1)'), false);
   assert.equal(T.__eval("fleetReal('tank',0)"), 'T-90·T-72'); assert.equal(T.__eval("fleetReal('tank',1)"), 'K2·M1A2');
-  assert.equal(T.__eval('armyLoad()').join(), 'rok,ru,us,cn');
+  assert.equal(T.__eval('armyLoad()').join(), 'rok,ru');
   const lang = fn(T, 'voxLang');
   assert.equal(lang(0), 'ru'); fn(T, 'vx5Set')('ko'); assert.equal(lang(0), 'ko'); fn(T, 'vx5Set')('native'); assert.equal(lang(0), 'ru');
   // 모든 병종이 모든 언어에서 호출부호·이름을 가진다

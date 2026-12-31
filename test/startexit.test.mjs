@@ -18,11 +18,11 @@ function trapped(T) {
 }
 
 for (const size of ['s', 'm', 'xl'])
-  test(`모든 지도(${size}): 네 세력의 출발 지상 부대가 모두 시가지로 나가는 길 위에 있다`, () => {
+  test(`모든 지도(${size}): 두 세력의 출발 지상 부대가 모두 시가지로 나가는 길 위에 있다`, () => {
     const bad = [];
     for (const lay of LAYS) for (const seed of size === 's' ? [7000, 7131] : [7000]) {
       const T = loadGame(); seedRandom(T, seed);
-      T.newGame({ slots: ['ai', 'ai', 'ai', 'ai'], size, fog: true, speed: 0, seed, layout: lay });
+      T.newGame({ slots: ['ai', 'ai'], size, fog: true, speed: 0, seed, layout: lay });
       for (const s of trapped(T)) bad.push(`${lay}/${seed}: ${s}`);
       assert.equal(T.G.errs.length, 0, `${lay} 오류: ${T.G.errs.join(', ')}`);
     }
@@ -64,7 +64,7 @@ test('임무(캠페인·역사 전투) 시작: 아군 지상 부대가 모두 �
 test('실제로 움직여 본다: 시작 후 90초 안에 길을 받은 출발 부대가 출발 자리를 벗어난다', () => {
   const stuck = [];
   for (const lay of ['sym', 'oldtown', 'port']) {
-    const T = loadGame(); seedRandom(T, 9100); T.newGame({ slots: ['ai', 'ai', 'ai', 'ai'], size: 's', fog: true, speed: 0, seed: 9100, layout: lay });
+    const T = loadGame(); seedRandom(T, 9100); T.newGame({ slots: ['ai', 'ai'], size: 's', fog: true, speed: 0, seed: 9100, layout: lay });
     const G = T.G, st = new Map();
     for (const u of G.units) if (!T.UT[u.type].fly) st.set(u.id, { u, x: u.x, z: u.z, far: 0, want: 0 });
     for (let i = 0; i < 900 && !G.over; i++) { T.rtTick(0.1); if (i % 5) continue;

@@ -496,7 +496,7 @@ function humTick(){
   G._humNext=t+HUM.tickIv;
 
   const byNat=new Map();
-  for(const n of [0,1,2,3]){
+  for(const n of [0,1]){
     if(!G.nats||!G.nats[n])continue;
     const E=G.units.filter(e=>e.nat!==n&&(!G.fog||seen(e,n))&&!UT[e.type].fly);
     byNat.set(n,E);

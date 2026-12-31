@@ -11,7 +11,7 @@ for (const n of names) {
   T.__set(n, function (...a) { if (depth[n]++) { try { return f.apply(this, a); } finally { depth[n]--; } }
     s.c++; const t0 = performance.now(); try { return f.apply(this, a); } finally { const d = performance.now() - t0; s.t += d; s.tick += d; depth[n]--; } });
 }
-const slots = ['ai', 'ai', 'ai', 'ai'].map((s, i) => i < nn ? 'ai' : 'none');
+const slots = ['ai', 'ai'].map((s, i) => i < nn ? 'ai' : 'none');
 T.newGame({ slots, size, diff: 'normal', fog: true, speed: 0, seed });
 const ticks = []; const spikes = [];
 for (let i = 0; i < secs * 10 && !T.G.over; i++) {

@@ -11,7 +11,7 @@ const LAYS = [undefined, 'port', 'country', 'forest', 'sub', 'ind', 'old', 'cana
 async function one(seed, size, secs) {
   const T = loadGame(); seedRandom(T, seed); if (process.env.SEPX) T.__eval(process.env.SEPX);   // 예: SEPX='SEP.side=0' 로 비키기 세기를 바꿔 비교
   const lay = LAYS[seed % LAYS.length];
-  T.newGame({ slots: ['ai', 'ai', 'ai', 'ai'], size, diff: 'normal', fog: true, speed: 0, seed, layout: lay });
+  T.newGame({ slots: ['ai', 'ai'], size, diff: 'normal', fog: true, speed: 0, seed, layout: lay });
   const G = T.G, UT = T.UT;
   const hist = new Map(); const r = { samples: 0, stall: {}, jam: {}, jamEp: {}, ex: [], lay: lay || 'city' };
   const inc = (o, k) => (o[k] = (o[k] || 0) + 1);

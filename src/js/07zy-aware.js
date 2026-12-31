@@ -7,6 +7,8 @@
      식별 보고("식별 완료, 적 전차, T-90 1대, 북쪽 240미터"). 식별 못 한 적을 부르는 접적·발견 보고는 병종 대신 '미상 차량/보병'.
    - 관전 '모두 보기'와 안개 없는 판에서는 전부 식별된 것으로 그린다. */
 const AWV={g:new Map(),mat:null,lab:12,say:{s1:12,s3:8}};
+/* 관전에서 모든 세력을 한꺼번에 보는 중 */
+const specAll=()=>typeof specOn==='function'&&specOn()&&UI.specVis==='all';
 const awAll=()=>!G||!G.fog||(typeof specOn==='function'&&specOn()&&UI.specVis==='all');
 const awUnkWord=e=>UT[e.type].fly?'비행체':UT[e.type].cls==='veh'?'차량':'보병';
 const AW_HEARD={track:['궤도음','궤도 소리'],engine:['엔진음','엔진 소리'],gun:['포성','포성'],shot:['총성','총성'],flash:['섬광','총구 섬광']};
