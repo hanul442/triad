@@ -12,7 +12,7 @@ const fn = (T, n) => T.__get(n) ?? T.__eval(n);
 const phr = {}, word = {};
 let lines = 0;
 const T = loadGame(); seedRandom(T, 7);
-T.newGame({ slots: ['ai', 'ai', 'ai', 'ai'], size: 'm', seed: 11, armies: [ARMY, ARMY, ARMY, ARMY] });
+T.newGame({ slots: ['ai', 'ai'], size: 'm', seed: 11, armies: [ARMY, ARMY, ARMY, ARMY] });
 const G = T.G, line = fn(T, 'vx5Line'), say = fn(T, 'vx5Say'), split = fn(T, 'vx5Phr'), pan = fn(T, 'vx5Pan'), cut = fn(T, 'vx5Cut');
 const HQ = new Set([...T.__eval('VX5_HQ_SAYS'), ...T.__eval('VX5_FDC_SAYS')]);
 function add(txt, urgent, hq) {

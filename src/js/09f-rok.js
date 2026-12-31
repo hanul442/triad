@@ -18,9 +18,9 @@
 /* ---------- 1) 시작 화면 ---------- */
 const ARMY_KEY='triad-armies';
 function armyLoad(){let a=null;try{a=JSON.parse(localStorage.getItem(ARMY_KEY)||'null');}catch(e){}
-  // 처음엔 블루 국군, 레드 러시아군, 앰버 미군, 그린 중국군(장비의 서방식·동구권식이 예전 짝수·홀수와 같다)
-  return Array.isArray(a)&&a.length===NATS.length?a.map(x=>ARMIES[x]?x:'std'):NATS.map((_,i)=>ARMY_DEF[i]||'std');}
-const ARMY_DEF=['rok','ru','us','cn'];
+  // 처음엔 블루 국군, 레드 러시아군
+  return Array.isArray(a)&&a.length>=NATS.length?a.slice(0,NATS.length).map(x=>ARMIES[x]?x:'std'):NATS.map((_,i)=>ARMY_DEF[i]||'std');}
+const ARMY_DEF=['rok','ru'];
 const ARMY_LBL={std:'기본 장비',rok:'국군'};
 function armySel(i){return `<select id="army-${i}" class="army" aria-label="${NATS[i].name} 국적·장비">${Object.entries(ARMIES).map(([k,v])=>`<option value="${k}" title="${v.d}">${ARMY_LBL[k]||v.n}</option>`).join('')}</select>`;}
 function armySync(){const a=UI.armies||armyLoad();NATS.forEach((_,i)=>{const s=typeof document!=='undefined'&&document.getElementById('army-'+i);if(s)s.value=a[i]||'std';});}

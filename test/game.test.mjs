@@ -35,7 +35,7 @@ test('도시는 90도 회전 대칭이고 거점 이름이 겹치지 않는다',
 
 test('보병은 모든 거점에, 차량은 다른 집결지에 갈 수 있다', () => {
   const T = loadGame();
-  T.newGame({ slots: ['ai', 'ai', 'ai', 'ai'], size: 'm', seed: 11 });
+  T.newGame({ slots: ['ai', 'ai'], size: 'm', seed: 11 });
   const G = T.G, N = T.N;
   const flood = (type, sr, sc) => { const seen = new Set([T.key(sr, sc)]); const q = [[sr, sc]];
     while (q.length) { const [r, c] = q.shift(); for (const [a, b] of T.nbrs(r, c)) { const k = T.key(a, b); if (!seen.has(k) && T.mcost(type, G.map[a][b]) < Infinity) { seen.add(k); q.push([a, b]); } } }
@@ -44,7 +44,7 @@ test('보병은 모든 거점에, 차량은 다른 집결지에 갈 수 있다',
   const inf = flood('rifle', r0, c0);
   for (const o of G.objs) assert.ok(inf.has(T.key(o.r, o.c)), `보병이 ${o.name}에 못 감`);
   const veh = flood('tank', r0, c0);
-  for (const n of [1, 2, 3]) { const [r, c] = T.zoneSpots(n)[0]; assert.ok(veh.has(T.key(r, c)), `차량이 ${n} 집결지에 못 감`); }
+  for (const n of [1]) { const [r, c] = T.zoneSpots(n)[0]; assert.ok(veh.has(T.key(r, c)), `차량이 ${n} 집결지에 못 감`); }
 });
 
 function setup(T) {
@@ -284,7 +284,7 @@ function checkUnits(T, G, label) {
   }
 }
 
-for (const [slots, size] of [[['ai', 'ai', 'none', 'none'], 's'], [['ai', 'ai', 'none', 'none'], 'm'], [['ai', 'ai', 'ai', 'ai'], 'm']]) {
+for (const [slots, size] of [[['ai', 'ai', 'none', 'none'], 's'], [['ai', 'ai', 'none', 'none'], 'm']]) {
   for (const diff of ['normal', 'hard']) {
     const n = slots.filter(s => s !== 'none').length;
     test(`AI 관전 게임이 끝까지 진행된다 (${size}, ${n}세력, ${diff})`, async () => {

@@ -8,11 +8,11 @@ function start(slots = ['ai', 'ai', 'none', 'none'], seed = 3) {
 }
 const parts = s => [...s.matchAll(/<(path|circle|rect|text)/g)].length;
 
-test('모든 병종에 제 부호가 있고 네 진영 모두 그려진다', () => {
+test('모든 병종에 제 부호가 있고 두 진영 모두 그려진다', () => {
   const T = loadGame(); const tab = T.__eval('NATO_T'), svg = T.__eval('natoSvg');
   for (const t of T.TYPES) {
     assert.ok(tab[t], `부호 없음: ${t}`);
-    for (let n = 0; n < 4; n++) { const s = svg(n, t); assert.ok(parts(s) >= 3, `${t} 그림이 비었다`); assert.doesNotMatch(s, /NaN|undefined/, t); }
+    for (let n = 0; n < 2; n++) { const s = svg(n, t); assert.ok(parts(s) >= 3, `${t} 그림이 비었다`); assert.doesNotMatch(s, /NaN|undefined/, t); }
   }
 });
 
@@ -23,7 +23,8 @@ test('서로 다른 병종은 부호가 다르다', () => {
 
 test('진영마다 테두리 모양이 다르고, 병과를 모르는 부대는 ?만 나온다', () => {
   const T = loadGame(); const svg = T.__eval('natoSvg');
-  assert.equal(new Set([0, 1, 2, 3].map(n => /class="fr" d="([^"]+)"/.exec(svg(n, 'rifle'))[1])).size, 4);
+  assert.equal(new Set([0, 1].map(n => /class="fr" d="([^"]+)"/.exec(svg(n, 'rifle'))[1])).size, 2);
+  assert.equal(T.__eval('NATS.length'), 2, '세력은 둘뿐이다');
   const q = svg(1, 'tank', undefined, true); assert.match(q, />\?</); assert.notEqual(q, svg(1, 'tank'));
 });
 

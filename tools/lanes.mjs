@@ -14,7 +14,7 @@ export function lanesRun(seed, opt = {}) {
     S.lost++; if (z === 'front') S.lostFront++; S.types[u.type] = S.types[u.type] || { born: 0, lost: 0, front: 0 }; S.types[u.type].lost++; if (z === 'front') S.types[u.type].front++;
   });
   T.__eval(`{const _k=kill;kill=function(u,by){if(G&&G.units.includes(u))__lnKill(u,by);return _k.apply(this,arguments);};}`);
-  const slots = ['ai', 'ai', 'ai', 'ai'].map((s, i) => i < nn ? 'ai' : 'none');
+  const slots = ['ai', 'ai'].map((s, i) => i < nn ? 'ai' : 'none');
   T.newGame({ slots, size, diff: 'normal', fog: true, speed: 0, seed });
   const zoneAt = T.__eval('zoneAt');
   for (let i = 0; i < secs * 10 && !T.G.over; i++) {

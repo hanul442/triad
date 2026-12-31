@@ -1,5 +1,5 @@
 /* ===================== 관전 모드: 모든 세력을 AI가 지휘한다 =====================
-   - 새 게임 화면의 "AI 관전"에서 세력 수·도시 크기를 골라 시작한다. 자유 전투에서 모든 세력을 AI로 둬도 관전 모드가 된다.
+   - 시작 화면에서 전장·지도·날씨를 골라 시작한다. 양쪽 모두 AI다.
    - AI는 평소처럼 전장의 안개 속에서 싸우고, 관전자는 화면에서만 전 세력 시야(또는 한 세력 시야)를 고른다.
    - 카메라: 자유 이동, 부대를 탭하면 따라가기, 자동 연출(교전이 가장 뜨거운 곳을 따라감).
    - 배속: 일시정지·1×·2×·4×·8×. 관전 판은 저장하지 않는다(사람이 하던 판의 저장을 덮어쓰지 않게).
@@ -7,17 +7,15 @@
    - 종군기자 카메라(07r-press)도 쓸 수 있고, 자동 연출이면 기자가 뜨거운 교전으로 옮겨 다닌다. */
 const SPEC_SPD=[1,2,4,8];
 const specOn=()=>!!(G&&G.spec&&!G.boot);
-/* 관전 판 설정: 세력 수(2~4)에 맞는 슬롯 */
-function specSlots(n){n=Math.max(2,Math.min(4,n|0||2));return NATS.map((_,i)=>i<n?'ai':'none');}
 /* 관전할 수 있는 전장: free | scn:assault | scn:hold | camp:<임무> */
 const specMaps=()=>[['free','자유 전투'],['scn:assault','시나리오 · 도심 돌파'],['scn:hold','시나리오 · 최후 방어'],
   ...(typeof CAMP_IDS!=='undefined'?CAMP_IDS.map(id=>['camp:'+id,`캠페인 ${CAMP[id].no} · ${CAMP[id].n}`]):[])];
 function specStart(cfg){cfg=cfg||{};const map=specMaps().some(m=>m[0]===cfg.map)?cfg.map:'free';const seed=cfg.seed==null||cfg.seed===''||!isFinite(+cfg.seed)?null:Math.abs(Math.floor(+cfg.seed));
   const opt=id=>typeof document!=='undefined'&&document.getElementById(id)?document.getElementById(id).value:null;
-  UI.specCfg={win:cfg.win==='lts'?'lts':'vp',n:cfg.n||2,size:cfg.size||'m',map,seed,layout:cfg.layout||opt('opt-layout')||'sym',relief:cfg.relief||opt('opt-relief')||'flat',clime:cfg.clime||opt('opt-clime')||'temp',hour:cfg.hour||'day',tflow:cfg.tflow||'normal',wx:cfg.wx||'auto',geneva:cfg.geneva,armies:cfg.armies};   // 자유 전투 지형은 새 게임 설정을 따른다
+  UI.specCfg={win:cfg.win==='lts'?'lts':'vp',size:cfg.size||'m',map,seed,layout:cfg.layout||opt('opt-layout')||'sym',relief:cfg.relief||opt('opt-relief')||'flat',clime:cfg.clime||opt('opt-clime')||'temp',hour:cfg.hour||'day',tflow:cfg.tflow||'normal',wx:cfg.wx||'auto',geneva:cfg.geneva,armies:cfg.armies};   // 자유 전투 지형은 새 게임 설정을 따른다
   // 시나리오·캠페인은 원래 사람 자리를 AI로 바꿔 차린다(newGame 감싸기가 UI.specForce를 본다)
   UI.specForce=true;UI.specSeed=seed;
-  try{if(map==='free')newGame({slots:specSlots(UI.specCfg.n),size:UI.specCfg.size,layout:UI.specCfg.layout,relief:UI.specCfg.relief,clime:UI.specCfg.clime,hour:UI.specCfg.hour,tflow:UI.specCfg.tflow,wx:UI.specCfg.wx,geneva:UI.specCfg.geneva,diff:'normal',fog:true,speed:0,seed:seed??undefined,win:UI.specCfg.win,armies:cfg.armies||(typeof document!=='undefined'&&typeof armyLoad==='function'?(UI.armies||armyLoad()):undefined)});
+  try{if(map==='free')newGame({slots:['ai','ai'],size:UI.specCfg.size,layout:UI.specCfg.layout,relief:UI.specCfg.relief,clime:UI.specCfg.clime,hour:UI.specCfg.hour,tflow:UI.specCfg.tflow,wx:UI.specCfg.wx,geneva:UI.specCfg.geneva,diff:'normal',fog:true,speed:0,seed:seed??undefined,win:UI.specCfg.win,armies:cfg.armies||(typeof document!=='undefined'&&typeof armyLoad==='function'?(UI.armies||armyLoad()):undefined)});
     else if(map.startsWith('scn:'))scnSetup(map.slice(4),0);
     else campStart(map.slice(5));}
   finally{UI.specForce=false;UI.specSeed=null;}
@@ -114,17 +112,16 @@ function specSetupBox(){const box=$('#spec-box');if(!box||box.firstChild)return;
   for(const [k,n] of specMaps()){const g=k==='free'?'':k.startsWith('scn:')?'시나리오':(typeof campOpOf==='function'&&campOpOf(k.slice(5))||{}).n||'캠페인 전장';
     let e=groups.find(x=>x[0]===g);if(!e)groups.push(e=[g,[]]);e[1].push(`<option value="${k}">${n.replace(/^(시나리오|캠페인) */,'').replace(/^· */,'')}</option>`);}
   box.innerHTML=`<div class="slot"><span></span><label for="spec-map">전장</label><select id="spec-map">${groups.map(([g,o])=>g?`<optgroup label="${g}">${o.join('')}</optgroup>`:o.join('')).join('')}</select></div>
-<div class="slot"><span></span><label for="spec-n">세력 수</label><select id="spec-n"><option value="2">2세력</option><option value="3">3세력</option><option value="4">4세력</option></select></div>
 <div class="slot"><span></span><label for="spec-seed">지도 번호</label><input id="spec-seed" type="number" inputmode="numeric" min="0" step="1" placeholder="비우면 무작위"></div>
 <p class="spec-note" id="spec-note" hidden></p>`;
-  for(const id of ['#spec-map','#spec-n'])box.querySelector(id).addEventListener('change',specSetupSync);}
-/* 시나리오·캠페인은 세력 수·도시 크기·환경이 정해져 있다(캠페인은 지도도) */
+  box.querySelector('#spec-map').addEventListener('change',specSetupSync);}
+/* 시나리오·캠페인은 도시 크기·환경이 정해져 있다(캠페인은 지도도) */
 const SPEC_ENV=['size','layout','relief','clime','hour','tflow','wx','win','geneva'];
 function specSetupSync(){const m=$('#spec-map');if(!m)return;const v=m.value,free=v==='free',camp=v.startsWith('camp:');
-  $('#spec-n').disabled=!free;$('#spec-seed').disabled=camp;for(const k of SPEC_ENV){const e=$('#opt-'+k);if(e)e.disabled=!free&&k!=='geneva';}
-  document.querySelectorAll('#slots [data-nat]').forEach(d=>{d.hidden=free?+d.dataset.nat>=+$('#spec-n').value:true;});
-  const nt=$('#spec-note');nt.hidden=free;nt.textContent=camp?'이 전장은 지도와 병력이 정해져 있습니다. 양쪽 모두 AI가 지휘합니다(임무 목표는 모르고 싸웁니다).':'시나리오는 2세력·중형 도시입니다. 양쪽 모두 AI가 지휘합니다.';}
-function specSetupCfg(){const sd=$('#spec-seed').value.trim();const c={n:+$('#spec-n').value,map:$('#spec-map').value,seed:sd===''?null:sd,armies:typeof armyRead==='function'?armyRead():undefined};
+  $('#spec-seed').disabled=camp;for(const k of SPEC_ENV){const e=$('#opt-'+k);if(e)e.disabled=!free&&k!=='geneva';}
+  document.querySelectorAll('#slots [data-nat]').forEach(d=>{d.hidden=!free;});
+  const nt=$('#spec-note');nt.hidden=free;nt.textContent=camp?'이 전장은 지도와 병력이 정해져 있습니다. 양쪽 모두 AI가 지휘합니다(임무 목표는 모르고 싸웁니다).':'시나리오는 중형 도시입니다. 양쪽 모두 AI가 지휘합니다.';}
+function specSetupCfg(){const sd=$('#spec-seed').value.trim();const c={map:$('#spec-map').value,seed:sd===''?null:sd,armies:typeof armyRead==='function'?armyRead():undefined};
   for(const k of SPEC_ENV){const e=$('#opt-'+k);if(e)c[k]=e.value;}return c;}
 function specBegin(){$('#setup').hidden=true;for(const id of ['#brief','#debrief']){const el=$(id);if(el)el.hidden=true;}clearSel();UI.sheet=false;UI.tab='world';render();rtStart();
   if(typeof V3!=='undefined'&&V3.cs){const m=N/2;V3.cs.gx=m;V3.cs.gz=m;V3.cs.gd=Math.min(Math.max(48,N*1.35),N*.8);}}
@@ -153,7 +150,7 @@ function specBegin(){$('#setup').hidden=true;for(const id of ['#brief','#debrief
   // 관전 화면은 깔끔하게: 따라가는 부대만 엄폐·사기·무전 같은 표시를 달고, 나머지는 체력 막대만
   const _sl=v3SyncLabels;v3SyncLabels=function(){const r=_sl.apply(this,arguments);const lab=$('#v3d-lab');const on=specOn();if(lab)lab.classList.toggle('spec-clean',on);
     if(on)for(const o of V3.labels.values())if(o.uid!=null)o.el.classList.toggle('fol',o.uid===UI.follow);return r;};
-  const _ss=showSetup;showSetup=function(){_ss.apply(this,arguments);specSetupBox();const C=UI.specCfg;if(C){$('#spec-n').value=String(C.n);$('#spec-map').value=C.map||'free';$('#spec-seed').value=C.seed??'';for(const k of SPEC_ENV){const e=$('#opt-'+k);if(e&&C[k])e.value=C[k];}}specSetupSync();};
+  const _ss=showSetup;showSetup=function(){_ss.apply(this,arguments);specSetupBox();const C=UI.specCfg;if(C){$('#spec-map').value=C.map||'free';$('#spec-seed').value=C.seed??'';for(const k of SPEC_ENV){const e=$('#opt-'+k);if(e&&C[k])e.value=C[k];}}specSetupSync();};
   // 관전 중 탭: 보이는 부대를 탭하면 따라간다. 명령은 내리지 않는다.
   const _tap=tap;tap=function(k){if(!specOn())return _tap.apply(this,arguments);const id=typeof V3!=='undefined'?V3.pickId:null;
     const u=id!=null?G.units.find(z=>z.id===id):null;if(u&&specVisible(u)){specFollow(u,false);render();}};

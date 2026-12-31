@@ -1,8 +1,8 @@
 /* ===================== NATO: 나토 군대부호로 부대 보기 =====================
    부대를 글자 이름표 대신 APP-6 / MIL-STD-2525 방식의 부호로 그린다. 모양이 진영, 안의 그림이 병과, 위의 점이 규모다.
-   - 진영(테두리): 블루 = 아군 사각형, 레드 = 적 마름모, 앰버 = 불명 네잎, 바이올렛 = 중립 정사각형.
+   - 진영(테두리): 블루 = 아군 사각형, 레드 = 적 마름모.
      보는 세력을 바꿔도 모양은 그대로다(판 내내 같은 세력은 같은 모양). 항공은 아래가 열린 테두리.
-     색은 게임의 세력 색을 밝게 한 것이다(표준의 하늘·빨강·노랑과 같은 계열, 바이올렛만 다름).
+     색은 게임의 세력 색을 밝게 한 것이다(표준의 하늘·빨강과 같은 계열).
    - 규모: Ø 조, • 분대, ••• 소대. 차량 한 대는 점이 없다.
    - 멀리(NATO.far 이상) 보면 같은 소대(06h-org)를 소대 부호 하나로 묶고 3D 모형은 숨긴다. 가까이 오면 분대·차량마다 부호가 붙고 모형도 보인다.
    - 부호 아래 막대 = 남은 전투력, 짧은 화살표 = 이동 방향, 흰 테두리 = 방금 사격.
@@ -22,9 +22,7 @@ const natoOf=t=>NATO_T[t]||(UT[t]&&UT[t].fly?['rot','']:UT[t]&&UT[t].cls==='veh'
 /* 진영별 테두리: d=지상, a=항공(아래 열림), x·y=병과 그림이 닿는 테두리 자리, top·bot=위아래 끝 */
 const NATO_F=[
   {n:'사각형',fill:'#8fc4ff',d:'M-18-12H18V12H-18Z',a:'M-15 12V0C-15-20 15-20 15 0V12',x:18,y:12,top:-12,bot:12},
-  {n:'마름모',fill:'#ff9d94',d:'M0-19L19 0 0 19-19 0Z',a:'M-15 12V-3L0-19 15-3V12',x:9.5,y:9.5,top:-19,bot:19},
-  {n:'네잎',fill:'#ffd585',d:'M-9-9C-9-20 9-20 9-9 20-9 20 9 9 9 9 20-9 20-9 9-20 9-20-9-9-9Z',a:'M-13 12C-23 6-20-9-9-8-9-20 9-20 9-8 20-9 23 6 13 12',x:9,y:9,top:-17.3,bot:17.3},
-  {n:'정사각형',fill:'#d6bcff',d:'M-15-15H15V15H-15Z',a:'M-15 12V-15H15V12',x:15,y:15,top:-15,bot:15}];
+  {n:'마름모',fill:'#ff9d94',d:'M0-19L19 0 0 19-19 0Z',a:'M-15 12V-3L0-19 15-3V12',x:9.5,y:9.5,top:-19,bot:19}];
 /* 병과 그림(가운데가 0,0). f=테두리 */
 const NATO_G={
   inf:f=>`<path d="M${-f.x}${-f.y}L${f.x} ${f.y}M${f.x} ${-f.y}L${-f.x} ${f.y}"/>`,
@@ -42,21 +40,21 @@ const NATO_G={
   sup:f=>`<path d="M${-f.x} ${f.y-5}H${f.x}"/>`,
   fuel:()=>'<path d="M-6-6H6L0 1ZM0 1V7"/>',
   mnt:()=>'<path d="M-9-4C-4-4-4 4-9 4M9-4C4-4 4 4 9 4M-5.3 0H5.3"/>',
-  med:f=>`<path d="M0 ${f.top}V${f.bot===12?12:f.bot}M${-(f.x===18?18:f.x===15?15:f.x*2)} 0H${f.x===18?18:f.x===15?15:f.x*2}"/>`,
+  med:f=>`<path d="M0 ${f.top}V${f.bot}M${f.x===18?-18:-19} 0H${f.x===18?18:19}"/>`,
   hq:()=>'',
   uav:()=>'<path class="k" d="M-10-4L0 1 10-4V-1L0 5-10-1Z"/>',
   rot:()=>'<path class="k" d="M-9-5L9 5V-5L-9 5Z"/>',
   whl:f=>`<circle cx="-5" cy="${f.bot===19?7.5:f.y-2.5}" r="1.7"/><circle cx="5" cy="${f.bot===19?7.5:f.y-2.5}" r="1.7"/>`};
 /* 지휘 차량 깃대: 왼쪽 아래로 내린 선 */
-const natoStaff=f=>f.x===18||f.x===15?`<path d="M${-f.x} ${f.y}V${f.y+9}"/>`:`<path d="M${-f.bot} 0V${f.bot+3}"/>`;
+const natoStaff=f=>f.x===18?`<path d="M${-f.x} ${f.y}V${f.y+9}"/>`:`<path d="M${-f.bot} 0V${f.bot+3}"/>`;
 /* 부호 하나의 SVG. ech: ''|tm|sq|pl, unk: 병과를 모르는 적(테두리만) */
 function natoSvg(nat,type,ech,unk){const k=nat+type+(ech??'-')+(unk?'?':'');let h=NATO.cache.get(k);if(h)return h;
-  const f=NATO_F[nat]||NATO_F[3],[g,e0,txt,mod]=natoOf(type),air=!!(UT[type]&&UT[type].fly),e=ech??e0,ic=g?g.split(' '):[];let p='';
+  const f=NATO_F[nat]||NATO_F[1],[g,e0,txt,mod]=natoOf(type),air=!!(UT[type]&&UT[type].fly),e=ech??e0,ic=g?g.split(' '):[];let p='';
   if(unk)p='<text y="5" class="t b">?</text>';
   else{const af=air?{...f,top:-14,bot:12,y:12,x:13}:f;for(const i of ic)p+=NATO_G[i](af);
     if(txt)p+=ic.includes('inf')?`<text class="t h" y="${f.y-1}">${txt}</text>`:`<text class="t b" y="4">${txt}</text>`;
     if(mod)p+=`<text class="t m" y="${air?11:f.y-1.5}">${mod}</text>`;if(ic.includes('hq'))p+=natoStaff(f);}
-  const ty=(air&&nat===0?-15:air&&nat===2?-17:f.top)-4;
+  const ty=(air&&nat===0?-15:f.top)-4;
   const ec=unk?'':e==='tm'?`<g class="e"><circle cy="${ty-1}" r="2.6" fill="none"/><path d="M-3.4 ${ty+2.4}L3.4 ${ty-4.4}"/></g>`:e==='sq'?`<circle class="k" cy="${ty}" r="2.1"/>`:e==='pl'?`<g class="k"><circle cx="-6" cy="${ty}" r="2.1"/><circle cy="${ty}" r="2.1"/><circle cx="6" cy="${ty}" r="2.1"/></g>`:'';
   h=`<svg class="nsv" viewBox="-24 -28 48 52" aria-hidden="true"><path class="hl" d="${air?f.a:f.d}"/><path class="fr" d="${air?f.a:f.d}" fill="${f.fill}"/>${p}${ec}</svg>`;NATO.cache.set(k,h);return h;}
 /* 남은 전투력 0~1 */
@@ -83,7 +81,7 @@ function natoGroup(vs,vn){const L=NATO.lead;L.clear();NATO.hide=new Set();if(!NA
 const natoOn=()=>NATO.mode!=='off';
 function natoSet(m){if(!NATO.modes[m])return;NATO.mode=m;try{localStorage.setItem(NATO.key,m);}catch(e){}if(typeof G!=='undefined'&&G&&typeof render==='function'){render();if(typeof toast==='function')toast('부대 표시: '+NATO.modes[m]);}}
 /* 작은 지도 부호: 테두리 모양만 */
-function natoMini(g,px,py,nat,s,line){const f=NATO_F[nat]||NATO_F[3];g.save();g.translate(px,py);g.scale(s,s);const p=f.p2||(f.p2=new Path2D(f.d));g.fillStyle=mapCol(nat);g.fill(p);g.strokeStyle=line||'rgba(0,0,0,.9)';g.lineWidth=1/s;g.stroke(p);g.restore();}
+function natoMini(g,px,py,nat,s,line){const f=NATO_F[nat]||NATO_F[1];g.save();g.translate(px,py);g.scale(s,s);const p=f.p2||(f.p2=new Path2D(f.d));g.fillStyle=mapCol(nat);g.fill(p);g.strokeStyle=line||'rgba(0,0,0,.9)';g.lineWidth=1/s;g.stroke(p);g.restore();}
 /* 범례 */
 const NATO_LEG=[['전투',['rifle','mg','sniper','tb','alp','at','atgm','eng','tank','bmp','ifv','hmv']],['화력·방공',['mortar','mortv','spg','mlrs','aa','zu','spaa','kmsam','ew']],['공병 장비·지원',['cev','avlb','mclv','sup','fuel','rec','amb','rexton','korando','tasman','vbied']],['항공·드론',['gunship','medh','cargoh','drone','fpv','dteam']]];
 function natoLegendHtml(){const it=(s,n)=>`<li>${s}<span>${n}</span></li>`;

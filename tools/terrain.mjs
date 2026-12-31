@@ -3,7 +3,7 @@
 import { loadGame } from '../test/harness.mjs';
 const [layout = 'river', relief = 'hills', size = 'm', seed = '1'] = process.argv.slice(2);
 const T = loadGame();
-T.newGame({ slots: ['ai', 'ai', 'ai', 'ai'], size, layout, relief, seed: +seed, speed: 0 });
+T.newGame({ slots: ['ai', 'ai'], size, layout, relief, seed: +seed, speed: 0 });
 const G = T.G, N = T.N;
 let out = '';
 for (let r = 0; r < N; r++) { let l = '';

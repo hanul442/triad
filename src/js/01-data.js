@@ -10,10 +10,8 @@ const sizeWide=s=>s==='w160'||s==='w200'||s==='w240';   // 광역 지도   // �
 const NATS=[
   {name:'블루',full:'블루 연방군',col:'var(--n0)',edge:'서쪽'},
   {name:'레드',full:'레드 공화국군',col:'var(--n1)',edge:'동쪽'},
-  {name:'앰버',full:'앰버 민병대',col:'var(--n2)',edge:'북쪽'},
-  {name:'바이올렛',full:'바이올렛 연합군',col:'var(--n3)',edge:'남쪽'},
 ];
-const MAPCOL=['#4f8cff','#ff5a4e','#f0a537','#b383ff'];
+const MAPCOL=['#4f8cff','#ff5a4e'];
 /* 지형: cov = 받는 피해 감소, blk = 시야를 막는가 */
 const TT={
   road:{n:'도로',cov:0},

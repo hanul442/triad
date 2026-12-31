@@ -5,7 +5,7 @@ import { loadGame, seedRandom } from './harness.mjs';
 
 test('이동 격자 부분 갱신(장애물이 빠질 때)은 처음부터 다시 찍은 것과 같다', () => {
   const T = loadGame(); seedRandom(T, 7);
-  T.newGame({ slots: ['ai', 'ai', 'ai', 'ai'], size: 's', diff: 'normal', fog: true, speed: 0, seed: 7 });
+  T.newGame({ slots: ['ai', 'ai'], size: 's', diff: 'normal', fog: true, speed: 0, seed: 7 });
   const nb = T.__get('navBase'), stamp = T.__get('navStamp'), NAVB = T.__eval('NAVB');
   let calls = 0, bad = 0;
   T.__set('navBase', function (cls) {

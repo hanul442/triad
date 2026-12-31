@@ -1,7 +1,7 @@
 /* Layout: full-screen theater — map fills the viewport; top HUD, right map controls, bottom action bar, side/bottom sheet for menus */
 :root{
   --bg:#0d1217; --surface:#151c22; --raise:#1c252d; --ink:#e8ecef; --muted:#93a0a8; --line:#2b363f;
-  --n0:#4f8cff; --n1:#ff5a4e; --n2:#f0a537; --n3:#b383ff; --n4:#3fc6c0; --n5:#c3cbdb; --neutral:#8b9294;
+  --n0:#4f8cff; --n1:#ff5a4e; --n4:#3fc6c0; --n5:#c3cbdb; --neutral:#8b9294;
   --move:#5aa0ff; --hit:#ff6a3d; --ok:#5cd18a; --accent:#8fd0a2; --on:#ffffff;
   --font-d:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
   --font-m:"IBM Plex Mono",ui-monospace,Menlo,monospace;

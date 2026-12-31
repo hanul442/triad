@@ -6,7 +6,7 @@
 const TTL={orbit:0,raf:0,radio:null};
 function ttlBuild(){const S=document.getElementById('setup');if(!S||document.getElementById('t-nav'))return;S.classList.add('ttl');
   const nav=document.createElement('nav');nav.id='t-nav';nav.setAttribute('aria-label','시작 메뉴');
-  nav.innerHTML='<div class="t-logo"><b>TRIAD</b><span>시가전 시뮬레이터</span></div><p class="t-intro">모든 세력을 AI가 지휘합니다. 전장을 고르고 지켜보세요.</p><div class="t-sub"></div>';S.prepend(nav);
+  nav.innerHTML='<div class="t-logo"><b>TRIAD</b><span>시가전 시뮬레이터</span></div><p class="t-intro">두 세력을 모두 AI가 지휘합니다. 전장을 고르고 지켜보세요.</p><div class="t-sub"></div>';S.prepend(nav);
   const sub=nav.querySelector('.t-sub');for(const id of ['b-manual','b-updates','b-archive']){const b=document.getElementById(id);if(b){b.classList.add('t-small');sub.appendChild(b);}}
   const m=document.getElementById('b-manual');if(m)m.textContent='설명서';
   const card=S.querySelector('.card');card.id='t-panel';const head=document.createElement('div');head.className='t-head';head.innerHTML='<h2 class="t-h">시뮬레이션 설정</h2>';card.prepend(head);
