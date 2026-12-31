@@ -28,7 +28,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const t = {};
     for (const f of testFiles()) {
       const k = f.replace('.test.mjs', '');
-      const m = readFileSync(join(b, k + '.log'), 'utf8').match(/^(?:#|ℹ) duration_ms ([\d.]+)/m);
+      let m = null;
+      try { m = readFileSync(join(b, k + '.log'), 'utf8').match(/^(?:#|ℹ) duration_ms ([\d.]+)/m); } catch {}   // 로그가 없는 파일은 비워 둔다
       if (m) t[k] = Math.max(1, Math.round(m[1] / 1000));
     }
     writeFileSync(TIMES, JSON.stringify(t, null, 0).replace(/,/g, ',\n').replace('{', '{\n').replace('}', '\n}') + '\n');
