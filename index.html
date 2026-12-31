@@ -33528,7 +33528,7 @@ if(typeof uInfo==='function'){const _ui=uInfo;uInfo=function(u){let s=_ui(u);con
    지도 버튼에 마우스를 올리면 이름과 단축키가 뜨고, ? 키로 조작 안내판을 연다(보기 전용이라 명령 키는 없다). */
 const ctlFine=()=>typeof window!=='undefined'&&!!(window.matchMedia&&window.matchMedia('(hover:hover) and (pointer:fine)').matches);
 const CTL_ROWS={mouse:[['끌기','화면 이동'],['휠','확대·축소'],['오른쪽 끌기','시점 회전·기울기'],['부대 클릭','그 부대 따라가기'],['작은 지도 클릭','그 자리로 이동']],
-  key:[['Space','일시정지·재개'],['1 · 2 · 3 · 4','배속 1× · 2× · 4× · 8×'],['T','부대 표시 바꾸기'],['G','부호 범례'],['W A S D · Q E · R F','이동 · 회전 · 기울기'],['K · J','작은 지도 · 전선'],['V · C','기자 카메라 · 낮은 시점'],['N · P · L · M','야간투시경 · 화면 질감 · 저사양 · 소리'],['Esc','따라가기 해제 · 메뉴']],
+  key:[['Space','일시정지·재개'],['1 · 2 · 3 · 4','배속 1× · 2× · 4× · 8×'],['T','부대 표시 바꾸기'],['G','부호 범례'],['W A S D · Q E · R F','이동 · 회전 · 기울기'],['K · J','작은 지도 · 전선'],['V · C','기자 카메라 · 낮은 시점'],['그 밖','N 야간투시경 · P 화면 질감 · L 저사양 · M 소리'],['Esc','따라가기 해제 · 메뉴']],
   touch:[['한 손가락 끌기','화면 이동'],['두 손가락','확대·회전·기울기'],['부대 탭','그 부대 따라가기'],['작은 지도 탭','그 자리로 이동']]};
 function ctlHelpHtml(){const tb=(n,k)=>`<h4>${n}</h4><table>${CTL_ROWS[k].map(([a,b])=>`<tr><th>${a}</th><td>${b}</td></tr>`).join('')}</table>`;
   return `<div class="kh-h"><b>조작 안내</b><button class="ib" data-act="keys" id="kh-x" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="kh-b">${ctlFine()?tb('마우스','mouse')+tb('키보드','key'):''}${tb('손가락','touch')}</div>`;}
