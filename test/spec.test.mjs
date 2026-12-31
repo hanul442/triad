@@ -4,12 +4,12 @@ import { loadGame } from './harness.mjs';
 
 const fn = (T, name) => T.__get(name);
 
-test('관전 모드: 고른 세력 수만큼 AI 세력으로 시작하고 사람은 없다', () => {
+test('관전 모드: 늘 AI 두 세력으로 시작하고 사람은 없다', () => {
   const T = loadGame();
-  for (const n of [2, 3, 4]) {
-    fn(T, 'specStart')({ n, size: 's', seed: 7 + n });
+  for (const seed of [9, 10, 11]) {
+    fn(T, 'specStart')({ size: 's', seed });
     const act = T.G.nats.filter(x => x.alive);
-    assert.equal(act.length, n);
+    assert.equal(act.length, 2); assert.equal(T.G.nats.length, 2);
     assert.ok(act.every(x => x.ctrl === 'ai'));
     assert.equal(T.G.spec, true);
     assert.equal(T.G.fog, true, 'AI는 안개 속에서 싸운다');
@@ -31,7 +31,7 @@ test('관전 판은 저장하지 않아 사람이 하던 판의 저장을 덮어
   fn(T, 'save')();
   const mine = store.get('triad-urban-save');
   assert.ok(mine);
-  fn(T, 'specStart')({ n: 2, size: 's', seed: 4 });
+  fn(T, 'specStart')({ size: 's', seed: 4 });
   T.rtRun(65);
   fn(T, 'save')();
   assert.equal(store.get('triad-urban-save'), mine);
@@ -39,7 +39,7 @@ test('관전 판은 저장하지 않아 사람이 하던 판의 저장을 덮어
 
 test('자동 연출은 최근에 총을 쏜 부대가 모인 곳을 고른다', () => {
   const T = loadGame();
-  fn(T, 'specStart')({ n: 2, size: 's', seed: 11 });
+  fn(T, 'specStart')({ size: 's', seed: 11 });
   const G = T.G;
   G.time = 100;
   for (const u of G.units) u.firedT = -99;
@@ -59,7 +59,7 @@ test('자동 연출은 최근에 총을 쏜 부대가 모인 곳을 고른다', 
 
 test('관전 판도 AI끼리 끝까지 진행된다', () => {
   const T = loadGame();
-  fn(T, 'specStart')({ n: 3, size: 's', seed: 21 });
+  fn(T, 'specStart')({ size: 's', seed: 21 });
   T.G.maxR = 8;
   T.rtRun(8 * 30 + 5);
   assert.ok(T.G.over, '판이 끝난다');
@@ -68,7 +68,7 @@ test('관전 판도 AI끼리 끝까지 진행된다', () => {
 
 test('무전 지연 없음: AI 명령도 생각하는 즉시 실행된다', () => {
   const T = loadGame();
-  fn(T, 'specStart')({ n: 2, size: 's', seed: 21 });
+  fn(T, 'specStart')({ size: 's', seed: 21 });
   T.rtRun(20);
   for (let i = 0; i < 6; i++) T.aiThink(0);
   assert.equal((T.G.rq || []).length, 0);
@@ -76,10 +76,10 @@ test('무전 지연 없음: AI 명령도 생각하는 즉시 실행된다', () =
 
 test('관전: 같은 지도 번호면 같은 도시, 시나리오·캠페인도 모든 자리를 AI가 맡는다', () => {
   const T = loadGame();
-  const a = fn(T, 'specStart')({ n: 2, size: 's', seed: 777 });
+  const a = fn(T, 'specStart')({ size: 's', seed: 777 });
   const m1 = JSON.stringify(a.map.map(r => r.map(x => x.t)));
   assert.equal(a.seed, 777);
-  const b = fn(T, 'specStart')({ n: 2, size: 's', seed: '777' });
+  const b = fn(T, 'specStart')({ size: 's', seed: '777' });
   assert.equal(JSON.stringify(b.map.map(r => r.map(x => x.t))), m1);
   for (const map of ['scn:assault', 'scn:hold', 'camp:evac', 'camp:bridge', 'camp:station']) {
     const g = fn(T, 'specStart')({ map, seed: 5 });
@@ -105,7 +105,7 @@ test('관전한 캠페인 판은 별을 기록하지 않는다', () => {
 
 test('무전 음성: 국군식 호출부호와 한국어 교신 문장을 만든다', () => {
   const T = loadGame();
-  fn(T, 'specStart')({ n: 2, size: 's', seed: 9 });
+  fn(T, 'specStart')({ size: 's', seed: 9 });
   const G = T.G, line = T.__eval('voxLine'), cs = fn(T, 'voxCsKo');
   const r = G.units.filter(u => u.nat === 0 && u.type === 'rifle');
   assert.equal(cs(r[0]), '백호 1-1');

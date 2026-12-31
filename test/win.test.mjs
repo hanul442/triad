@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { loadGame } from './harness.mjs';
 
 const fn = (T, name) => T.__get(name);
-const start = (T, n = 2, size = 'm', seed = 4) => { fn(T, 'specStart')({ n, size, seed }); return T.G; };
+const start = (T, size = 'm', seed = 4) => { fn(T, 'specStart')({ size, seed }); return T.G; };
 const run = (T, s) => { for (let i = 0; i < s * 10 && !T.G.over; i++) T.rtTick(.1); };
 
 test('승점 기준을 채워도 끝나지 않고, 16분이 끝나면 전선·전투력 종합 우세로 정한다', () => {
@@ -48,16 +48,6 @@ test('전투력이 가장 센 적의 30% 미만이고 전선이 35% 이하면 45
   assert.ok(G.objs.every(o => G.map[o.r][o.c].owner !== 1), '항복한 쪽 거점은 빈다');
 });
 
-test('3파전: 붕괴한 세력만 빠지고 판은 이어진다', () => {
-  const T = loadGame(); const G = start(T, 3);
-  T.__eval('frShare = () => ({ 0: 0.45, 1: 0.10, 2: 0.45, land: 100, con: 0 });');
-  G.objs.forEach((o, i) => { G.map[o.r][o.c].owner = i < 4 ? 0 : i < 8 ? 2 : null; });
-  const third = G.order[2];
-  G.units = G.units.filter(u => u.nat !== G.order[1]); G.nats[G.order[1]].cp = 0;
-  G.time = 200; T.__eval('winTick')(); G.time = 246; T.__eval('winTick')();
-  assert.ok(!G.over); assert.equal(G.nats[G.order[1]].alive, false); assert.ok(G.nats[third].alive);
-});
-
 test('적이 전선 장악 시계를 돌리면 AI 계획은 그 적의 거점 공격을 앞세운다', () => {
   const T = loadGame(); const G = start(T);
   G.objs.forEach((o, i) => { G.map[o.r][o.c].owner = i < 8 ? 0 : 1; });
@@ -68,7 +58,7 @@ test('적이 전선 장악 시계를 돌리면 AI 계획은 그 적의 거점 �
 });
 
 test('목표 줄에 전선 장악률과 승리 기준(70%)이 보이고, 오류 없이 한 판이 끝난다', () => {
-  const T = loadGame(); start(T, 2, 's', 9);
+  const T = loadGame(); start(T, 's', 9);
   const m = fn(T, 'scnObjective')(); assert.equal(m.t, '작전 목표'); assert.match(m.html, /전선 .*승리 70%/);
   assert.doesNotMatch(m.html, /영역 \+/);
   run(T, 1000);
