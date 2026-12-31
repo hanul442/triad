@@ -3455,6 +3455,38 @@ function vYieldBack(u,now){if(u.rev>now)return true;const s=vSpec(u),a=u.hd*Math
   if(!o)return false;const fu=vBackFree(u),fo=vBackFree(o);if(!fu)return false;
   if(fo&&!(o.rev>now)){const lu=vPathLen(u),lo=vPathLen(o);if(lu>lo+.5||Math.abs(lu-lo)<=.5&&u.id>o.id)return false;}
   const sp=Math.max(.05,UT[u.type].mv*SPD_K*VM.revK);u.rev=now+Math.min(3,VM.yBack/sp);u.revF=u.hd;u._rpAt=u.rev+.05;if(typeof tacN==='function')tacN('yback');return true;}
+/* 막혔을 때 빠져나가는 짧은 조작(2026-12-31 "탱크나 차량이 서로 루트가 겹쳐서 막힘").
+   예전에는 주차 차·난간 모서리에 살짝 걸리면 제자리에서 1초에 10도씩만 돌며 10초 넘게 서 있었고 뒤차까지 섰다.
+   이제 운전자처럼 앞뒤로 꺾어 빼는 조작(전진·후진 × 왼쪽·곧게·오른쪽 × 두 길이)을 두 번까지 이어 보고,
+   차체가 어디에도 닿지 않으면서 가려는 쪽을 가장 잘 보게 되는 것을 골라 그대로 몬다. 다른 차도 장애물로 본다. */
+const VMV={at:.4,yat:.9,cool:1.6,step:.1,lens:[.3,.65,1],ahead:1.3,v:.6,lim:4};
+function vAheadPt(u,L){let x=u.x,z=u.z;for(const p of u.path){const d=Math.hypot(p[0]-x,p[1]-z);if(d>=L)return [x+(p[0]-x)*L/d,z+(p[1]-z)*L/d];L-=d;x=p[0];z=p[1];}return [x,z];}
+function vManPlan(u){const s=vSpec(u),K=1/(s.trk?.36:VM.whR),p0=hullPen(u,u.x,u.z,u.hd),q0=vVehPen(u,u.x,u.z,u.hd),D=Math.PI/180;
+  const [ax,az]=vAheadPt(u,VMV.ahead);
+  const sweep=(x,z,h,dir,k,len)=>{const n=Math.max(1,Math.ceil(len/VMV.step)),st=dir*len/n;for(let i=0;i<n;i++){h+=k*st/D;const a=h*D,nx=x+Math.cos(a)*st,nz=z+Math.sin(a)*st;
+      if(!walkable(u,nx,nz)||wallCross(u,x,z,nx,nz)||hullPen(u,nx,nz,h)>p0+.004||vVehPen(u,nx,nz,h)>q0+.004)return null;x=nx;z=nz;}return [x,z,h];};
+  const score=(P,len,rv)=>{const dx=ax-P[0],dz=az-P[1],d=Math.hypot(dx,dz),w=d>.05?vDeg(dx,dz):P[2],e=Math.abs(vDiff(w,P[2]));let c=d+e/70+len*.25+rv*.35;
+    if(d>.1&&!sweep(P[0],P[1],w,1,0,Math.min(d,.7)))c+=1.6;return c;};
+  const M1=[];for(const dir of [1,-1])for(const k of [0,1,-1])for(const len of VMV.lens)M1.push([dir,k*K,len]);
+  let best=null,bs=score([u.x,u.z,u.hd],0,0)-.05;
+  for(const a of M1){const A=sweep(u.x,u.z,u.hd,a[0],a[1],a[2]);if(!A)continue;const sa=score(A,a[2],a[0]<0?1:0);if(sa<bs){bs=sa;best=[a];}
+    for(const b of M1){if(b[0]===a[0]&&b[1]===a[1])continue;const B=sweep(A[0],A[1],A[2],b[0],b[1],b[2]);if(!B)continue;const sb=score(B,a[2]+b[2],(a[0]<0?1:0)+(b[0]<0?1:0))+(a[0]!==b[0]?.08:0);if(sb<bs){bs=sb;best=[a,b];}}}
+  return best;}
+/* 고른 조작을 한 틱 몬다. 끝났거나 새로 막히면 false */
+function vManStep(u,dt,vmax,acc,now){const m=u._mnv;if(now>m.t+VMV.lim){u._mnv=null;return false;}const [dir,k,len]=m.L[0];const left=len-m.d;
+  const vt=dir*Math.min(vmax*VMV.v,Math.sqrt(2*VM.brake*Math.max(0,left))+.06);const dv=vt-u.vs,v1=u.vs+Math.max(-acc*1.6*dt,Math.min(acc*1.6*dt,dv));const st=(u.vs+v1)/2*dt;
+  const h=u.hd+k*st*180/Math.PI,a=h*Math.PI/180,x=u.x+Math.cos(a)*st,z=u.z+Math.sin(a)*st;
+  if(!walkable(u,x,z)||wallCross(u,u.x,u.z,x,z)||hullPen(u,x,z,h)>m.p+.012||vVehPen(u,x,z,h)>m.q+.012){u._mnv=null;u.vs=0;return false;}
+  u._acc=(v1-u.vs)/dt;u.x=x;u.z=z;u.hd=h;u.face=h;u.vs=v1;if(Math.sign(st)===dir)m.d+=Math.abs(st);u.moved=true;
+  if(m.d>=len-.01){m.L.shift();m.d=0;if(!m.L.length){u._mnv=null;u._stk=0;u._yw=0;}}
+  rtCell(u);return true;}
+/* 막힌 지 얼마 안 됐을 때 부른다: 조작을 찾았으면 true */
+function vManTry(u,now){if(u.fol||formLead.has(u.id))return false;   // 무리 이동 중에는 대열이 함께 흔들리므로 쓰지 않는다(16판 비교: 늦은 부대 18 → 15)
+  if(now<(u._mnvC||0)||!u.path||!u.path.length||u.rev>now)return false;
+  // 같은 자리에서 두 번 해도 못 벗어나면 그만둔다: 예전 순서(길 다시 찾기 → 다른 길로 돌아가기)가 맡는다
+  const h=u._mnvH;if(h&&Math.hypot(h[0]-u.x,h[1]-u.z)<.9&&now-h[2]<25){if(h[3]>=2)return false;}else u._mnvH=[u.x,u.z,now,0];
+  u._mnvC=now+VMV.cool;const L=vManPlan(u);if(!L)return false;u._mnvH[3]++;
+  u._mnv={L:L.map(a=>a.slice()),d:0,t:now,p:hullPen(u,u.x,u.z,u.hd),q:vVehPen(u,u.x,u.z,u.hd)};u._stk=0;u.vs=0;if(typeof tacN==='function')tacN('manoeuvre');return true;}
 /* 지상 차량 한 틱 이동 */
 function vehMove(u,dt){vInit(u);const s=vSpec(u),now=G.time||0;
   const t0=tileAt(u.x,u.z);const vmax=UT[u.type].mv*SPD_K/(t0?mcost(u.type,t0):1)*(u.supp>0?.65:1);
@@ -3464,6 +3496,7 @@ function vehMove(u,dt){vInit(u);const s=vSpec(u),now=G.time||0;
     if(Math.abs(u.vs)>.01){const v=u.vs-Math.sign(u.vs)*Math.min(Math.abs(u.vs),brk*dt);const a=u.hd*Math.PI/180,st=(u.vs+v)/2*dt;const nx=u.x+Math.cos(a)*st,nz=u.z+Math.sin(a)*st;
       u.vs=v;if(walkable(u,nx,nz)&&!wallCross(u,u.x,u.z,nx,nz)&&hullOk(u,nx,nz,u.hd,p0)){u.x=nx;u.z=nz;rtCell(u);}else u.vs=0;}else u.vs=0;
     u._acc=0;u.face=u.hd;return;}
+  if(u._mnv&&vManStep(u,dt,vmax,acc,now)){vSettle(u);vCrush(u);return;}
   const [tx,tz]=u.path[0];const dx=tx-u.x,dz=tz-u.z,d=Math.hypot(dx,dz);const fin=u.path.length===1;
   if(d<.06){if(fin&&hullOk(u,tx,tz,u.hd,hullPen(u,u.x,u.z,u.hd))){u.x=tx;u.z=tz;rtCell(u);}u.path.shift();if(!u.path.length&&Math.abs(u.vs)<.3)u.vs=0;u.face=u.hd;return;}
   // 목적지에 다른 차가 서 있으면(정비·견인할 차 등) 그 차 바로 앞에서 선다
@@ -3485,6 +3518,8 @@ function vehMove(u,dt){vInit(u);const s=vSpec(u),now=G.time||0;
   else if(!fin&&((u._blk||0)>.3&&Math.abs(u.vs)<.05||u._mrv)&&Math.abs(rel)>(s.trk?115:105)){const lim=s.trk?VM.revLen[0]:VM.revLen[1];let L=d,px=tx,pz=tz;
     for(let i=1;i<u.path.length&&L<=lim;i++){const q=u.path[i];L+=Math.hypot(q[0]-px,q[1]-pz);px=q[0];pz=q[1];}
     if(L<=lim&&Math.abs(vDiff(vDeg(px-u.x,pz-u.z),u.hd))>100){rev=1;head=want+180;}}
+  // 바퀴 차량이 거의 선 채 크게 돌아야 하면 처음부터 앞뒤로 꺾어 돌린다(제자리에서 조금씩 비비지 않게)
+  if(!s.trk&&!rev&&!u.fol&&!formLead.has(u.id)&&Math.abs(rel)>65&&Math.abs(u.vs)<.3&&d<1.6&&vManTry(u,now)){u.face=u.hd;return;}
   u._mrv=rev&&!(u.rev&&u.rev>now)&&!fin?1:0;   // 이 후진을 시작했으면 끝날 때까지 이어 간다
   // 바퀴 차량: 목적지가 회전원 안쪽이면 꺾으면서 뒤로 뺀다(세 번에 돌기)
   let shuffle=0;if(!s.trk&&!rev&&Math.abs(rel)>50&&d<2*VM.whR*Math.abs(Math.sin(rel*Math.PI/180))+.05)shuffle=1;
@@ -3514,13 +3549,14 @@ function vehMove(u,dt){vInit(u);const s=vSpec(u),now=G.time||0;
   const pass=(x,z)=>{const t=tileAt(x,z);return !!t&&mcost(u.type,t)<Infinity;};
   // 다른 차량: 앞에 선 차에 차체를 들이밀지 않고 잠깐 기다린다. 오래(1.5~3초, 차마다 다르게) 막히면 2초 동안 비켜 지나간다(서로 기다리다 멈추지 않게)
   if(Math.abs(st)>1e-4&&!(u._ygh>now)){const v1p=vVehPen(u,nx,nz,h1);if(v1p>.01&&v1p>vVehPen(u,u.x,u.z,u.hd)+1e-4){u._yw=(u._yw||0)+dt;
-      if(u._yw>.6)vGiveWay(u,nx,nz,h1);if(u._yw>.9&&vYieldBack(u,now)){u._yw=0;u.vs=0;u._acc=0;u.face=u.hd;return;}if(u._yw>1.5+(u.id%5)*.35){u._ygh=now+2;u._yw=0;}else{u.vs=0;u._acc=0;u.face=u.hd;return;}}else if(u._yw)u._yw=Math.max(0,u._yw-dt);}
+      if(u._yw>.6)vGiveWay(u,nx,nz,h1);if(u._yw>VMV.yat&&vManTry(u,now)){u.face=u.hd;return;}if(u._yw>.9&&vYieldBack(u,now)){u._yw=0;u.vs=0;u._acc=0;u.face=u.hd;return;}if(u._yw>1.5+(u.id%5)*.35){u._ygh=now+2;u._yw=0;}else{u.vs=0;u._acc=0;u.face=u.hd;return;}}else if(u._yw)u._yw=Math.max(0,u._yw-dt);}
   const okPos=(esc||pass(nx,nz))&&!wallCross(u,u.x,u.z,nx,nz);
   const free=(x,z)=>(esc||pass(x,z))&&!wallCross(u,u.x,u.z,x,z);
   let done=0;
   if(okPos&&hullOk(u,nx,nz,h1,p0)){// 나아감 = 경유점에 가까워졌거나, 가야 할 쪽으로 돌았음
-    done=Math.hypot(tx-nx,tz-nz)<d-.001||Math.abs(vDiff(head,h1))<Math.abs(vDiff(head,u.hd))-.01;u.x=nx;u.z=nz;u.hd=h1;u.vs=arrive?0:v1;}
+    done=Math.hypot(tx-nx,tz-nz)<d-.001||Math.abs(vDiff(head,h1))<Math.abs(vDiff(head,u.hd))-.01;u.x=nx;u.z=nz;u.hd=h1;u.vs=arrive?0:v1;if(u._stk)u._stk=Math.max(0,u._stk-(Math.abs(st)>.012?dt:0));}
   else{// 벽에 걸림: 방향만 틀기 → 조금 앞/뒤로 빼면서 틀기 → 한쪽으로 계속 조금씩 빼기(돌 자리 만들기)
+    u._stk=(u._stk||0)+dt;if(u._stk>VMV.at&&d>.3&&vManTry(u,now)){u.face=u.hd;return;}
     const a0=u.hd*Math.PI/180,c0=Math.cos(a0),s0=Math.sin(a0),q=Math.max(.04,vmax*.3)*dt;const nd=u._nd||(Math.cos((want-u.hd)*Math.PI/180)>=0?1:-1);
     const turned=Math.abs(vDiff(h1,u.hd))>.01;
     const tries=[[u.x,u.z,h1,0,1],[u.x+c0*q*nd,u.z+s0*q*nd,h1,nd,1],[u.x-c0*q*nd,u.z-s0*q*nd,h1,-nd,1],[u.x+c0*q*nd,u.z+s0*q*nd,u.hd,nd,0],[u.x-c0*q*nd,u.z-s0*q*nd,u.hd,-nd,0]];
@@ -4190,7 +4226,7 @@ function aiAirSup(n,E){const N2=G.nats[n];if(N2.cp<SUP.gunship.cost+2||WX[G.wx].
    - 사상자: 맞을 때마다 병사 한 명씩 다친다(05g-casualty). 엄폐 밖·움직이는 병사가 먼저 맞는다.
    게임 규칙(명중률·피해)은 바뀌지 않는다. 이 파일은 분대 점을 움직이지 않는다. */
 const MEN_N={rifle:9,mg:6,at:4,sniper:2,eng:6,mortar:5};
-const MEN={acc:3.2,lostR:6,farT:20,waitK:.45,gapW:.34,gapN:.16,spread:.24,bound:3.2,threatT:5,leash:2.6,settle:6,mag:{rifle:5,mg:3,at:1,sniper:4,eng:3,mortar:2},rl:{rifle:2.4,mg:4,at:3.2,sniper:2.6,eng:2.4,mortar:2.8}};
+const MEN={lostR:6,farT:20,waitK:.45,gapW:.34,gapN:.16,spread:.24,bound:3.2,threatT:5,leash:2.6,settle:6,mag:{rifle:5,mg:3,at:1,sniper:4,eng:3,mortar:2},rl:{rifle:2.4,mg:4,at:3.2,sniper:2.6,eng:2.4,mortar:2.8}};
 const menN=ty=>(typeof SQUAD==='object'&&SQUAD[ty])||MEN_N[ty]||4;
 const menWX=(u,x1,z1,x2,z2)=>typeof wallCross==='function'&&wallCross(u,x1,z1,x2,z2);
 /* 두 점 사이를 병사가 곧게 갈 수 있는가(벽·물·건물 경계) */
@@ -4344,7 +4380,6 @@ function menTick(u,dt){let M=u._men;if(!M)M=menInit(u);const t=G.time||0;
     dash=Math.max(dash,1+.75*Math.max(0,Math.min(1,(d-.06)/.3)));   // 멀수록 조금씩 빨라진다(예전엔 1→1.25→1.7로 뚝뚝 바뀜)
     if(m.cat)dash=Math.max(dash,2);   // 뒤처진 병사는 달려서 따라붙는다
     const crawl=m.pr>0&&!moving;m.crawl=crawl;let sp=base*(crawl?.35:dash)*(m.rl>0&&!moving?.6:1);
-    {const v0=m.spd||0,up=MEN.acc*dt;if(sp>v0+up)sp=Math.max(v0+up,base*.35);}   // 출발·가속은 몇 걸음에 걸쳐
     if(d>.006){const st=Math.min(d,sp*dt);let nx=m.x+dx/d*st,nz=m.z+dz/d*st;
       if(!menClear(u,m.x,m.z,nx,nz)){// 바로 앞이 막혔으면(주차 차 모서리·생울타리 끝) 옆으로 비껴 돌아간다: ±30°·±60°·±90° 중 처음 트인 쪽
         let sl=null;const a0=Math.atan2(dz,dx),sd=m.i%2?1:-1;
