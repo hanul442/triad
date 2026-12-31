@@ -188,3 +188,9 @@ function filmSet(hi){FILM.force=hi?2:null;try{hi?localStorage.setItem(FILM.key,'
     filmSky();filmInit();v3Size();}}catch(e){console.warn('film',e);}return r;};}
 {const f=v3EnvFrame;v3EnvFrame=function(now,dt){const r=f.apply(this,arguments);try{filmLight(dt);}catch(e){if(!FILM.err){FILM.err=1;console.error('film',e);}}return r;};}
 {const f=pfxBlast;pfxBlast=function(x,y,z,s){FILM.heat=Math.min(9,FILM.heat+(s||1));return f.apply(this,arguments);};}
+/* 설정 '그래픽'에 [높음]: 구석 그늘과 높은 해상도까지 항상 켠다. 고르지 않으면(보통·자동) 기기에 맞춰 스스로 고른다 */
+if(typeof document!=='undefined'){const row=()=>{const s=document.getElementById('opt-lite');if(!s||s.dataset.film)return;s.dataset.film='1';
+  const o=document.createElement('option');o.value='hi';o.textContent='높음 (좋은 그래픽카드용)';s.appendChild(o);if(LITE.mode==='off'&&FILM.force===2)s.value='hi';
+  s.addEventListener('change',e=>{const hi=s.value==='hi';filmSet(hi);if(hi){e.stopImmediatePropagation();liteSet('off');}},true);};
+  {const _a=liteApply;liteApply=function(){const r=_a.apply(this,arguments);if(LITE.on&&FILM.force===2)filmSet(false);const s=document.getElementById('opt-lite');if(s&&s.dataset.film&&FILM.force===2&&LITE.mode==='off')s.value='hi';return r;};}
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',row);else row();}
