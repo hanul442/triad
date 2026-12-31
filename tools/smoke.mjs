@@ -38,6 +38,8 @@ try {
     const t = r.request().resourceType();
     r.fulfill({ status: 200, contentType: t === 'stylesheet' ? 'text/css' : t === 'script' ? 'text/javascript' : 'text/plain', body: '' });
   });
+  // 그래픽카드가 없으면 저사양으로 시작하므로, 후처리 셰이더까지 시험하려고 '보통'으로 고정한다
+  await ctx.addInitScript(() => { try { localStorage.setItem('triad-lite', 'off'); } catch {} });
   const page = await ctx.newPage();
   page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
   page.on('pageerror', e => errors.push('pageerror: ' + (e.stack || e.message || e)));
