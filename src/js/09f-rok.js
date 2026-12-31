@@ -27,9 +27,7 @@ function armySync(){const a=UI.armies||armyLoad();NATS.forEach((_,i)=>{const s=t
 function armyRead(){const a=NATS.map((_,i)=>{const s=typeof document!=='undefined'&&document.getElementById('army-'+i);return s&&ARMIES[s.value]?s.value:'std';});
   UI.armies=a;try{localStorage.setItem(ARMY_KEY,JSON.stringify(a));}catch(e){}return a;}
 if(typeof document!=='undefined'&&!document.getElementById('rok-css')){const st=document.createElement('style');st.id='rok-css';
-  st.textContent=`#slots .slot{grid-template-columns:14px minmax(0,1fr) minmax(70px,110px) minmax(84px,120px)}
-#slots .slot select{min-width:0}
-@media (max-width:420px){#slots .slot{grid-template-columns:12px minmax(0,1fr) 72px 92px;gap:6px}#slots .slot label small{display:none}}`;document.head.appendChild(st);}
+  st.textContent=`#slots .slot select{min-width:0}`;document.head.appendChild(st);}
 
 /* ---------- 2) 증원·화력 지원 ---------- */
 const rokCan=(n,t)=>!(ROK_ONLY.has(t)&&!isRok(n))&&!(ROK_NO.has(t)&&isRok(n));

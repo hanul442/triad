@@ -7,6 +7,8 @@
    CSS는 여기서 넣는다(body.html·style.css를 건드리지 않아 다른 작업과 덜 부딪친다). */
 const MM={on:true,px:176,base:null,baseT:-99,cv:null,ctx:null,el:null,drag:false,lastT:0,scale:1,yaw:0,cx:0,cz:0};
 const MMCOL={road:'#2c2f31',plaza:'#4a4945',park:'#3d4a32',rubble:'#5d5448',water:'#2e5566',bldg:'#77736b',rail:'#3a3632',bridge:'#4f4c47'};
+/* 다른 모듈이 감싸거나 regHook으로 덧그림을 붙이는 자리 */
+function mmOverlay(g){}
 function mmLoad(){try{const v=localStorage.getItem('triad-mm');if(v!=null)MM.on=v!=='0';}catch(e){}}
 function mmSave(){try{localStorage.setItem('triad-mm',MM.on?'1':'0');}catch(e){}}
 /* 바탕: 칸마다 한 점(지도 칸 수 × 3픽셀) */
@@ -44,6 +46,7 @@ function mmDraw(){if(!MM.ctx||!G||!G.map)return;const el=MM.el;const hide=!MM.on
   const sel=new Set([UI.sel,...(UI.group||[])].filter(Boolean).map(u=>u.id));
   for(const u of G.units){if(fog&&u.nat!==vn&&!seen(u,vn))continue;const [px,py]=mmTo(u.x??u.c+.5,u.z??u.r+.5);const t0=UT[u.type];const own=u.nat===vn;
     g.fillStyle=mapCol(u.nat);g.strokeStyle=sel.has(u.id)?'#ffffff':'rgba(0,0,0,.85)';g.lineWidth=sel.has(u.id)?1.6:1;const R=own?2.6:2.3;
+    if(natoOn()&&!t0.fly){natoMini(g,px,py,u.nat,own?.2:.18,sel.has(u.id)||u.id===UI.follow?'#fff':null);continue;}
     g.beginPath();if(t0.fly){g.moveTo(px,py-R-1);g.lineTo(px+R+1,py+R);g.lineTo(px-R-1,py+R);g.closePath();}else if(t0.cls==='veh')g.rect(px-R,py-R,R*2,R*2);else g.arc(px,py,R,0,6.283);g.fill();g.stroke();}
   // 다른 모듈이 덧그림(부관 목표 등)
   if(typeof mmOverlay==='function')try{mmOverlay(g);}catch(e){}

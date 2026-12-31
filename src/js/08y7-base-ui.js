@@ -28,6 +28,7 @@ regHook('occLabels',8870,'own-base',function(want){
 });
 
 regHook('mmOverlay',8870,'own-base-ld',function(g){
+  if(specAll())return;   // 모든 세력을 볼 때는 한 세력의 시설·통제선만 그리지 않는다
   if(!G||typeof mmTo!=='function')return;
   const n=G.viewer;if(n==null)return;
   g.save();
@@ -141,6 +142,7 @@ regHook('rtTick',985,'base-hud',()=>{if(!G||typeof document==='undefined')return
 
 /* ---------- 미니맵 주공(실선)·조공(점선) NATO 작전 화살표 + 모바일 하단 명령바 1줄 최적화 ---------- */
 regHook('mmOverlay',8875,'plan-arrows-mm',function(g){
+  if(specAll())return;
   if(!G||typeof mmTo!=='function')return;
   const n=G.viewer;if(n==null||!G.plan||!G.plan[n])return;
   const P=G.plan[n];

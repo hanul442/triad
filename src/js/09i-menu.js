@@ -1,13 +1,12 @@
 /* ===================== 작전 메뉴(일시정지) (2026-11-30 "인게임 메뉴개편") =====================
    - Esc(다른 창·선택이 없을 때)나 왼쪽 위 ☰ 버튼 → 화면 가운데 작전 메뉴. 여는 동안 전투가 멈추고, 닫으면 원래대로.
-   - 왼쪽: 계속하기 · 작전 현황 · 설정 · 설명서 · 업데이트 소식 · 조작 안내 · 다시 시작 · (포기하기 자리) · 시작 화면으로.
-     다시 시작·시작 화면으로처럼 되돌릴 수 없는 것은 한 번 더 묻는다.
-   - 설정 한 곳: 그래픽(저사양·화면 질감·격자·전체화면) · 소리(전에 따로 뜨던 소리 창) · 게임(속도·증원 메뉴 멈춤·사용법 글) · 조작(조작 안내).
-     그래서 지도 버튼은 자주 쓰는 것(범위 선택·회전·확대·축소·집결지·낮은 시점·기자 카메라)만 남기고, 휴대폰 [⋯]은 없앴다.
-   - 오른쪽 패널은 [증원·지원](B) 전용이 된다(전황·설명서 탭은 이 메뉴로 옮김).
+   - 왼쪽: 계속하기 · 작전 현황 · 설정 · 설명서 · 업데이트 소식 · 조작 안내 · 시작 화면으로.
+     시작 화면으로처럼 되돌릴 수 없는 것은 한 번 더 묻는다.
+   - 설정 한 곳: 그래픽(저사양·화면 질감·격자·전체화면) · 소리(전에 따로 뜨던 소리 창) · 게임(속도·부대 표시) · 조작(조작 안내).
+     그래서 지도 버튼은 자주 쓰는 것(회전·확대·축소·집결지·낮은 시점·기자 카메라)만 남기고, 휴대폰 [⋯]은 없앴다.
    - 휴대폰: 메뉴가 화면을 다 덮고, 항목을 누르면 한 단계 들어간 화면(‹ 메뉴로 돌아가기).
-   - 다른 기능이 메뉴 항목을 붙이려면 pmAdd({k,n,sub,danger,show,ask,run}) — '포기하기'가 이 자리를 쓴다. */
-const PM={on:false,page:'sit',set:'gfx',ask:null,was:false,extra:[],cfg:null,cfgG:null};
+   - 다른 기능이 메뉴 항목을 붙이려면 pmAdd({k,n,sub,danger,show,ask,run}). */
+const PM={on:false,page:'sit',set:'gfx',ask:null,was:false,extra:[]};
 function pmAdd(it){if(it&&it.k&&!PM.extra.some(x=>x.k===it.k))PM.extra.push(it);if(PM.on)pmRender();}
 const pmSpec=()=>typeof specOn==='function'&&specOn();
 const pmFine=()=>typeof window!=='undefined'&&!!(window.matchMedia&&window.matchMedia('(hover:hover) and (pointer:fine)').matches);
@@ -18,18 +17,7 @@ function pmStore(k,v){try{if(v===undefined)return localStorage.getItem(k);localS
 function pmMode(){if(!G)return '';if(pmSpec())return 'AI 관전';
   if(G.camp&&typeof CAMP!=='undefined'&&CAMP[G.camp.id]){const M=CAMP[G.camp.id];const op=typeof campOpOf==='function'?campOpOf(G.camp.id):null;return `${op&&op.n?op.n+' · ':''}임무 ${M.no} ${M.n}`;}
   if(G.scn&&typeof SCN!=='undefined'&&SCN[G.scn])return SCN[G.scn].n;return '자유 전투';}
-/* 다시 시작할 수 있나: 캠페인·시나리오는 그 임무를 처음부터, 자유 전투는 같은 지도·같은 설정으로 */
-function pmCanRestart(){if(!G||G.boot||pmSpec())return false;if(G.camp)return typeof campGo==='function';if(G.scn)return typeof startScn==='function';return !!PM.cfg&&PM.cfgG===G;}
-function pmRestart(){pmClose(true);
-  if(G.camp){campGo(G.camp.id);return;}
-  if(G.scn){startScn(G.scn);return;}
-  const cfg=Object.assign({},PM.cfg);newGame(cfg);$('#setup').hidden=true;clearSel();UI.sheet=false;UI.pane=null;render();rtStart();if(typeof v3HomeCam==='function')v3HomeCam(false);toast('같은 지도에서 다시 시작합니다');}
-function pmQuit(){const keep=G&&!G.over&&!G.boot&&G.scn!=='tut'&&!pmSpec();if(keep)save();pmClose(true);
-  showSetup();newGame({slots:['ai','ai','none','none'],size:'m',fog:false,speed:0});G.boot=true;clearSel();UI.sheet=false;UI.pane=null;render();rtStart();
-  if(keep)toast('저장했습니다 · 시작 화면의 [이어하기]로 돌아올 수 있습니다');}
-/* 자유 전투 설정 기억(다시 시작용): 사람이 끼는 판만 */
-regHook('newGame',9090,'menu-cfg',function(cfg){
-  try{if(cfg&&!cfg.scn&&(cfg.slots||[]).includes('human')&&G){PM.cfg=Object.assign({},cfg,{seed:G.seed});PM.cfgG=G;}}catch(e){}});
+function pmQuit(){pmClose(true);showSetup();newGame({slots:['ai','ai','none','none'],size:'m',fog:false,speed:0});G.boot=true;clearSel();UI.sheet=false;UI.pane=null;render();rtStart();}
 
 /* ---------- 열고 닫기 ---------- */
 function pmCan(){return typeof document!=='undefined'&&!!G&&!!$('#setup')&&$('#setup').hidden&&!(typeof PR!=='undefined'&&PR.on);}
@@ -59,14 +47,12 @@ function pmItems(){const it=[];const over=G&&G.over;
   it.push({k:'upd',n:'업데이트 소식',ic:'upd',badge:typeof updNew==='function'&&updNew()});
   it.push({k:'key',n:'조작 안내',sub:pmFine()?'?':'',ic:'key'});
   it.push({gap:1});
-  if(pmCanRestart())it.push({k:'re',n:'다시 시작',sub:G.camp||G.scn?'이 임무를 처음부터':'같은 지도 · 같은 설정',ic:'re',danger:1});
   for(const x of PM.extra){try{if(!x.show||x.show())it.push(Object.assign({ic:'flag'},x,{ext:1}));}catch(e){}}
-  it.push({k:'quit',n:'시작 화면으로',sub:G&&!G.over&&!G.boot&&G.scn!=='tut'&&!pmSpec()?'저장하고 나감':'',ic:'quit',danger:1});
+  it.push({k:'quit',n:'시작 화면으로',sub:'새 전장 고르기',ic:'quit',danger:1});
   return it;}
-const PM_ASK={re:{t:'처음부터 다시 할까요?',m:'지금 판의 진행은 사라집니다.',ok:'다시 시작'},
-  quit:{t:'시작 화면으로 나갈까요?',m:'',ok:'나가기'}};
+const PM_ASK={quit:{t:'시작 화면으로 나갈까요?',m:'',ok:'나가기'}};
 function pmAskOf(k){const x=PM.extra.find(e=>e.k===k);if(x)return x.ask||null;const a=PM_ASK[k];if(!a)return null;
-  if(k==='quit')return Object.assign({},a,{m:G&&!G.over&&!G.boot&&G.scn!=='tut'&&!pmSpec()?'지금 판은 저장되고, 시작 화면의 [이어하기]로 돌아올 수 있습니다.':'이 판은 저장되지 않습니다.'});return a;}
+  if(k==='quit')return Object.assign({},a,{m:'이 판은 저장되지 않습니다.'});return a;}
 /* 무전 말·자막 같은 소리 창의 다른 칸(07z-vox 등이 #sndpop에 붙임)은 소리 탭에 잠시 옮겨 보여 주고, 다시 그리기 전에 돌려놓는다 */
 function pmVoxBack(){const pop=$('#sndpop'),box=$('#pmenu .pm-vox');if(!pop||!box)return;while(box.firstChild)pop.appendChild(box.firstChild);}
 function pmVoxIn(){const pop=$('#sndpop'),box=$('#pmenu .pm-vox');if(!pop||!box)return;for(const c of [...pop.children])if(!c.matches('.sp-h,.sp-r'))box.appendChild(c);if(typeof voxSync==='function')try{voxSync();}catch(e){}}
@@ -101,8 +87,7 @@ function pmSet(){let h=`<h2 class="pm-h">설정</h2><div class="pm-tabs" role="t
     h+=[['master','전체'],['fx','전투'],['radio','무전'],['amb','환경음'],['mus','음악']].map(([k,n])=>`<label class="pm-f pm-sl"><span class="pm-l">${n}</span><input type="range" min="0" max="100" step="1" data-snd="${k}" value="${Math.round((V[k]??0)*100)}"><output>${Math.round((V[k]??0)*100)}</output></label>`).join('')+'<div class="pm-vox"></div>';}
   else if(PM.set==='game'){
     if(!G.over&&!pmSpec())h+=pmSeg('전투 속도','spd',[[.5,'0.5×'],[1,'1×'],[2,'2×']],G.spd,'하단 바 [1×] 버튼과 같음');
-    if(typeof qbHoldNeed==='function'&&qbHoldNeed())h+=pmSeg('증원 메뉴 볼 때 멈춤','hold',[[1,'켬'],[0,'끔']],qbHoldOn()?1:0,'[증원·지원] 패널이 떠 있는 동안 전투를 멈춥니다');
-    h+=`<div class="pm-f"><span class="pm-l">사용법 글<small>하단 바의 '탭: 이동 · 적 탭: 공격' 같은 안내를 다시 보이게 합니다</small></span><button class="btn sm" data-pm="set:tips:1">다시 보기</button></div>`;}
+    if(typeof NATO==='object')h+=pmSeg('부대 표시','nato',Object.entries(NATO.modes),NATO.mode,'T 키로도 바꿉니다');}
   else if(PM.set==='ctl'){let k=typeof ctlHelpHtml==='function'?ctlHelpHtml():'';k=k.replace(/^<div class="kh-h">[\s\S]*?<\/div>/,'');h+=`<div class="pm-keys">${k}</div>`;}
   return h+'</div>';}
 function pmSetDo(k,v){
@@ -112,8 +97,7 @@ function pmSetDo(k,v){
   else if(k==='fs'){const el=document.documentElement;if(v==='1'&&!document.fullscreenElement&&el.requestFullscreen)el.requestFullscreen().then(()=>pmRender()).catch(()=>{});else if(v==='0'&&document.fullscreenElement)document.exitFullscreen().then(()=>pmRender()).catch(()=>{});}
   else if(k==='snd'){if((v==='1')!==SFX.on)toggleSound();}
   else if(k==='spd'){G.spd=+v;render();}
-  else if(k==='hold'){UI.menuHold=v==='1';pmStore('triad-menuhold',v);}
-  else if(k==='tips'){pmStore('triad-ordn','0');toast('사용법 글을 다시 보여 줍니다');}
+  else if(k==='nato')natoSet(v);
   pmRender();}
 function pmDo(a){
   if(a==='go'){pmClose();return;}
@@ -128,7 +112,7 @@ function pmDo(a){
   if(a.startsWith('ok:')){const k=a.slice(3);PM.ask=null;pmRun(k);return;}
   const ask=pmAskOf(a);if(ask){PM.ask=Object.assign({k:a},ask);pmRender();return;}
   pmRun(a);}
-function pmRun(k){if(k==='re'){pmRestart();return;}if(k==='quit'){pmQuit();return;}
+function pmRun(k){if(k==='quit'){pmQuit();return;}
   const x=PM.extra.find(e=>e.k===k);if(x&&x.run){pmClose(true);x.run();}}
 
 /* ---------- 입력 ---------- */

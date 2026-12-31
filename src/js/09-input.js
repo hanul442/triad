@@ -21,19 +21,7 @@ function tap(k){if(!G||G.over||G.boot||!$('#setup').hidden)return;const r=kr(k),
 function doSupport(){const n=G.viewer;const k=UI.st;if(k==null)return;if(support(n,UI.supK,kr(k),kc(k))){clearSel();render();if(typeof scnAfterAct==='function')scnAfterAct();}}
 if(typeof document!=='undefined'){
 document.addEventListener('click',e=>{const tb=e.target.closest('[data-tab]');if(tb&&G){UI.tab=tb.dataset.tab;UI.sheet=true;render();return;}
-  const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const a=b.dataset.act;const n=G?G.viewer:0;sfx('click',.4);
-  if(a==='start'){const slots=NATS.map((_,i)=>$('#slot-'+i).value);const act=slots.filter(s=>s!=='none');
-    if(act.length<2){$('#setup-err').textContent='세력을 둘 이상 활성화하세요.';return;}
-    $('#setup-err').textContent='';UI.setupSlots=slots;newGame({slots,size:$('#opt-size').value,layout:$('#opt-layout')?.value||'sym',relief:$('#opt-relief')?.value||'flat',clime:$('#opt-clime')?.value||'temp',diff:$('#opt-diff').value,fog:$('#opt-fog').value==='1',hour:$('#opt-hour')?.value||'day',wx:$('#opt-wx')?.value||'auto',tflow:$('#opt-tflow')?.value||'normal',speed:+$('#opt-speed').value,armies:typeof armyRead==='function'?armyRead():undefined});$('#setup').hidden=true;clearSel();UI.sheet=false;
-    render();rtStart();return;}
-  if(a.startsWith('scn:')){startScn(a.slice(4));return;}
-  if(a.startsWith('camp:')){const d=$('#debrief');if(d)d.hidden=true;campBrief(a.slice(5));return;}
-  if(a==='camp-go'){campGo();return;}
-  if(a.startsWith('cdiff:')){if(typeof cdiffPick==='function')cdiffPick(a.slice(6));return;}
-  if(a.startsWith('land:')){if(typeof landPick==='function')landPick(+a.slice(5));return;}
-  if(a==='camp-back'||a==='camp-list'){showSetup();return;}
-  if(a==='camp-retry'){campGo(G&&G.camp?G.camp.id:UI.campSel);return;}
-  if(a==='resume'){const o=loadSave();if(!o)return;N=o.N;KEY_W=keyW(N);G=o.G;UID=o.UID;$('#setup').hidden=true;clearSel();G.paused=false;render();rtStart();return;}
+  const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const a=b.dataset.act;sfx('click',.4);
   if(a==='new'){showSetup();return;}
   if(a==='snd'){sndPop();return;}
   if(a==='snd-mute'){toggleSound();if(G)render();return;}
@@ -47,31 +35,9 @@ document.addEventListener('click',e=>{const tb=e.target.closest('[data-tab]');if
   if(a==='home'){v3HomeCam(false);return;}
   if(a==='cine'){if(typeof v3Cine==='function')v3Cine();return;}
   if(a==='grid'){UI.grid=!UI.grid;render();return;}
-  if(a==='handoff'){G.handoff=false;clearSel();render();if(typeof v3HomeCam==='function')v3HomeCam(false);return;}
   if(a==='nvg'){if(typeof nvgSet==='function')nvgSet(!UI.nvg);return;}
   if(a==='pause'){G.paused=!G.paused;render();return;}
   if(a==='spd'){G.spd=G.spd===1?2:G.spd===2?.5:1;render();return;}
-  if(G.boot||isAI(n)||G.over)return;
-  const s=UI.sel;
-  if(a==='all'){const us=G.units.filter(u=>u.nat===n);if(us.length){select(us[0]);UI.group=us.slice(1);toast(`${us.length}개 부대 선택`);render();}return;}
-  if(a==='next'){const us=G.units.filter(u=>u.nat===n&&!(u.path&&u.path.length));if(us.length){UI.ni=((UI.ni||0)+1)%us.length;select(us[UI.ni]);if(typeof camFollow==='function')v3Focus(us[UI.ni].r,us[UI.ni].c);}return;}
-  if(a==='reinf'){UI.sheet=true;UI.tab='cmd';render();return;}
-  if(a.startsWith('buy:')){const t=a.slice(4);if(G.nats[n].cp<UT[t].cost)return;clearSel();UI.phase='buy';UI.buyT=t;UI.spots=deploySpots(n,t);if(window.innerWidth<=760)UI.sheet=false;
-    if(!UI.spots.length){toast('배치할 칸이 없습니다');clearSel();}render();return;}
-  if(a==='buy-cancel'||a==='sup-cancel'){clearSel();render();return;}
-  if(a.startsWith('sup:')){clearSel();UI.phase='sup';UI.supK=a.slice(4);UI.st=null;if(window.innerWidth<=760)UI.sheet=false;render();return;}
-  if(a==='sup-fire'){doSupport();return;}
-  if(a==='close'){UI.pane=null;render();return;}
-  if(!s)return;
-  const grp=[s,...(UI.group||[])].filter(x=>x&&G.units.includes(x));
-  if(a==='stop'){radioSend(n,grp,'stop');render();return;}
-  if(a==='dismount'){const v=dismount(s);if(v){select(v);}else toast('내릴 자리가 없거나 지휘점수가 모자랍니다');render();return;}
-  if(a==='floor'){const pe=radioPend(s);const up=pe&&pe.k==='floor'?!pe.a[0]:s.flT===0;radioSend(n,grp,'floor',[up]);render();return;}
-  if(a==='hold'){const pe=radioPend(s);const h=!(pe&&pe.k==='hold'?pe.a[0]:s.hold);radioSend(n,grp,'hold',[h]);render();return;}
-  if(a==='fort'){UI.phase=UI.phase==='fortmenu'||UI.phase==='fort'?'select':'fortmenu';render();return;}
-  if(a.startsWith('fort:')){UI.phase='fort';UI.fortK=a.slice(5);render();return;}
-  if(a==='clear'){UI.phase=UI.phase==='clear'?'select':'clear';render();return;}
-  if(a==='demo'){UI.phase=UI.phase==='demo'?'select':'demo';render();return;}
-  if(a==='cancel'){clearSel();render();}});
+  if(a==='close'){UI.pane=null;render();}});
 document.addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,select,textarea'))return;if(e.key===' '&&G&&!G.boot&&$('#setup').hidden){e.preventDefault();G.paused=!G.paused;render();return;}if((e.key==='c'||e.key==='C')&&G&&typeof v3Cine==='function'){v3Cine();return;}if((e.key==='n'||e.key==='N')&&G&&typeof nvgSet==='function'&&nightK()>.2){nvgSet(!UI.nvg);return;}if(e.key==='Escape'){if(UI.sheet){UI.sheet=false;render();}else if(UI.sel||UI.phase||UI.pane){clearSel();UI.pane=null;render();}}});
 }
