@@ -28,6 +28,8 @@ function gaitLeg(l,hx,hy,hz,ax,ay,az){const a=GAIT.L1,b=GAIT.L2,dx=ax-hx,dy=ay-h
 function gaitFoot(u,d,S,lift){if(u<d)return [S*(.5-u/d),0];const w=(u-d)/(1-d),e=w*w*(3-2*w);return [S*(e-.5),lift*Math.sin(Math.PI*Math.pow(w,.8))];}
 /* 병사 하나, 한 프레임. pz 자세, v 빠르기(m/s), dir 가는 방향(병사 정면 기준 각), act: 겨누는 중 */
 function gaitPose(fig,s,pz,v,dir,dt,now){const U=fig.userData,body=U.tor,R=body.userData.rec;if(!R)return false;
+  // 멀거나(카메라 거리) 저사양이면 관절은 띄엄띄엄 푼다. 자리 이동은 매 화면 이어지므로 눈에 띄지 않는다
+  const cd0=V3.cs?V3.cs.d:0,gap=cd0>26?.1:cd0>16?.06:typeof LITE==='object'&&LITE.on?.03:0;s.ga=(s.ga||0)+dt;if(gap&&s.g&&s.g.pose===pz&&s.ga<gap)return true;dt=Math.min(.12,s.ga);s.ga=0;
   let g=s.g;
   if(pz==='down'||pz==='dead'){if(g){s.g=null;body.position.set(0,0,0);body.rotation.set(0,0,0);U.pose=null;}v3FigPose(fig,pz);return true;}
   if(pz==='crawl2')pz='crawl';const Q=SOL_POSE[pz]||SOL_POSE.move,crawl=pz==='crawl',low=crawl||pz==='prone',kn=pz==='kneel'||pz==='reload';
