@@ -32,7 +32,8 @@ const errors = [];
 const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--ignore-gpu-blocklist'] });
 let code = 0;
 try {
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' });
+  // 그래픽카드 없이 그리니 화면이 클수록 느리다(1280×800이면 게임 60초에 실제 6분). 보는 것은 오류뿐이라 작은 화면으로 충분하다
+  const ctx = await browser.newContext({ viewport: { width: 800, height: 520 }, serviceWorkers: 'block' });
   await ctx.route(u => !u.href.startsWith(base), r => {
     const t = r.request().resourceType();
     r.fulfill({ status: 200, contentType: t === 'stylesheet' ? 'text/css' : t === 'script' ? 'text/javascript' : 'text/plain', body: '' });

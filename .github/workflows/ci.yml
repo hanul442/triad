@@ -3,18 +3,40 @@ on:
   push:
     branches: [main]
   pull_request:
+# 같은 PR에 새 커밋을 올리면 앞 커밋의 검사는 멈춘다(결과를 쓸 일이 없다). main은 멈추지 않는다
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
-  test:
+  sim:
+    # 시뮬레이션 시험을 여덟 대에 나눠 돌린다(tools/shard.mjs, 파일별 시간은 test/times.json)
+    name: sim ${{ matrix.shard }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: 빌드와 시뮬레이션 테스트
-        run: npm test
+      - name: 빌드
+        run: node build.mjs
+      - name: 시뮬레이션 테스트
+        run: node tools/shard.mjs ${{ matrix.shard }}/8
       - name: index.html이 src와 일치하는지 확인
         run: git diff --exit-code index.html
+  test:
+    # 여덟 묶음이 모두 통과해야 통과(하나라도 실패·취소·건너뜀이면 실패)
+    needs: sim
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: 모든 묶음 결과
+        run: |
+          echo "sim: ${{ needs.sim.result }}"
+          test "${{ needs.sim.result }}" = success
   browser:
     # 실제 브라우저로 게임을 열고 AI 판을 게임 시간 60초 돌려 콘솔 오류가 0개인지 본다(tools/smoke.mjs)
     runs-on: ubuntu-latest

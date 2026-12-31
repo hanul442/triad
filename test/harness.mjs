@@ -15,8 +15,10 @@ function seededMath(seed) {
 }
 
 export function loadGame() {
-  const ctx = { console, setTimeout, clearTimeout, Math: seededMath(BASE_SEED + Math.imul(++loads, 0x9E3779B1)), Date, JSON };
-  vm.createContext(ctx);
+  // DONT_CONTEXTIFY(Node 22.8+): 전역을 읽을 때마다 바깥 객체를 거치지 않는 보통 전역을 쓴다. 게임은 함수가 모두 전역이라 이 차이가 크다
+  const plain = vm.constants && vm.constants.DONT_CONTEXTIFY;
+  const ctx = vm.createContext(plain || {});
+  Object.assign(ctx, { console, setTimeout, clearTimeout, Math: seededMath(BASE_SEED + Math.imul(++loads, 0x9E3779B1)), Date, JSON });
   const code = bundleJs() + `
 ;globalThis.__T = {
   get G() { return G; }, set G(v) { G = v; }, get N() { return N; },
