@@ -23,30 +23,66 @@ function filmSky(){const T=V3.T;const m=new T.ShaderMaterial({side:T.BackSide,de
   uniforms:{hor:{value:new T.Color()},zen:{value:new T.Color()},sunC:{value:new T.Color()},sunD:{value:new T.Vector3(0,1,0)},glow:{value:0},cl:{value:1},t:{value:0},nk:{value:0}},
   vertexShader:'varying vec3 vD;void main(){vD=position;vec4 p=projectionMatrix*vec4(mat3(viewMatrix)*position,1.);gl_Position=p.xyww;}',
   fragmentShader:`uniform vec3 hor,zen,sunC,sunD;uniform float glow,cl,t,nk;varying vec3 vD;${FILM_NOISE}
-void main(){vec3 d=normalize(vD);float h=max(d.y,0.);vec3 c=mix(hor,zen,1.-exp(-h*3.6));
-  float s=max(dot(d,sunD),0.);c+=sunC*(pow(s,6.)*.10+pow(s,60.)*.35+smoothstep(.9994,.9998,s)*6.*(1.-nk));
-  if(cl>0.&&h>.015){vec2 p=d.xz/(h+.16)*1.1+t;float n=fn(p*1.3)*.5+fn(p*2.9)*.3+fn(p*6.1)*.2;float k=smoothstep(.42,.78,n)*smoothstep(.015,.2,h);
-    c=mix(c,mix(hor*1.12,vec3(1.)*dot(hor,vec3(.33))*1.5+sunC*.08*s,.5)*(1.-.35*nk),k*.62);}
-  c+=vec3(1.,.34,.09)*glow*exp(-h*5.)*(.7+.5*fn(d.xz*4.+t));
+void main(){vec3 d=normalize(vD);float h=max(d.y,0.);vec3 c=mix(hor,zen,1.-exp(-h*7.));
+  float s=max(dot(d,sunD),0.);c+=sunC*(pow(s,8.)*.05+pow(s,60.)*.35+smoothstep(.9994,.9998,s)*6.*(1.-nk));
+  if(cl>0.&&h>.015){vec2 p=d.xz/(h+.16)*1.1+t;float n=fn(p*1.3)*.5+fn(p*2.9)*.3+fn(p*6.1)*.2;float k=smoothstep(.56,.9,n)*smoothstep(.015,.2,h);
+    c=mix(c,mix(hor*1.12,vec3(1.)*dot(hor,vec3(.33))*1.5+sunC*.08*s,.5)*(1.-.35*nk),k*.6);}
+  c*=mix(1.,.8,smoothstep(0.,.35,h)*(1.-nk));c*=mix(1.,.45,smoothstep(0.,-.25,d.y));
+  c+=vec3(1.,.34,.09)*glow*(exp(-h*6.)*.55+.06)*smoothstep(-.12,.0,d.y)*(.6+.7*fn(d.xz*4.+t));
   gl_FragColor=vec4(c,1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`});
   const o=new T.Mesh(new T.SphereGeometry(1,24,12),m);o.frustumCulled=false;o.renderOrder=-100;o.raycast=()=>{};o.userData.keepGeo=1;o.name='film-sky';V3.scene.add(o);FILM.sky=o;}
+/* 밤: 새까맣지 않게 옅은 달빛과 도시 불빛 */
+if(typeof ENVP==='object')Object.assign(ENVP.night,{fog:'#17161b',sky:'#3d4a68',gr:'#1e1b18',hi:.62,si:.6});
 /* 한낮 안개색: 누런 갈색 대신 맑은 회청색 */
 if(typeof ENVP==='object'){Object.assign(ENVP.day,{fog:'#a3aaae',sky:'#cdd8e2',sun:'#ffe6c2',si:2.7,hi:1.02});Object.assign(ENVP.dusk,{sun:'#ff9550',si:3.1,fog:'#a87e64',sky:'#c4b3b4'});}
-const FILM_ZEN={day:'#5f86ad',dusk:'#4b5a80',night:'#060a14'};
-function filmLight(dt){if(!FILM.sky||!G)return;const U=FILM.sky.material.uniforms,s=V3;
+const FILM_ZEN={day:'#41709f',dusk:'#36466e',night:'#0c0d14'};
+function filmLight(dt){if(!FILM.sky||!G)return;if(typeof NAT==='object'&&NAT.sky)NAT.sky.visible=false;   // 예전 하늘은 새 하늘 위에 덮이므로 끈다
+  const U=FILM.sky.material.uniforms,s=V3;
   const nk=typeof nightK==='function'?nightK():0,dk=typeof duskK==='function'?duskK():0,wr=typeof ENV3==='object'?Math.max(ENV3.wr||0,(ENV3.wf||0)*.9):0;
   // 밤의 불빛: 터질 때마다 달아올랐다가 식고, 불난 건물만큼 남는다
-  FILM.heat*=Math.exp(-dt/5);const want=Math.min(1,FILM.heat*.16+(G.fires&&(G.fires.length||G.fires.size)||0)*.05)*Math.max(nk,dk*.35);FILM.glow+=(want-FILM.glow)*Math.min(1,dt*2.5);const g=FILM.glow;
+  FILM.heat*=Math.exp(-dt/5);const want=Math.min(1,FILM.heat*.16+(G.fires&&(G.fires.length||G.fires.size)||0)*.025)*Math.max(nk,dk*.35);FILM.glow+=(want-FILM.glow)*Math.min(1,dt*2.5);const g=FILM.glow;
   const C=FILM.c||(FILM.c=[0,1,2,3].map(()=>new s.T.Color()));const nvg=UI.nvg?1:0;
-  if(g>.005&&!nvg){s.scene.fog.color.lerp(C[0].set('#4a2512'),g*.55);if(s.scene.background&&s.scene.background.isColor)s.scene.background.copy(s.scene.fog.color);s.hemi.color.lerp(C[1].set('#c86a34'),g*.4);s.hemi.intensity+=g*.25;}
-  U.hor.value.copy(s.scene.fog.color);C[2].set(FILM_ZEN.day).lerp(C[3].set(FILM_ZEN.dusk),dk).lerp(C[3].set(FILM_ZEN.night),nk).lerp(s.scene.fog.color,.25+.7*Math.min(1,wr));U.zen.value.copy(nvg?s.scene.fog.color:C[2]);
+  if(g>.005&&!nvg){s.scene.fog.color.lerp(C[0].set('#38200f'),g*.4);if(s.scene.background&&s.scene.background.isColor)s.scene.background.copy(s.scene.fog.color);s.hemi.color.lerp(C[1].set('#c86a34'),g*.35);s.hemi.intensity+=g*.12;}
+  U.hor.value.copy(s.scene.fog.color);C[2].set(FILM_ZEN.day).lerp(C[3].set(FILM_ZEN.dusk),dk).lerp(C[3].set(FILM_ZEN.night),nk).lerp(s.scene.fog.color,.08+.85*Math.min(1,wr));U.zen.value.copy(nvg?s.scene.fog.color:C[2]);
   U.sunC.value.copy(s.sun.color).multiplyScalar(s.sun.intensity*(1-.85*wr)*(nvg?0:1));U.sunD.value.copy(s.sun.position).sub(s.sun.target.position).normalize();
-  U.glow.value=nvg?0:g*.4;U.cl.value=filmQ()>0?1:0;U.t.value=(G.time||0)*.004;U.nk.value=nk;
-  if(typeof PFX==='object'&&PFX.on&&g>.005)for(const B of [PFX.s,PFX.a]){const a=B.mesh.material.uniforms.uAmb.value;a.r+=g*.34;a.g+=g*.13;a.b+=g*.035;}
-  filmEnv(nk,dk);}
+  U.glow.value=nvg?0:g*.16;U.cl.value=filmQ()>0?1:0;U.t.value=(G.time||0)*.004;U.nk.value=nk;
+  if(typeof PFX==='object'&&PFX.on&&g>.005)for(const B of [PFX.s,PFX.a]){const a=B.mesh.material.uniforms.uAmb.value;a.r+=g*.95;a.g+=g*.36;a.b+=g*.08;}
+  if(s.dust){s.dust.material.opacity=.2*(1-.6*nk);s.dust.material.color.set('#d8d2c4').multiplyScalar(1-.93*nk);}if(s.ash)s.ash.material.opacity=.42;
+  filmTrails(dt,nk);filmEnv(nk,dk);}
+
+/* ---------- 5) 미사일 꼬리: 끊기지 않는 연기 띠 ----------
+   예전에는 연기 덩어리를 띄엄띄엄 놓아 빠른 미사일의 꼬리가 점선으로 보였다. 이제 지나간 자리를 이은 띠 하나로 그린다
+   (미사일 하나에 삼각형 180개, 그리기 한 번). 갈수록 넓게 풀리고 바람에 밀리며, 밤에는 불빛을 받아 오래 밝다. */
+const FTR={n:90,max:40,live:[],free:[],t:0,heads:new Set(),life:11};
+function filmTrailMk(){const T=V3.T,n=FTR.n,g=new T.BufferGeometry(),A=(k,s)=>{const a=new T.BufferAttribute(new Float32Array(n*2*s),s);a.setUsage(T.DynamicDrawUsage);g.setAttribute(k,a);return a;};
+  const o={p:A('position',3),d:A('aD',3),b:A('aB',3)},I=[];for(let i=0;i<n-1;i++)I.push(i*2,i*2+1,i*2+2,i*2+1,i*2+3,i*2+2);g.setIndex(I);
+  const m=FTR.mat||(FTR.mat=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{t:{value:0},wind:{value:new T.Vector2()},lit:{value:new T.Color()},hot:{value:new T.Color()},nk:{value:0},life:{value:FTR.life}},
+    vertexShader:`attribute vec3 aD,aB;uniform float t;uniform vec2 wind;varying vec3 vB;varying float vA;void main(){float age=max(0.,t-aB.y);vec3 p=position;p.xz+=wind*age*.5;p.y+=age*.012;
+  p+=vec3(sin(aB.z*2.1+aB.x),cos(aB.z*1.7),sin(aB.z*2.6+2.))*min(.14,age*.022);vec3 v=normalize(cameraPosition-p),s=cross(normalize(aD+vec3(1e-4)),v);float l=length(s);s=l>.02?s/l:vec3(1.,0.,0.);float w=.035+.085*sqrt(age);
+  p+=s*w*aB.x;vB=vec3(aB.x,aB.z,age);vA=age;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+    fragmentShader:`uniform vec3 lit,hot;uniform float nk,life,t;varying vec3 vB;varying float vA;${FILM_NOISE}
+void main(){float e=1.-abs(vB.x);float n=fn(vec2(vB.y*5.,vB.x*1.6+3.))*.55+fn(vec2(vB.y*12.-vA*.2,vB.x*3.))*.45;float a=smoothstep(.0,.62,e*1.25-(1.-n)*min(.9,.5+vA*.09))*(.9*exp(-vA/(life*.42)))*(1.-smoothstep(life*.75,life,vA));
+  if(a<.006)discard;float sh=.72+.42*(vB.x*.5+.5)*n+.12;vec3 c=lit*sh+hot*(3.2*exp(-vA*7.)+mix(.04,.62,nk)*exp(-vA*.38));gl_FragColor=vec4(c,a);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`}));
+  o.m=new T.Mesh(g,m);o.m.frustumCulled=false;o.m.raycast=()=>{};o.m.renderOrder=6;o.m.userData.keepGeo=o.m.userData.keepMat=1;o.m.name='film-trail';return o;}
+function filmTrailPush(r,x,y,z){const n=FTR.n;let i=r.k;const L=r.pts;const q=L[L.length-1];const s=q?q[3]+Math.hypot(x-q[0],y-q[1],z-q[2]):0;L.push([x,y,z,s,FTR.t]);if(L.length>n)L.shift();r.end=FTR.t;r.dirty=1;}
+function filmTrailUp(r){const L=r.pts,n=L.length,P=r.o.p.array,D=r.o.d.array,B=r.o.b.array;for(let i=0;i<n;i++){const q=L[i],a=L[Math.max(0,i-1)],b=L[Math.min(n-1,i+1)];for(let k=0;k<2;k++){const j=(i*2+k)*3;P[j]=q[0];P[j+1]=q[1];P[j+2]=q[2];D[j]=b[0]-a[0];D[j+1]=b[1]-a[1];D[j+2]=b[2]-a[2];B[j]=k?1:-1;B[j+1]=q[4];B[j+2]=q[3]+r.sd;}}
+  for(const a of [r.o.p,r.o.d,r.o.b])a.needsUpdate=true;r.o.m.geometry.setDrawRange(0,Math.max(0,(n-1)*6));r.dirty=0;}
+function filmTrails(dt,nk){if(!FTR.live.length&&!FTR.heads.size)return;FTR.t+=G.paused?0:dt*Math.min(3,G.spd||1);
+  const W=FTR.w||(FTR.w=new V3.T.Vector3());
+  for(const h of FTR.heads){if(!h.parent){if(h.userData.ftSeen)FTR.heads.delete(h);else if((h.userData.ftN=(h.userData.ftN||0)+1)>30)FTR.heads.delete(h);continue;}h.userData.ftSeen=1;if(!h.visible)continue;h.getWorldPosition(W);if(!W.x&&!W.y&&!W.z)continue;
+    if(h.isSprite&&h.userData.lt!=null)h.scale.setScalar(.16+.3*nk);let r=h.userData.ft;if(!r){if(FTR.live.length>=FTR.max)continue;r=h.userData.ft={o:FTR.free.pop()||filmTrailMk(),pts:[],sd:(FTR.live.length*7.3)%50,end:FTR.t};V3.scene.add(r.o.m);FTR.live.push(r);}
+    const q=r.pts[r.pts.length-1],d=q?Math.hypot(W.x-q[0],W.y-q[1],W.z-q[2]):9;if(d>.03)filmTrailPush(r,W.x,W.y,W.z);}
+  FTR.live=FTR.live.filter(r=>{while(r.pts.length&&FTR.t-r.pts[0][4]>FTR.life){r.pts.shift();r.dirty=1;}if(!r.pts.length||FTR.t-r.end>FTR.life){V3.scene.remove(r.o.m);FTR.free.push(r.o);return false;}if(r.dirty)filmTrailUp(r);return true;});
+  if(!FTR.mat)return;const U=FTR.mat.uniforms;U.t.value=FTR.t;if(typeof DS==='object'&&DS.wind)U.wind.value.set(DS.wind[0],DS.wind[1]);U.nk.value=nk;U.hot.value.set('#ff8c3a');
+  U.lit.value.copy(V3.sun.color).multiplyScalar(V3.sun.intensity*.2).add(FILM.c[3].copy(V3.hemi.color).multiplyScalar(V3.hemi.intensity*.34)).multiplyScalar(.92);}
+{const _m=v3MsMesh;v3MsMesh=function(){const g=_m.apply(this,arguments);FTR.heads.add(g);return g;};
+ const _p=v3Puff;v3Puff=function(x,y,z){for(const h of FTR.heads)if(h.userData.ft&&h.parent&&Math.abs(h.position.x-x)<.5&&Math.abs(h.position.y-y)<.7&&Math.abs(h.position.z-z)<.5)return;return _p.apply(this,arguments);};}
 
 /* ---------- 4) 반사: 하늘 그림 ---------- */
 function filmEnv(nk,dk){const T=V3.T,ren=V3.ren;const on=filmQ()>0;if(!on){if(V3.scene.environment)V3.scene.environment=null;FILM.envT='';return;}
@@ -104,7 +140,7 @@ void main(){vec3 c=texture2D(tCol,vUv).rgb;if(!(c.r+c.g+c.b<1e4))c=texture2D(tCo
    if(hi-lo>max(.03,hi*.12)){vec2 g=vec2(-((a+b)-(d+e)),(a+d)-(b+e));g=clamp(g/(min(abs(g.x),abs(g.y))+.02),-6.,6.)*px;
      vec3 p=.5*(texture2D(tCol,vUv-g*.166).rgb+texture2D(tCol,vUv+g*.166).rgb),q=p*.5+.25*(texture2D(tCol,vUv-g*.5).rgb+texture2D(tCol,vUv+g*.5).rgb);float w=lm(q);c=w<lo||w>hi?p:q;}}
   float dp=texture2D(tDep,vUv).x;
-  if(dp<1.){float z=-perspectiveDepthToViewZ(dp,near,far);
+  if(dp<.99995){float z=-perspectiveDepthToViewZ(dp,near,far);
     if(ao>0.){float n=fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))*1.5708,o=0.;
       for(int i=0;i<4;i++){float an=n+float(i)*.7854,r=.09+.075*float(i);vec2 v=vec2(cos(an),sin(an))*r*proj/z;v=clamp(v,-.05,.05);
         float k=z-.5*(Z(vUv+v)+Z(vUv-v));o+=smoothstep(.004,r*.55,k)*(1.-smoothstep(r*1.2,r*3.2,k));}
@@ -112,8 +148,10 @@ void main(){vec3 c=texture2D(tCol,vUv).rgb;if(!(c.r+c.g+c.b<1e4))c=texture2D(tCo
     vec3 ray=cam*vec3((vUv*2.-1.)/proj,-1.);float dist=z*length(ray);float y=max(0.,camY+ray.y*z);vec3 rd=normalize(ray);
     float h=(1.-exp(-dist/hD))*hK*mix(.3,1.,exp(-y*.33));float s=max(dot(rd,sunD),0.);
     c=mix(c,haze+sunC*(pow(s,5.)*.13+.012),clamp(h,0.,.8));}
-  vec3 bl=texture2D(b0,vUv).rgb*.55+texture2D(b1,vUv).rgb*.75;c+=bl*mix(.32,.62,night);
-  c=toneMapping(c*mix(1.5,1.7,night));
+  vec3 bl=texture2D(b0,vUv).rgb*.55+texture2D(b1,vUv).rgb*.75;c+=bl*mix(.2,.4,night);
+  // 불빛: 아주 밝은 곳이 하얗게 타 버리지 않게 누르고, 따뜻한 빛은 주황을 지킨다
+  {float mx=max(c.r,max(c.g,c.b));if(mx>1.){float k=1.+(mx-1.)*.2;vec3 q=c/mx;if(c.r>c.b)q=pow(q,mix(vec3(1.),vec3(1.,2.3,3.4),smoothstep(1.1,2.4,mx)*(1.-smoothstep(5.,18.,mx)*.8)));c=q*mx/k;}}
+  c=toneMapping(c*mix(1.42,2.1,night));
   // 색: 그늘은 푸른 회색, 밝은 곳은 바랜 모래색. 채도는 조금 빼고 대비는 부드러운 S자로
   float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,sat);
   c*=mix(vec3(.93,.99,1.07),vec3(1.05,1.,.92),smoothstep(.02,.55,l));c=clamp(c,0.,1.);c=mix(c,c*c*(3.-2.*c),.42)*1.05;
@@ -135,7 +173,7 @@ function filmRender(raw,scene,cam){const ren=V3.ren,s=ren.getDrawingBufferSize(F
   U.cam.value.setFromMatrix4(cam.matrixWorld);U.camY.value=cam.position.y;U.night.value=nk;U.ao.value=filmQ()>1?.75:0;U.haze.value.copy(scene.fog.color);U.time.value=performance.now()%977;
   const sk=FILM.sky&&FILM.sky.material.uniforms;if(sk){U.sunC.value.copy(sk.sunC.value);U.sunD.value.copy(sk.sunD.value);}
   const down=cam.matrixWorld.elements[9];   // 내려다볼수록 대기가 옅다
-  U.hK.value=.46*Math.min(1,Math.max(.12,(.95-down)/.6));U.hD.value=Math.max(9,(V3.fogK||1)*34+(V3.cs?V3.cs.d*.9:0));
+  U.hK.value=.36*(1-.62*nk)*Math.min(1,Math.max(.12,(.95-down)/.6));U.hD.value=Math.max(9,(V3.fogK||1)*34+(V3.cs?V3.cs.d*.9:0));
   pass(FILM.mC,null);ren.setRenderTarget(null);}
 
 /* 해상도: 높음이면 화면 픽셀 그대로(최대 1.5배) */
