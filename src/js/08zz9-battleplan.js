@@ -11,7 +11,8 @@ const bpOut=k=>1-Math.pow(1-Math.max(0,Math.min(1,k)),3);
 /* AI 계획을 화면에 그릴 모양으로 읽는다(순수 함수: 시험이 이것을 본다) */
 function bpRead(n){const P=G.plan&&G.plan[n],us=G.units.filter(u=>u.nat===n&&!u.dead);const cen=a=>a.length?[a.reduce((s,q)=>s+q.x,0)/a.length,a.reduce((s,q)=>s+q.z,0)/a.length]:null;
   const cls=k=>us.filter(k).length,fly=u=>!!UT[u.type].fly,ind=u=>!!UT[u.type].ind;
-  const d0=depotOf(n);const R={n,c:cen(us.filter(u=>!fly(u)))||[d0.x,d0.z],cand:[],arrows:[],holds:[],next:null,lines:[]};
+  const sea=()=>{if(n||!landOn())return null;const d=depotOf(0);return [d.x,d.z];};   // 상륙 전에는 해변에서 출발
+  const R={n,c:cen(us.filter(u=>!fly(u)))||sea()||[N/2,N/2],cand:[],arrows:[],holds:[],next:null,lines:[]};
   R.force=[['보병',cls(u=>UT[u.type].cls==='inf'&&!ind(u))],['기갑·차량',cls(u=>UT[u.type].cls==='veh'&&!fly(u)&&!ind(u))],['화력 지원',cls(ind)],['항공',cls(fly)]].filter(x=>x[1]);
   const T=P&&P.T||[],want=P&&P.want||[];const gs=P&&typeof planGroups==='function'?planGroups(n):[];
   const main=T.find(x=>x.id===P.main)||T.find(x=>want.includes(x.id))||null;

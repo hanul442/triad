@@ -58,7 +58,7 @@ function planTasks(n,K){const t=G.time||0;const P=planOf(n);const T=[];const M=p
   if(M&&M.extra)for(const x of M.extra)T.push(x);
   return T;}
 /* 과제 순서: 방어(위협 큰 것) → 역습 → 공격(가치/거리/수비) */
-function planScore(T0,G0,n){const d=G0.length||n==null?null:depotOf(n);   // 땅에 부대가 없으면(상륙 전) 보급소에서 잰다
+function planScore(T0,G0,n){const d=!G0.length&&n===0&&landOn()?depotOf(0):null;   // 상륙 전이라 땅에 부대가 없으면 해변 보급소에서 잰다
   const cx=G0.length?G0.reduce((a,g)=>a+g.x,0)/G0.length:d?d.x:N/2,cz=G0.length?G0.reduce((a,g)=>a+g.z,0)/G0.length:d?d.z:N/2;
   for(const T of T0){
     const dAvg=Math.hypot(T.x-cx,T.z-cz);

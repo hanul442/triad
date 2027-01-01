@@ -11737,7 +11737,7 @@ function planTasks(n,K){const t=G.time||0;const P=planOf(n);const T=[];const M=p
   if(M&&M.extra)for(const x of M.extra)T.push(x);
   return T;}
 /* 과제 순서: 방어(위협 큰 것) → 역습 → 공격(가치/거리/수비) */
-function planScore(T0,G0,n){const d=G0.length||n==null?null:depotOf(n);   // 땅에 부대가 없으면(상륙 전) 보급소에서 잰다
+function planScore(T0,G0,n){const d=!G0.length&&n===0&&landOn()?depotOf(0):null;   // 상륙 전이라 땅에 부대가 없으면 해변 보급소에서 잰다
   const cx=G0.length?G0.reduce((a,g)=>a+g.x,0)/G0.length:d?d.x:N/2,cz=G0.length?G0.reduce((a,g)=>a+g.z,0)/G0.length:d?d.z:N/2;
   for(const T of T0){
     const dAvg=Math.hypot(T.x-cx,T.z-cz);
@@ -34728,7 +34728,8 @@ const bpOut=k=>1-Math.pow(1-Math.max(0,Math.min(1,k)),3);
 /* AI 계획을 화면에 그릴 모양으로 읽는다(순수 함수: 시험이 이것을 본다) */
 function bpRead(n){const P=G.plan&&G.plan[n],us=G.units.filter(u=>u.nat===n&&!u.dead);const cen=a=>a.length?[a.reduce((s,q)=>s+q.x,0)/a.length,a.reduce((s,q)=>s+q.z,0)/a.length]:null;
   const cls=k=>us.filter(k).length,fly=u=>!!UT[u.type].fly,ind=u=>!!UT[u.type].ind;
-  const d0=depotOf(n);const R={n,c:cen(us.filter(u=>!fly(u)))||[d0.x,d0.z],cand:[],arrows:[],holds:[],next:null,lines:[]};
+  const sea=()=>{if(n||!landOn())return null;const d=depotOf(0);return [d.x,d.z];};   // 상륙 전에는 해변에서 출발
+  const R={n,c:cen(us.filter(u=>!fly(u)))||sea()||[N/2,N/2],cand:[],arrows:[],holds:[],next:null,lines:[]};
   R.force=[['보병',cls(u=>UT[u.type].cls==='inf'&&!ind(u))],['기갑·차량',cls(u=>UT[u.type].cls==='veh'&&!fly(u)&&!ind(u))],['화력 지원',cls(ind)],['항공',cls(fly)]].filter(x=>x[1]);
   const T=P&&P.T||[],want=P&&P.want||[];const gs=P&&typeof planGroups==='function'?planGroups(n):[];
   const main=T.find(x=>x.id===P.main)||T.find(x=>want.includes(x.id))||null;
