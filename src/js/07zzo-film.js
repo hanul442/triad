@@ -139,15 +139,15 @@ void main(){vec3 c=texture2D(tCol,vUv).rgb;if(!(c.r+c.g+c.b<1e4))c=texture2D(tCo
    float lo=min(m,min(min(a,b),min(d,e))),hi=max(m,max(max(a,b),max(d,e)));
    if(hi-lo>max(.03,hi*.12)){vec2 g=vec2(-((a+b)-(d+e)),(a+d)-(b+e));g=clamp(g/(min(abs(g.x),abs(g.y))+.02),-6.,6.)*px;
      vec3 p=.5*(texture2D(tCol,vUv-g*.166).rgb+texture2D(tCol,vUv+g*.166).rgb),q=p*.5+.25*(texture2D(tCol,vUv-g*.5).rgb+texture2D(tCol,vUv+g*.5).rgb);float w=lm(q);c=w<lo||w>hi?p:q;}}
-  float dp=texture2D(tDep,vUv).x;
+  float dp=texture2D(tDep,vUv).x,tr=clamp(texture2D(tCol,vUv).a,0.,1.);   // tr: 앞에 걸린 연기를 뚫고 보이는 비율(07q 입자가 알파에 적는다). 연기 위에 뒤쪽 건물의 안개·그늘을 덧칠하지 않는다
   if(dp<.99995){float z=-perspectiveDepthToViewZ(dp,near,far);
     if(ao>0.){float n=fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))*1.5708,o=0.;
       for(int i=0;i<4;i++){float an=n+float(i)*.7854,r=.09+.075*float(i);vec2 v=vec2(cos(an),sin(an))*r*proj/z;v=clamp(v,-.05,.05);
         float k=z-.5*(Z(vUv+v)+Z(vUv-v));o+=smoothstep(.004,r*.55,k)*(1.-smoothstep(r*1.2,r*3.2,k));}
-      c*=1.-ao*o*.25*(1.-smoothstep(18.,46.,z));}
+      c*=1.-tr*ao*o*.25*(1.-smoothstep(18.,46.,z));}
     vec3 ray=cam*vec3((vUv*2.-1.)/proj,-1.);float dist=z*length(ray);float y=max(0.,camY+ray.y*z);vec3 rd=normalize(ray);
     float h=(1.-exp(-dist/hD))*hK*mix(.3,1.,exp(-y*.33));float s=max(dot(rd,sunD),0.);
-    c=mix(c,haze+sunC*(pow(s,5.)*.13+.012),clamp(h,0.,.8));}
+    c=mix(c,haze+sunC*(pow(s,5.)*.13+.012),clamp(h,0.,.8)*tr);}
   vec3 bl=texture2D(b0,vUv).rgb*.55+texture2D(b1,vUv).rgb*.75;c+=bl*mix(.2,.4,night);
   // 불빛: 아주 밝은 곳이 하얗게 타 버리지 않게 누르고, 따뜻한 빛은 주황을 지킨다
   {float mx=max(c.r,max(c.g,c.b));if(mx>1.){float k=1.+(mx-1.)*.2;vec3 q=c/mx;if(c.r>c.b)q=pow(q,mix(vec3(1.),vec3(1.,2.3,3.4),smoothstep(1.1,2.4,mx)*(1.-smoothstep(5.,18.,mx)*.8)));c=q*mx/k;}}

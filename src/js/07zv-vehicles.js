@@ -67,6 +67,7 @@ function vxMatOf(k,n){
     case 'hub':return vxMat('hub',{c:'#3d4033',r:.7,mt:.3});
     case 'glass':return vxMat('glass',{c:'#141a1e',r:.2,mt:.7,dk:.35});
     case 'lens':return vxMat('lens',{c:'#cfc9a8',r:.3,mt:.3,em:'#5a5440',ei:.6,dk:.2});
+    case 'emb':case 'flg':return embVehMat(k,n);
     case 'mark':return vxMat('mark',{c:'#d9d6c8',r:.8,dk:.7});
     case 'plate':return vxMat('plate',{c:'#6c6248',r:.95});
     case 'bag':return vxMat('bag',{c:'#565743',r:1});

@@ -43,11 +43,12 @@ function solCamoTex(k){V3.solTex=V3.solTex||{};if(V3.solTex[k]!==undefined)retur
 /* 위장복 부분(camo=1)만 무늬를 곱한다 */
 function solShader(m){m.onBeforeCompile=function(s,ren){const P=V3.T.Material.prototype.onBeforeCompile;if(P)P.call(this,s,ren);     // 지형 높이 훅(07g) 등 공통 훅을 먼저
   s.vertexShader='attribute float camo;\nvarying float vCamo;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvCamo=camo;');
-  s.fragmentShader='varying float vCamo;\n'+s.fragmentShader.replace('#include <map_fragment>','#ifdef USE_MAP\n diffuseColor.rgb*=mix(vec3(1.),texture2D(map,vMapUv).rgb,vCamo);\n#endif');};
+  const eb=typeof embTex==='function'?embTex(m.userData.embN||0):null;s.uniforms.embT={value:eb&&eb.badge};   // 진영 표식(07zzy-emblem): camo=2인 조각은 표식 그림을 입힌다
+  s.fragmentShader='varying float vCamo;uniform sampler2D embT;\n'+s.fragmentShader.replace('#include <map_fragment>','#ifdef USE_MAP\n if(vCamo>1.5){vec4 eb=texture2D(embT,vMapUv);if(eb.a<.5)discard;diffuseColor.rgb=eb.rgb;}else diffuseColor.rgb*=mix(vec3(1.),texture2D(map,vMapUv).rgb,min(vCamo,1.));\n#endif');};
   m.customProgramCacheKey=()=>'solcamo'+(V3.T.Material.prototype.customProgramCacheKey.call(m)||'');return m;}
 /* 세력마다 재질 하나(무늬만 다르다). 시신은 먼지 낀 어두운 색 */
 function solMat(n,dead){const id='sol'+(dead?'d':'')+n+(isRok(n)?'r':'');if(V3.matc.has(id))return V3.matc.get(id);const T=V3.T;
-  const m=solShader(new T.MeshStandardMaterial({vertexColors:true,roughness:.9,map:solCamoTex(isRok(n)?'rk':SOL_PAT[n%4]),color:dead?'#8f8a80':'#ffffff'}));
+  const m=solShader(new T.MeshStandardMaterial({vertexColors:true,roughness:.9,map:solCamoTex(isRok(n)?'rk':SOL_PAT[n%4]),color:dead?'#8f8a80':'#ffffff'}));m.userData.embN=n;
   V3.matc.set(id,m);return m;}
 
 /* ---------- 짓는 도구 ---------- */
@@ -66,12 +67,12 @@ function solIK(S,H,L1,L2,pole){const d=H.clone().sub(S);const L=d.length()||1e-4
 function solLimb(w,L,d){const T=V3.T,r=w*.54,h=L/2,g=new T.LatheGeometry([[r*.45,-h],[r*.86,-h+r*.42],[r*.94,-h*.35],[r,h*.35],[r*.9,h-r*.42],[r*.45,h]].map(p=>new T.Vector2(p[0],p[1])),7);g.scale(1,1,d/w);return g;}
 function solBox(w,h,d){const m=Math.min(w,h,d);return m>=.09&&typeof rl3Cham==='function'?rl3Cham(w,h,d,m*.24).clone():new V3.T.BoxGeometry(w,h,d);}
 /* 부품 목록 P에 담는다. 부품: {g, M(미터 단위 행렬), c, cam} */
-function solKit(P){const T=V3.T;const tmp=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler(),sc=new T.Vector3(1,1,1),up=new T.Vector3(0,1,0);
+function solKit(P,hq){const T=V3.T;const tmp=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler(),sc=new T.Vector3(1,1,1),up=new T.Vector3(0,1,0);
   const put=(F,g,c,cam,x,y,z,rx,ry,rz)=>{e.set(rx||0,ry||0,rz||0);q.setFromEuler(e);tmp.compose(solV(x||0,y||0,z||0),q,sc);P.push({g,M:F.clone().multiply(tmp),c,cam:cam?1:0});};
   const K={
     box:(F,w,h,d,x,y,z,c,cam,rx,ry,rz)=>put(F,solBox(w,h,d),c,cam,x,y,z,rx,ry,rz),
-    sph:(F,r,x,y,z,c,cam,sx,sy,sz,th)=>{const g=new T.SphereGeometry(r,7,th?3:5,0,Math.PI*2,0,th||Math.PI);if(sx)g.scale(sx,sy,sz);put(F,g,c,cam,x,y,z);},
-    cyl:(F,r1,r2,h,x,y,z,c,cam,rx,ry,rz,n)=>put(F,new T.CylinderGeometry(r1,r2,h,Math.min(n||6,6),1,false),c,cam,x,y,z,rx,ry,rz),
+    sph:(F,r,x,y,z,c,cam,sx,sy,sz,th)=>{const g=new T.SphereGeometry(r,hq?14:7,hq?(th?6:10):th?3:5,0,Math.PI*2,0,th||Math.PI);if(sx)g.scale(sx,sy,sz);put(F,g,c,cam,x,y,z);},
+    cyl:(F,r1,r2,h,x,y,z,c,cam,rx,ry,rz,n)=>put(F,new T.CylinderGeometry(r1,r2,h,hq?12:Math.min(n||6,6),1,false),c,cam,x,y,z,rx,ry,rz),
     /* 두 점(월드, 미터)을 잇는 토막 */
     seg:(a,b,w,d,c,cam)=>{const v=b.clone().sub(a);const L=v.length();if(L<1e-4)return;q.setFromUnitVectors(up,v.clone().divideScalar(L));
       tmp.compose(a.clone().add(b).multiplyScalar(.5),q,sc);P.push({g:solLimb(w,L+w*.3,d),M:tmp.clone(),c,cam:cam?1:0});},
@@ -150,6 +151,41 @@ const SOL_POSE={
   dead:{pel:[-.45,.11,0],tor:[1,.02,.18],chest:[-.2,1,-.35],legs:'dead',up:'dead',head:'body'},
 };
 const SOL_LAUNCH={at:1,aa:1,atgm:1,tb:1};
+/* 손과 무기가 놓이는 자리. L·Ld = 몸통 좌표·방향 → 월드 */
+function solHold(s,up,L,Ld){  const kind=s.kind,gunT=s.gun,G=SOL_GUN[gunT];
+  let hR=null,hLft=null,poleL=solV(0,-1,-.6),poleR=solV(-.2,-1,.8),gunF=null,tube=null,ctrl=null,sling=true,tip=null;
+  const launch=SOL_LAUNCH[kind]&&(up==='aim'),drone=kind==='dteam'&&(up==='aim');
+  if(launch){const tc0=L(.1,.52,.17);tube=solFrameX(tc0,Ld(1,.04,0),Ld(0,1,0));hR=L(.14,.43,.15);hLft=L(.36,.45,.1);poleL=Ld(0,-1,-.4);}
+  else if(drone){ctrl=L(.27,.29,0);hR=L(.24,.27,.08);hLft=L(.24,.27,-.08);poleL=Ld(-.3,-1,-.6);poleR=Ld(-.3,-1,.6);}
+  else if(up==='low'){const g=L(.16,.17,.15),d=Ld(.85,-.42,-.25);gunF=solFrameX(g,d,Ld(0,1,0));hR=g;hLft=g.clone().add(d.clone().normalize().multiplyScalar(G.fh*.9));sling=false;}
+  else if(up==='aim'){const sp=L(.03,.43,.11),d=Ld(1,.02,-.05).normalize();const g=sp.clone().add(d.clone().multiplyScalar(G.sl));gunF=solFrameX(g,d,Ld(0,1,0));hR=g;hLft=g.clone().add(d.clone().multiplyScalar(G.fh));
+    poleR=Ld(-.2,-.6,1);poleL=Ld(0,-1,-.5);sling=false;}
+  else if(up==='prone'){const sp=L(.03,.43,.11),d=solV(1,.03,-.04).normalize();const g=sp.clone().add(d.clone().multiplyScalar(G.sl));gunF=solFrameX(g,d,solV(0,1,0));hR=g;hLft=g.clone().add(d.clone().multiplyScalar(G.fh));
+    poleR=solV(0,-1,.6);poleL=solV(0,-1,-.6);sling=false;
+    if(gunT==='mg'||gunT==='dmr')tip=g.clone().add(d.clone().multiplyScalar(.5));}
+  else if(up==='rel'){const g=L(.24,.25,.07),d=Ld(.8,-.25,-.5).normalize();gunF=solFrameX(g,d,Ld(.2,1,.4));hR=g;hLft=g.clone().add(d.clone().multiplyScalar(.08)).add(Ld(0,-.13,0));poleL=Ld(0,-1,-.8);sling=false;}
+  else if(up==='sig'){const g=L(.13,.15,.16),d=Ld(.8,-.55,-.1);gunF=solFrameX(g,d,Ld(0,1,0));hR=g;hLft=L(.08,.95,-.25);poleL=Ld(.2,.2,-1);sling=false;}
+  else if(up==='point'){const g=L(.13,.15,.16),d=Ld(.8,-.55,-.1);gunF=solFrameX(g,d,Ld(0,1,0));hR=g;hLft=L(.62,.5,-.12);poleL=Ld(0,-.3,-1);sling=false;}
+  else if(up==='crawl'||up==='crawl2'){const a=up==='crawl'?1:-1;hR=solV(.08+.1*a,.04,.18);hLft=solV(.2-.12*a,.04,-.2);poleR=solV(-.3,0,1);poleL=solV(-.3,0,-1);
+    const g=hR.clone().add(solV(0,.03,0));gunF=solFrameX(g,solV(1,.02,-.25),solV(0,0,-1));sling=false;}       // 총을 팔에 얹고 팔꿈치로 긴다
+  else if(up==='carry'){hR=L(.13,.57,.23);hLft=L(.13,.57,-.23);poleR=Ld(.3,-1,.5);poleL=Ld(.3,-1,-.5);}
+  else if(up==='down'){hR=solV(-.3,.05,.3);hLft=solV(-.05,.2,-.06);poleR=solV(0,.2,1);poleL=solV(0,1,-.4);
+    gunF=solFrameX(solV(-.1,.035,.5),solV(1,0,.15),solV(0,0,-1));sling=false;}
+  else if(up==='dead'){hR=solV(.05,.05,.55);hLft=solV(-.15,.05,-.55);poleR=solV(-1,.3,0);poleL=solV(-1,.3,0);
+    gunF=solFrameX(solV(.3,.035,.75),solV(.8,0,.6),solV(0,0,-1));sling=false;}
+  return {hR,hLft,poleL,poleR,gunF,tube,ctrl,sling,tip};}
+/* 등짐·무전기·병과 장비 */
+function solGear(K,TF,L,s){const kind=s.kind;
+  const pk=s.pack;if(pk==='small')K.box(TF,.13,.28,.27,-.21,.3,0,s.mil?'#3a3a34':s.plate);
+  if(pk==='big'){const c=kind==='medic'?(s.mil?'#4a4a40':s.plate):s.mil?'#4a5040':s.plate;K.box(TF,.2,.44,.34,-.25,.29,0,c);K.box(TF,.16,.06,.3,-.24,.53,0,c);
+    if(kind==='medic'){K.box(TF,.012,.16,.16,-.355,.32,0,'#e9e6dc');K.box(TF,.014,.11,.035,-.358,.32,0,'#b02a22');K.box(TF,.014,.035,.11,-.358,.32,0,'#b02a22');
+      K.box(TF,.13,.012,.13,-.25,.565,0,'#e9e6dc');K.box(TF,.09,.014,.028,-.25,.567,0,'#b02a22');K.box(TF,.028,.014,.09,-.25,.567,0,'#b02a22');}
+    if(kind==='eng'){K.seg(L(-.36,.1,.12),L(-.36,.62,.1),.035,.02,'#4a4038');K.box(TF,.02,.14,.11,-.37,.66,.1,'#3d4040');K.box(TF,.1,.08,.1,-.25,.6,-.08,'#6a6450');}
+    if(kind==='mortar')K.cyl(TF,.04,.04,.75,-.3,.5,.08,'#3d4246',0,0,0,-.35);}
+  if(s.radio){K.box(TF,.07,.16,.08,-.2,.42,.13,'#2c2d29');K.seg(L(-.21,.49,.15),L(-.32,1.25,.22),.012,.012,'#1e1e1c');}
+  if(kind==='ew'){K.box(TF,.16,.32,.28,-.23,.32,0,'#3c3f38');for(const z of [-.1,.1])K.seg(L(-.25,.48,z),L(-.38,1.05,z*2.4),.014,.014,'#1e1e1c');K.box(TF,.04,.14,.2,.18,.33,0,'#55584e');}
+  if(kind==='dteam'){K.box(TF,.15,.3,.3,-.22,.32,0,'#4b4d42');const dc='#2a2b28';K.box(TF,.1,.03,.1,-.31,.5,0,dc);for(const a of [.785,2.356,3.927,5.498])K.box(TF,.14,.012,.016,-.31+Math.cos(a)*.06,.515,Math.sin(a)*.06,dc,0,0,-a,0);}
+  if(kind==='sniper'){const gh=['#5a5a3c','#4a4f34','#6b6244','#3e4330'];for(let i=0;i<9;i++)K.box(TF,.1,.06,.1,-.1+((i*37)%7)*.03,.36+((i*13)%5)*.04,-.18+((i*29)%9)*.045,gh[i%4],1,i*.7,i*1.3,i*.4);}}
 function solBody(s,pose,noLegs){const T=V3.T,P=[],K=solKit(P),Q=SOL_POSE[pose]||SOL_POSE.move,kind=s.kind;
   const pel=solV(...Q.pel),tY=solV(...Q.tor).normalize(),tX=Q.chest?solV(...Q.chest):solV(1,0,0);
   const TF=solFrameY(pel,tX,tY);const L=(x,y,z)=>solV(x,y,z).applyMatrix4(TF);                     // 몸통 좌표 → 월드
@@ -164,17 +200,7 @@ function solBody(s,pose,noLegs){const T=V3.T,P=[],K=solKit(P),Q=SOL_POSE[pose]||
   for(const z of [-.2,.2])K.box(TF,.07,.03,.07,-.005,.475,z*1.02,s.tape);                                  // 어깨 피아 식별 테이프
   if(s.scarf)K.box(TF,.16,.06,.2,.0,.53,0,s.scarf);
   K.box(TF,.1,.09,.1,.0,.53,0,s.skin);
-  /* 등짐 */
-  const pk=s.pack;if(pk==='small')K.box(TF,.13,.28,.27,-.21,.3,0,s.mil?'#3a3a34':s.plate);
-  if(pk==='big'){const c=kind==='medic'?(s.mil?'#4a4a40':s.plate):s.mil?'#4a5040':s.plate;K.box(TF,.2,.44,.34,-.25,.29,0,c);K.box(TF,.16,.06,.3,-.24,.53,0,c);
-    if(kind==='medic'){K.box(TF,.012,.16,.16,-.355,.32,0,'#e9e6dc');K.box(TF,.014,.11,.035,-.358,.32,0,'#b02a22');K.box(TF,.014,.035,.11,-.358,.32,0,'#b02a22');
-      K.box(TF,.13,.012,.13,-.25,.565,0,'#e9e6dc');K.box(TF,.09,.014,.028,-.25,.567,0,'#b02a22');K.box(TF,.028,.014,.09,-.25,.567,0,'#b02a22');}
-    if(kind==='eng'){K.seg(L(-.36,.1,.12),L(-.36,.62,.1),.035,.02,'#4a4038');K.box(TF,.02,.14,.11,-.37,.66,.1,'#3d4040');K.box(TF,.1,.08,.1,-.25,.6,-.08,'#6a6450');}
-    if(kind==='mortar')K.cyl(TF,.04,.04,.75,-.3,.5,.08,'#3d4246',0,0,0,-.35);}
-  if(s.radio){K.box(TF,.07,.16,.08,-.2,.42,.13,'#2c2d29');K.seg(L(-.21,.49,.15),L(-.32,1.25,.22),.012,.012,'#1e1e1c');}
-  if(kind==='ew'){K.box(TF,.16,.32,.28,-.23,.32,0,'#3c3f38');for(const z of [-.1,.1])K.seg(L(-.25,.48,z),L(-.38,1.05,z*2.4),.014,.014,'#1e1e1c');K.box(TF,.04,.14,.2,.18,.33,0,'#55584e');}
-  if(kind==='dteam'){K.box(TF,.15,.3,.3,-.22,.32,0,'#4b4d42');const dc='#2a2b28';K.box(TF,.1,.03,.1,-.31,.5,0,dc);for(const a of [.785,2.356,3.927,5.498])K.box(TF,.14,.012,.016,-.31+Math.cos(a)*.06,.515,Math.sin(a)*.06,dc,0,0,-a,0);}
-  if(kind==='sniper'){const gh=['#5a5a3c','#4a4f34','#6b6244','#3e4330'];for(let i=0;i<9;i++)K.box(TF,.1,.06,.1,-.1+((i*37)%7)*.03,.36+((i*13)%5)*.04,-.18+((i*29)%9)*.045,gh[i%4],1,i*.7,i*1.3,i*.4);}
+  solGear(K,TF,L,s);
   /* 어깨·머리 */
   const shL=L(-.01,.455,-.2),shR=L(-.01,.455,.2);
   const neck=L(0,.57,0);let hY,hX;
@@ -182,28 +208,8 @@ function solBody(s,pose,noLegs){const T=V3.T,P=[],K=solKit(P),Q=SOL_POSE[pose]||
   const up=Q.up;let hc=neck.clone().add(hY.clone().multiplyScalar(.1)).add(solV(1,0,0).multiplyScalar(.015));
   if(up==='aim'&&Q.legs!=='prone')hc.add(Ld(0,-.02,.035));
   const HF=solFrameY(hc,hX,hY);solHead(K,HF,s);
-  /* 손과 무기 */
-  const gunT=s.gun,G=SOL_GUN[gunT],ar=s.topC?s.top:top;
-  let hR=null,hLft=null,poleL=solV(0,-1,-.6),poleR=solV(-.2,-1,.8),gunF=null,tube=null,ctrl=null,sling=true;
-  const launch=SOL_LAUNCH[kind]&&(up==='aim'),drone=kind==='dteam'&&(up==='aim');
-  if(launch){const tc0=L(.1,.52,.17);tube=solFrameX(tc0,Ld(1,.04,0),Ld(0,1,0));hR=L(.14,.43,.15);hLft=L(.36,.45,.1);poleL=Ld(0,-1,-.4);}
-  else if(drone){ctrl=L(.27,.29,0);hR=L(.24,.27,.08);hLft=L(.24,.27,-.08);poleL=Ld(-.3,-1,-.6);poleR=Ld(-.3,-1,.6);}
-  else if(up==='low'){const g=L(.16,.17,.15),d=Ld(.85,-.42,-.25);gunF=solFrameX(g,d,Ld(0,1,0));hR=g;hLft=g.clone().add(d.clone().normalize().multiplyScalar(G.fh*.9));sling=false;}
-  else if(up==='aim'){const sp=L(.03,.43,.11),d=Ld(1,.02,-.05).normalize();const g=sp.clone().add(d.clone().multiplyScalar(G.sl));gunF=solFrameX(g,d,Ld(0,1,0));hR=g;hLft=g.clone().add(d.clone().multiplyScalar(G.fh));
-    poleR=Ld(-.2,-.6,1);poleL=Ld(0,-1,-.5);sling=false;}
-  else if(up==='prone'){const sp=L(.03,.43,.11),d=solV(1,.03,-.04).normalize();const g=sp.clone().add(d.clone().multiplyScalar(G.sl));gunF=solFrameX(g,d,solV(0,1,0));hR=g;hLft=g.clone().add(d.clone().multiplyScalar(G.fh));
-    poleR=solV(0,-1,.6);poleL=solV(0,-1,-.6);sling=false;
-    if(gunT==='mg'||gunT==='dmr'){const tip=g.clone().add(d.clone().multiplyScalar(.5));for(const z of [-.06,.06])K.seg(tip.clone().add(solV(0,0,z)),solV(tip.x+.04,0,tip.z+z*2),.014,.014,'#3b3c3a');}}
-  else if(up==='rel'){const g=L(.24,.25,.07),d=Ld(.8,-.25,-.5).normalize();gunF=solFrameX(g,d,Ld(.2,1,.4));hR=g;hLft=g.clone().add(d.clone().multiplyScalar(.08)).add(Ld(0,-.13,0));poleL=Ld(0,-1,-.8);sling=false;}
-  else if(up==='sig'){const g=L(.13,.15,.16),d=Ld(.8,-.55,-.1);gunF=solFrameX(g,d,Ld(0,1,0));hR=g;hLft=L(.08,.95,-.25);poleL=Ld(.2,.2,-1);sling=false;}
-  else if(up==='point'){const g=L(.13,.15,.16),d=Ld(.8,-.55,-.1);gunF=solFrameX(g,d,Ld(0,1,0));hR=g;hLft=L(.62,.5,-.12);poleL=Ld(0,-.3,-1);sling=false;}
-  else if(up==='crawl'||up==='crawl2'){const a=up==='crawl'?1:-1;hR=solV(.08+.1*a,.04,.18);hLft=solV(.2-.12*a,.04,-.2);poleR=solV(-.3,0,1);poleL=solV(-.3,0,-1);
-    const g=hR.clone().add(solV(0,.03,0));gunF=solFrameX(g,solV(1,.02,-.25),solV(0,0,-1));sling=false;}       // 총을 팔에 얹고 팔꿈치로 긴다
-  else if(up==='carry'){hR=L(.13,.57,.23);hLft=L(.13,.57,-.23);poleR=Ld(.3,-1,.5);poleL=Ld(.3,-1,-.5);}
-  else if(up==='down'){hR=solV(-.3,.05,.3);hLft=solV(-.05,.2,-.06);poleR=solV(0,.2,1);poleL=solV(0,1,-.4);
-    gunF=solFrameX(solV(-.1,.035,.5),solV(1,0,.15),solV(0,0,-1));sling=false;}
-  else if(up==='dead'){hR=solV(.05,.05,.55);hLft=solV(-.15,.05,-.55);poleR=solV(-1,.3,0);poleL=solV(-1,.3,0);
-    gunF=solFrameX(solV(.3,.035,.75),solV(.8,0,.6),solV(0,0,-1));sling=false;}
+  const gunT=s.gun,ar=s.topC?s.top:top,{hR,hLft,poleL,poleR,gunF,tube,ctrl,sling,tip}=solHold(s,up,L,Ld);
+  if(tip)for(const z of [-.06,.06])K.seg(tip.clone().add(solV(0,0,z)),solV(tip.x+.04,0,tip.z+z*2),.014,.014,'#3b3c3a');
   if(gunF)solGun(K,gunF,s,gunT);
   if(sling)solGun(K,solFrameX(L(-.21,.25,-.05),Ld(.15,.75,.6),Ld(-1,0,0)),s,gunT);   // 등에 멘 총
   if(tube)solTube(K,tube,kind,s);

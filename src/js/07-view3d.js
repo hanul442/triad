@@ -311,7 +311,7 @@ function v3BuildCity(){const T=V3.T,g=V3.G.city;v3Clear(g);const WS=[0,1,2,3].ma
   for(let r=0;r<N;r++)for(let c=0;c<N;c++){const x=G.map[r][c];const k=key(r,c);const [cx,cz]=v3x(r,c);
     if(x.t==='bldg'){const dmg=1-x.bhp/x.bmax;let h=bldgH(x)*FLOOR_H;
       const bt=x.blk!=null?v3Hash(x.blk,3):v3Hash(k,3);const ks=x.ks||(x.ind?'ware':x.f>=8?'tower':x.dist==='res'&&x.f<=2?'house':'panel');const KS=KSTY[ks]||KSTY.panel;wS=ks==='house'&&v3Hash(x.blk??k,5)<.45?0:KS.s;
-      col.set(x.lkc?x.lkc:x.lm?'#e2dccb':KS.c[Math.floor(bt*KS.c.length)]);col.offsetHSL(0,0,(v3Hash(k,4)-.5)*.04);col.multiplyScalar(1-dmg*.55);
+      col.set(x.lkc&&!x.obb?x.lkc:x.lm&&!x.obb?'#e2dccb':KS.c[Math.floor(bt*KS.c.length)]);col.offsetHSL(0,0,(v3Hash(k,4)-.5)*.04);col.multiplyScalar(1-dmg*.55);
       const same=(a,b)=>inb(a,b)&&G.map[a][b].t==='bldg'&&x.blk!=null&&G.map[a][b].blk===x.blk&&G.map[a][b].bhp/G.map[a][b].bmax>.5&&dmg<.5;
       const sN=same(r-1,c),sE=same(r,c+1),sS=same(r+1,c),sW=same(r,c-1);
       const x0=cx-.5+(sW?0:IN),x1=cx+.5-(sE?0:IN),z0=cz-.5+(sN?0:IN),z1=cz+.5-(sS?0:IN);
@@ -353,6 +353,7 @@ function v3BuildCity(){const T=V3.T,g=V3.G.city;v3Clear(g);const WS=[0,1,2,3].ma
 const IND_C=['#8d9396','#7d8b8e','#a39d92','#6f7a80','#998f7d','#8a8178'];   // 공업지대 창고·공장 외벽(골함석·도장 철판 톤)
 /* 건물 종류(03-mapgen의 ks)별 외벽 무늬(s: 0 패널, 1 유리, 2 벽돌, 3 골함석)와 색 */
 const KSTY={panel:{s:0,c:['#bdbbb6','#a9a8a4','#c8c5be','#9c9b98','#b4afa6','#c2bdb3','#a3a19c','#8f8e8b']},
+  civic:{s:0,c:['#efe7d6','#e9e2d4','#f0ead8']},pub:{s:0,c:['#eceae4','#e4e6e6']},   // 거점: 관공서(밝은 돌)·병원·경찰청(흰 타일)
   apt:{s:0,c:['#dcd9d2','#d2cfc6','#e4e0d6','#c9c6be','#d8d0c0']},
   tower:{s:1,c:['#9aa6b0','#8a949c','#a8b0b4','#7d8a96','#b0b0aa']},office:{s:1,c:['#c0c2c0','#b0b4b6','#c8c4bc','#a8aaa8']},
   villa:{s:2,c:['#f2e8de','#e6d6c8','#ddd0c4','#cdbfb2','#efe4d6','#c8b4a4']},house:{s:2,c:['#f8f2ea','#ece2d4','#e2dcd0','#f0e0cc','#d8d4cc']},
@@ -605,7 +606,7 @@ function v3Frame(now){if(!V3.on)return;requestAnimationFrame(typeof fastRaf==='f
   V3.cam.lookAt(s.x,ly,s.z);
   const fogK=V3.fogK||1;V3.scene.fog.near=s.d*.75*fogK;V3.scene.fog.far=s.d*2.8*fogK+10;
   const sa=V3.sunAng||0;V3.sun.position.set(s.x-12*sa-4,18-Math.abs(sa)*10,s.z+8);V3.sun.target.position.set(s.x,0,s.z);
-  const shs=Math.min(34,Math.max(10,s.d*.85));const sc=V3.sun.shadow.camera;if(Math.abs(sc.right-shs)>.5){sc.left=-shs;sc.right=shs;sc.top=shs;sc.bottom=-shs;sc.updateProjectionMatrix();}
+  const shs=typeof csmFit==='function'&&csmFit(s,pe,now)||Math.min(34,Math.max(10,s.d*.85));const sc=V3.sun.shadow.camera;if(Math.abs(sc.right-shs)>.5){sc.left=-shs;sc.right=shs;sc.top=shs;sc.bottom=-shs;sc.updateProjectionMatrix();}
   if(V3.press&&typeof prFrame==='function')prFrame(now,rdt);   // 종군기자 시점(07r)이 카메라를 넘겨받는다
   if(G)v3AnimUnits(rdt,now);if(typeof dsFrame==='function')dsFrame(now,dt);if(typeof v3AirFrame==='function')v3AirFrame(now,dt);if(typeof v3WarFrame==='function')v3WarFrame(now,dt);if(typeof sndFrame==='function')sndFrame(now);if(typeof v3FortFrame==='function')v3FortFrame();if(typeof v3EnvFrame==='function')v3EnvFrame(now,dt);if(typeof v3CampFrame==='function')v3CampFrame(now,dt);
   {const far=v3ObjFar();for(const o of V3.G.sites.children){if(o.userData.flag)o.rotation.y=Math.sin(now/700+o.position.x)*.25;else if(o.userData.zone)o.visible=far;}}

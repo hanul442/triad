@@ -284,7 +284,12 @@ function fortCovers(){G.covers=(G.covers||[]).filter(c=>!c.fort);
       const cs=Math.cos(f.ry),sn=Math.sin(f.ry);for(const a of [-.9,0,.9]){const lx=Math.sin(a)*.12,lz=-Math.cos(a)*.12;G.covers.push({x:f.x+lx*cs+lz*sn,z:f.z-lx*sn+lz*cs,r:.07,kind:'nest',cov:d.cov,h:d.h,fort:f.id});}continue;}
     for(let i=0;i<n;i++){const s=n===1?0:(i-1)*d.len/3;G.covers.push({x:f.x+ax*s,z:f.z+az*s,r:Math.max(.08,d.len/(n*2)),kind:f.k,cov:d.cov,h:d.h,fort:f.id});}}}
 /* 이 점이 다 지은 참호 안인가 (04c coverOf·coverAt이 부른다) */
-function trenchAt(x,z){for(const f of G.forts||[])if(f.k==='trench'&&f.prog>=1&&inBox(fortShape(f),x,z,.01))return true;return false;}
+function trenchSeg(x,z){const F=G.forts;if(!F||!F.length)return null;let I=G._trI;const v=(G.fortV||0)+'|'+(G.fortNV||0)+'|'+F.length;
+  if(!I||I.v!==v||I.f!==F){const m=new Map();for(const f of F){if(f.k!=='trench'||f.prog<1)continue;const k=Math.floor(f.z)*N+Math.floor(f.x);const a=m.get(k);if(a)a.push(f);else m.set(k,[f]);}
+    I={v,f:F,m};Object.defineProperty(G,'_trI',{value:I,writable:true,configurable:true,enumerable:false});}   // 칸별로 묶어 둔다(참호선이 길어져도 빠르게)
+  if(!I.m.size)return null;const r0=Math.floor(z),c0=Math.floor(x);
+  for(let r=r0-1;r<=r0+1;r++)for(let c=c0-1;c<=c0+1;c++){const a=I.m.get(r*N+c);if(a)for(const f of a)if(inBox(fortShape(f),x,z,.01))return f;}return null;}
+function trenchAt(x,z){return !!trenchSeg(x,z);}
 /* 매 틱: 짓기 진행 */
 function fortTick(dt){if(!G.forts)G.forts=[];
   for(const u of G.units){const j=u.job;if(!j)continue;const f=G.forts.find(o=>o.id===j.id);if(!f||f.prog>=1){u.job=null;continue;}
