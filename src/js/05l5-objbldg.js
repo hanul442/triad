@@ -3,15 +3,16 @@
    예전 거점의 44%(발전소·통신탑·시장·경기장·일부 병원…)는 빈 광장에 모형만 얹은 것이라, 규칙에는 빈 땅이어서
    병사와 차가 건물 속을 그대로 지나다녔다. 이제 거점 땅(o.fp)을 건물 칸으로 짓는다. 그러면 문으로 들어가 계단을 오르고,
    창에서 쏘고, 벽이 막고, 맞으면 무너지는 규칙(05e·05k·05o4…)이 그대로 적용된다.
-   건물 종류(외벽)와 층수도 시설에 맞춘다: 관공서는 돌·벽돌, 터미널·방송국은 유리, 창고·격납고·발전소는 낮고 넓은 공장 건물. */
+   건물 종류(외벽)와 층수도 시설에 맞춘다: 관공서는 돌·벽돌, 터미널·방송국은 유리, 창고·격납고·발전소는 낮고 넓은 공장 건물.
+   경기장·공항 터미널·쇼핑몰은 넓고 낮은 2층(hall)이다. */
 const OBJB={
   // [건물 종류(ks), 최소 층, 최대 층]
-  ware:['ware',2,2],plant:['factory',2,3],glass:['office',3,5],stone:['civic',3,5],block:['pub',3,6],low:['civic',2,3],
+  ware:['ware',2,2],plant:['factory',2,3],glass:['office',3,5],hall:['office',2,2],stone:['civic',3,5],block:['pub',3,6],low:['civic',2,3],
   of:{hangar:'ware',apron:'ware',airstrip:'ware',warehouse:'ware',freight:'ware',truckdepot:'ware',ammo:'ware',granary:'ware',sawmill:'ware',logyard:'ware',boathouse:'ware',tanks:'plant',
     power:'plant',cooling:'plant',substation:'plant',hydro:'plant',water:'plant',stack:'plant',watermill:'low',windmill:'low',
-    airport:'glass',terminal:'glass',broadcast:'glass',telecom:'glass',office:'glass',mall:'glass',port:'glass',stadium:'glass',tvtower:'glass',ctower:'glass',
+    airport:'hall',terminal:'hall',broadcast:'glass',telecom:'glass',office:'glass',mall:'hall',port:'glass',stadium:'hall',tvtower:'glass',ctower:'glass',
     dome:'stone',temple:'stone',library:'stone',townhall:'stone',school:'stone',cathedral:'stone',church:'low',castle:'stone',belltower:'low',square:'low',chalet:'low',rescue:'low',halt:'low',market:'low',station:'stone',
-    hospital:'block',police:'block',fire:'block',milhq:'block',commtower:'block',celltower:'block',radar:'block',weather:'block',lookout:'block',beacon:'block',lighthouse:'block',firetower:'block',helipad:'block',checkpoint:'block',cablecar:'block'}};
+    hospital:'block',police:'block',fire:'low',milhq:'block',commtower:'block',celltower:'block',radar:'block',weather:'block',lookout:'block',beacon:'block',lighthouse:'block',firetower:'block',helipad:'block',checkpoint:'block',cablecar:'block'}};
 function objbStyle(o){const id=typeof lmkOf==='function'?lmkOf(o):null;return OBJB[OBJB.of[id]||'block'];}
 /* 층수는 이름이 아니라 자리로 정한다: 90도 돌려 겹치는 거점들(대칭 지도)은 같은 층수라야 어느 세력에도 치우치지 않는다 */
 function objbFl(map,objs,o){const n=map.length;let r=o.r,c=o.c,b=o;for(let i=0;i<3;i++){[r,c]=[c,n-1-r];const q=objs.find(x=>x.r===r&&x.c===c);if(q&&q.r*n+q.c<b.r*n+b.c)b=q;}return objbStyle(b);}
