@@ -81,6 +81,9 @@ if(typeof document!=='undefined'){document.addEventListener('click',e=>{if(e.tar
   document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.target.closest&&e.target.closest('input,select,textarea')||!G||!specOn())return;if(e.key==='b'||e.key==='B')smOpen();else if(e.key==='Escape'&&SM.on){e.preventDefault();e.stopImmediatePropagation();smOpen(false);}},true);
   if(typeof window!=='undefined'&&window.addEventListener)window.addEventListener('resize',()=>{if(SM.on)smLayout();});}
 /* ---------- 땅 위 화살표: 양쪽을 다 볼 때는 두 세력 것을 세력 색으로 ---------- */
+/* 가까이 내려가면 화살표와 발밑 고리는 옅어진다(장면을 가리지 않게) */
+function smFade(){const d=V3.cs?V3.cs.d:20,k=Math.max(0,Math.min(1,(d-5)/9));if(V3.planG)V3.planG.traverse(m=>{const t=m.material;if(t){if(t.userData.o0==null)t.userData.o0=t.opacity;t.opacity=t.userData.o0*k;m.visible=k>.02;}});
+  const r=.3+.65*Math.max(0,Math.min(1,(d-2)/7));if(SM.ro!==r){SM.ro=r;for(const [q,m] of V3.matc)if(/^rg\d+[vi]$/.test(q)&&m.isMaterial)m.opacity=r;}}
 {const _s=v3PlanSync;v3PlanSync=function(){if(!G||!V3||!V3.on||!V3.T||!V3.scene)return;if(!specOn()||!specAll()){if(V3._planBoth){V3._planBoth='';V3._planSig='';}return _s.apply(this,arguments);}
   const R=smRead(),L=[];for(const r of R)for(const a of r.arrows)if(a.show&&L.length<8)L.push([r.n,a]);
   const sig='B'+L.map(([n,a])=>n+(a.main?'m':'s')+a.to.map(v=>v.toFixed(0))+a.from.map(v=>(v/2).toFixed(0))).join('|');if(V3._planBoth===sig)return;V3._planBoth=sig;V3._planSig=sig;
@@ -91,3 +94,4 @@ function smRibbon(P,col,main){const T=V3.T,w=main?.2:.11,pos=[],idx=[],n=P.lengt
   const h=Math.max(2,n-3);for(let i=0;i<=h;i++){const [x,z,nx,nz]=Q[i],k=w*(.6+.4*i/h);for(const s of [-1,1]){const X=x+nx*k*s,Z=z+nz*k*s;pos.push(X,y(X,Z),Z);}if(i<h&&(main||i%3!==2)){const a=i*2;idx.push(a,a+1,a+2,a+1,a+3,a+2);}}
   {const [x,z,nx,nz]=Q[h],e=Q[n-1],b=pos.length/3;for(const [X,Z] of [[x+nx*w*2.3,z+nz*w*2.3],[x-nx*w*2.3,z-nz*w*2.3],[e[0],e[1]]])pos.push(X,y(X,Z)+.004,Z);idx.push(b,b+1,b+2);}
   const G3=new T.BufferGeometry();G3.setAttribute('position',new T.Float32BufferAttribute(pos,3));G3.setIndex(idx);const m=new T.Mesh(G3,new T.MeshBasicMaterial({color:col,transparent:true,opacity:main?.42:.3,depthWrite:false,side:T.DoubleSide}));m.renderOrder=2;return m;}
+if(typeof v3AnimUnits==='function'){const _a=v3AnimUnits;v3AnimUnits=function(){const r=_a.apply(this,arguments);if(specOn())smFade();return r;};}

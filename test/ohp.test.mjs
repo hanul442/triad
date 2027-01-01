@@ -10,7 +10,7 @@ function setup(T, { farp = true, own = true, more = true } = {}) {
   T.rtTick(.1);
   const pi = G.objs.findIndex(o => F(T, 'ohpIs')(o)); assert.ok(pi >= 0, '숲 지도에 헬기장 거점');
   G.objs.forEach((o, i) => { G.map[o.r][o.c].owner = (own && i === pi) || (more && i < 2) ? 0 : null; });
-  if (farp) for (const k of ['fbat', 'toc', 'farp']) { const sp = F(T, 'baseObjSpot')(0, k, F(T, 'baseOthers')(0, k)) || F(T, 'baseSpot')(0, k, F(T, 'baseOthers')(0, k)); const f = F(T, 'baseMake')(0, k, sp, 1); G.base[0][k] = { id: f.id, n: 0, at: 0, needObj: 0, _last: { x: f.x, z: f.z } }; }
+  if (farp) for (const k of ['fbat', 'toc', 'farp']) { const sp = k !== 'farp' && F(T, 'baseObjSpot')(0, k, F(T, 'baseOthers')(0, k)) || F(T, 'baseSpot')(0, k, F(T, 'baseOthers')(0, k)); const f = F(T, 'baseMake')(0, k, sp, 1); G.base[0][k] = { id: f.id, n: 0, at: 0, needObj: 0, _last: { x: f.x, z: f.z } }; }
   G.units = []; T.bump(); T.rtTick(.1);
   G.nats[0].cp = 99; G.nats[0].supT = 0;
   return { G, pi, g: F(T, 'ohpGeo')(pi) };
