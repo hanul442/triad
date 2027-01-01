@@ -606,7 +606,7 @@ function v3Frame(now){if(!V3.on)return;requestAnimationFrame(typeof fastRaf==='f
   V3.cam.lookAt(s.x,ly,s.z);
   const fogK=V3.fogK||1;V3.scene.fog.near=s.d*.75*fogK;V3.scene.fog.far=s.d*2.8*fogK+10;
   const sa=V3.sunAng||0;V3.sun.position.set(s.x-12*sa-4,18-Math.abs(sa)*10,s.z+8);V3.sun.target.position.set(s.x,0,s.z);
-  const shs=Math.min(34,Math.max(10,s.d*.85));const sc=V3.sun.shadow.camera;if(Math.abs(sc.right-shs)>.5){sc.left=-shs;sc.right=shs;sc.top=shs;sc.bottom=-shs;sc.updateProjectionMatrix();}
+  const shs=typeof csmFit==='function'&&csmFit(s,pe,now)||Math.min(34,Math.max(10,s.d*.85));const sc=V3.sun.shadow.camera;if(Math.abs(sc.right-shs)>.5){sc.left=-shs;sc.right=shs;sc.top=shs;sc.bottom=-shs;sc.updateProjectionMatrix();}
   if(V3.press&&typeof prFrame==='function')prFrame(now,rdt);   // 종군기자 시점(07r)이 카메라를 넘겨받는다
   if(G)v3AnimUnits(rdt,now);if(typeof dsFrame==='function')dsFrame(now,dt);if(typeof v3AirFrame==='function')v3AirFrame(now,dt);if(typeof v3WarFrame==='function')v3WarFrame(now,dt);if(typeof sndFrame==='function')sndFrame(now);if(typeof v3FortFrame==='function')v3FortFrame();if(typeof v3EnvFrame==='function')v3EnvFrame(now,dt);if(typeof v3CampFrame==='function')v3CampFrame(now,dt);
   {const far=v3ObjFar();for(const o of V3.G.sites.children){if(o.userData.flag)o.rotation.y=Math.sin(now/700+o.position.x)*.25;else if(o.userData.zone)o.visible=far;}}
