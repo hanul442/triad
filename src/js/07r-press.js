@@ -1,6 +1,6 @@
 /* ===================== 종군기자 카메라 =====================
    아군 부대 하나에 붙은 기자의 눈높이로 전장을 따라간다(1칸 ≈ 12m, 눈높이 ≈ 1.6m).
-   - 기자는 부대가 지나온 길(05f u._tr)을 따라 뒤쪽 옆에 붙어 걷는다. 건물 안으로는 따라 들어가지 않고 밖에서 기다린다.
+   - 기자는 부대가 지나온 길(05f u._tr)을 따라 뒤쪽 옆에 붙어 걷는다. 보병이 건물 안에 자리 잡으면 같이 들어가 방 안에서 찍는다(PR.in).
    - 가까이서 포탄이 터지면 몸을 낮추고 화면이 흔들린다.
    - 셔터를 누르면 그 순간을 높은 해상도로 한 번 더 그려 필름 사진으로 현상한다(흑백 또는 바랜 컬러, 입자, 주변부 감광).
    - 사진에는 시각·장소·상황 설명과 '보도 가치'(화면 안에서 벌어진 일의 크기)가 붙고, 사진첩에 남는다(이 기기에만 저장).
@@ -26,7 +26,7 @@ const prAll=()=>typeof specOn==='function'&&specOn()&&UI.specVis==='all';
 function prUnits(){if(!G)return[];if(prAll())return G.units.filter(u=>!UT[u.type].fly&&V3.uo.has(u.id));const n=G.viewer;const mine=G.units.filter(u=>u.nat===n&&!UT[u.type].fly&&V3.uo.has(u.id));return mine.length?mine:G.units.filter(u=>!UT[u.type].fly&&V3.uo.has(u.id));}
 function prHeat(u){const now=performance.now();let s=u.tgt!=null?5:0;if(u.path&&u.path.length)s+=1;
   for(const e of PR.ev)if(now-e.t<5000&&Math.hypot(e.x-u.x,e.z-u.z)<4)s+=e.w*.5;
-  if(UT[u.type].cls==='inf')s+=1;if(G.map[u.r][u.c].t==='bldg')s-=12;   // 기자는 거리에 남는다: 건물 안 부대는 덜 고른다
+  if(UT[u.type].cls==='inf')s+=1;if(G.map[u.r][u.c].t==='bldg')s-=u.type&&UT[u.type].cls==='inf'?1:12;
   return s;}
 function prPick(next){const us=prUnits();if(!us.length){PR.sub=null;return null;}
   if(next&&PR.sub){const i=us.indexOf(PR.sub);PR.sub=us[(i+1)%us.length];}
@@ -46,6 +46,24 @@ function prSpot(u,sx,sz,f,b,side){const fx=Math.cos(f),fz=Math.sin(f);let best=n
   for(const [x,z,bon] of C){if(!prOpen(x,z)||!prClear(x,z,sx,sz))continue;const dx=x-sx,dz=z-sz,dl=Math.hypot(dx,dz)||1;
     const sc=bon-(dx*fx+dz*fz)/dl*1.4-Math.hypot(x-PR.rx,z-PR.rz)*.5;if(sc>bs){bs=sc;best=[x,z];}}
   return best;}
+/* ---------- 건물 안으로 따라 들어가기 ----------
+   보병이 건물에 1초 넘게 머물면 컷으로 방 안에 들어간다(벽을 뚫고 미끄러지지 않는다). 나오면 다시 컷으로 밖에 선다.
+   자리: 대상이 있는 칸(방) 안에서, 벽·계단실에서 떨어지고 대상과 0.3~0.8칸 떨어진 뒤쪽. 그리기는 07zzx의 실내 그물을 쓴다 */
+const PR_IN={wall:.07,wait:1000,min:.3};
+function prRoomOk(x,z,r,c){if(Math.floor(z)!==r||Math.floor(x)!==c)return false;const B=bldgBox(r,c),w=PR_IN.wall;if(x<B[0]+w||x>B[1]-w||z<B[2]+w||z>B[3]-w)return false;
+  const s=v3Stair(r,c);return !(Math.abs(x-(s.sx+s.ax*STAIR_L/2))<STAIR_L/2+.03&&Math.abs(z-s.sz)<STAIR_W+.03);}
+function prRoom(u,sx,sz,f){let b=null,bs=-1e9;for(let i=0;i<14;i++){const a=i/14*Math.PI*2;for(const d of [.7,.58,.46,.36,PR_IN.min]){const x=sx+Math.cos(a)*d,z=sz+Math.sin(a)*d;if(!prRoomOk(x,z,u.r,u.c)||!prRoomOk((x+sx)/2,(z+sz)/2,u.r,u.c)&&d>.45)continue;
+    const s=d*1.5-Math.cos(a-f)*.5-(PR.in?Math.hypot(x-PR.rx,z-PR.rz)*.8:0);if(s>bs){bs=s;b=[x,z];}}}return b;}
+/* 들어갈지·나올지. 바뀌면 컷 */
+function prInStep(u,sx,sz,f,now){const on=UT[u.type].cls==='inf'&&G.map[u.r][u.c].t==='bldg'&&!(onRoof(u)&&!u.climb)&&!u.tun&&!u.bsm;const lvN=()=>Math.max(0,Math.min(Math.floor(curFl(u)+.05),roofFl(cell(u.r,u.c))-1));
+  if(on){if(PR.in&&PR.in.u===u.id&&PR.in.k===key(u.r,u.c)&&prRoomOk(PR.rx,PR.rz,u.r,u.c)){PR.in.out=0;const l=lvN();if(l!==PR.in.lv){if(!PR.in.lt)PR.in.lt=now;if(now-PR.in.lt>700){PR.in.lv=l;PR.in.lt=0;PR.cut=1;}}else PR.in.lt=0;return true;}   // 층을 옮기면 바닥을 뚫고 미끄러지지 않고 컷
+    if(PR.in&&now-PR.in.t<2000&&PR.in.u===u.id)return true;   // 옆방으로 옮겨도 2초는 보던 방을 보여 준다
+    if(!PR.inT||PR.inU!==u.id){PR.inT=now;PR.inU=u.id;}if(now-PR.inT<PR_IN.wait&&!PR.in||!PR.in&&now-(PR.cutT||0)<3000)return false;const p=prRoom(u,sx,sz,f);if(!p){PR.in=null;return false;}
+    PR.in={u:u.id,k:key(u.r,u.c),r:u.r,c:u.c,lv:lvN(),t:now};PR.cutT=now;PR.rx=p[0];PR.rz=p[1];PR.cut=1;return true;}
+  if(PR.in){PR.in=null;PR.cutT=now;PR.cut=1;const o=prSpot(u,sx,sz,f,{x:sx-Math.cos(f)*1.2,z:sz-Math.sin(f)*1.2,dx:Math.cos(f),dz:Math.sin(f)},.3)||prOutside(sx,sz,f);if(o){PR.rx=o[0];PR.rz=o[1];}}
+  PR.inT=0;return false;}
+/* 부드러운 흔들림(초당 대여섯 번). 전에는 화면마다 아무 값이나 뽑아서 정신없이 떨렸다 */
+const prSh=(t,s)=>(Math.sin(t*37+s*5)+.6*Math.sin(t*23.3+s*9.1))*.31;
 /* 건물 안 대상: 건물 옆 길가로 나가, 창가의 부대와 그들이 내다보는 거리를 같이 담는다 */
 function prOutside(sx,sz,f){for(const da of [1.3,-1.3,.7,-.7,2,-2,0,Math.PI]){const a=f+da,cx=Math.cos(a),cz=Math.sin(a);
     for(let d=.4;d<=4;d+=.25){const x=sx+cx*d,z=sz+cz*d;if(prOpen(x,z)){for(const e of [1.1,.6,.3]){const x2=x+cx*e,z2=z+cz*e;if(prOpen(x2,z2)&&prClear(x2,z2,x,z))return [x2,z2];}return [x,z];}}}return null;}
@@ -54,7 +72,7 @@ function prOutside(sx,sz,f){for(const da of [1.3,-1.3,.7,-.7,2,-2,0,Math.PI]){co
 function prToggle(on){if(typeof V3==='undefined'||!V3.on||!G)return;on=on==null?!PR.on:on;if(on===PR.on)return;const s=V3.cs;
   if(on){if(V3.cine&&typeof v3Cine==='function')v3Cine();PR.bak={x:s.gx,z:s.gz,d:s.gd,pitch:s.pitch,yaw:s.gyaw};PR.on=true;PR.ev=[];
     const u=prPick(false);const p=u?prSubPos(u):[s.x,0,s.z];const f=u?(u.face||0)*Math.PI/180:0;
-    PR.rx=p[0]-Math.cos(f)*1.2;PR.rz=p[2]-Math.sin(f)*1.2;if(!prOpen(PR.rx,PR.rz)){const o=prOutside(p[0],p[2],f);PR.rx=o?o[0]:p[0];PR.rz=o?o[1]:p[2];}PR.ry=0;PR.yaw=f;PR.pitch=0;PR.lyaw=PR.lpitch=0;
+    PR.rx=p[0]-Math.cos(f)*1.2;PR.rz=p[2]-Math.sin(f)*1.2;if(!prOpen(PR.rx,PR.rz)){const o=prOutside(p[0],p[2],f);PR.rx=o?o[0]:p[0];PR.rz=o?o[1]:p[2];}PR.ry=0;PR.yaw=f;PR.pitch=0;PR.lyaw=PR.lpitch=0;PR.in=null;PR.inT=0;PR.cutT=0;PR.cut=1;PR.spot=PR.room=null;
     V3.cam.near=.02;V3.cam.far=48;V3.cam.updateProjectionMatrix();prLoad();}
   else{PR.on=false;const b=PR.bak;if(b){s.gx=b.x;s.gz=b.z;s.gd=b.d;s.pitch=b.pitch;s.gyaw=b.yaw;}V3.cam.near=.1;V3.cam.far=400;if(typeof v3Size==='function')v3Size();prGal(false);}
   V3.press=PR.on;V3.cutTag=null;const app=$('#app');if(app)app.classList.toggle('press',PR.on);const pb=$('#b-press');if(pb)pb.setAttribute('aria-pressed',PR.on?'true':'false');
@@ -80,7 +98,7 @@ function prCrest(ex,ey,ez,lx,ly,lz){const d=Math.hypot(lx-ex,lz-ez);if(d<.3||!G.
   return Math.min(.45,L);}
 
 /* ---------- 매 프레임: 기자 시점 (v3Frame이 카메라를 놓은 뒤 부른다) ---------- */
-function prFrame(now,rdt){if(!G){prToggle(false);return;}const dt=Math.min(.1,rdt||.016);let u=PR.sub;
+function prFrame(now,rdt){if(!G){prToggle(false);return;}const dt=Math.max(0,Math.min(.1,rdt||.016));let u=PR.sub;
   if(!u||!G.units.includes(u)||!V3.uo.has(u.id)){if(!PR.lost)PR.lost=now;if(now-PR.lost>1200){PR.lost=0;const was=!!u;u=prPick(false);if(was&&typeof toast==='function')toast(u?`대상을 잃었습니다 · ${UT[u.type].n}에 합류`:'따라갈 부대가 없습니다');}}
   else PR.lost=0;
   let lx,ly,lz;
@@ -88,34 +106,40 @@ function prFrame(now,rdt){if(!G){prToggle(false);return;}const dt=Math.min(.1,rd
     // 기자 자리: 부대가 지나온 길에서 조금 뒤, 옆으로 비켜서
     let b;const f=(u.face||0)*Math.PI/180;const back=UT[u.type].cls==='inf'?1.3:1.6;
     if(u._tr&&u._tr.length>1&&typeof menTrailAt==='function'){const p=menTrailAt(u,back);b={x:p.x,z:p.z,dx:p.dx,dz:p.dz};}else b={x:sx-Math.cos(f)*back,z:sz-Math.sin(f)*back,dx:Math.cos(f),dz:Math.sin(f)};
-    const side=.32;let tx=null,tz=null;const inB=G.map[u.r][u.c].t==='bldg';
-    if(inB){const o=prOutside(sx,sz,f);if(o){tx=o[0];tz=o[1];}}
-    else if(now>(PR.spotT||0)||PR.spotU!==u){PR.spotT=now+400;PR.spotU=u;PR.spot=prSpot(u,sx,sz,f,b,side);}
+    const side=.32;let tx=null,tz=null;const inB=G.map[u.r][u.c].t==='bldg',inR=prInStep(u,sx,sz,f,now);
+    if(inR){if(now>(PR.spotT||0)){PR.spotT=now+2500;const d=Math.hypot(sx-PR.rx,sz-PR.rz);if(d<.22||d>.95)PR.room=prRoom(u,sx,sz,f);else PR.room=null;}if(PR.room&&prRoomOk(PR.room[0],PR.room[1],u.r,u.c)){tx=PR.room[0];tz=PR.room[1];}}
+    else if(inB){if(now>(PR.spotT||0)||PR.spotU!==u){PR.spotT=now+1500;PR.spotU=u;PR.spot=prOutside(sx,sz,f);}if(PR.spot){tx=PR.spot[0];tz=PR.spot[1];}}
+    // 선 자리가 아직 좋으면(대상이 보이고 너무 가깝거나 멀지 않음) 그대로 선다: 0.4초마다 더 좋은 자리를 찾아 좌우로 왔다 갔다 하지 않게
+    else if(now>(PR.spotT||0)||PR.spotU!==u){PR.spotT=now+600;const d=Math.hypot(sx-PR.rx,sz-PR.rz),keep=PR.spotU===u&&PR.spot&&d>.55&&d<(u.path&&u.path.length?1.6:2.3)&&prOpen(PR.rx,PR.rz)&&prClear(PR.rx,PR.rz,sx,sz);PR.spotU=u;PR.spot=keep?[PR.rx,PR.rz]:prSpot(u,sx,sz,f,b,side);}
     if(!inB&&PR.spot){tx=PR.spot[0];tz=PR.spot[1];}
     if(tx!=null){const dx=tx-PR.rx,dz=tz-PR.rz,d=Math.hypot(dx,dz);const k=1-Math.exp(-dt*1.8);let m=d*k;m=Math.min(m,1.4*dt);   // 뛰어도 초속 17m를 넘지 않는다
-      if(d>4){PR.rx=tx;PR.rz=tz;}else if(d>1e-4){const nx=PR.rx+dx/d*m,nz=PR.rz+dz/d*m;if(prWalk(nx,nz)){PR.rx=nx;PR.rz=nz;PR.blk=0;}else if((PR.blk=(PR.blk||0)+dt)>1.2){PR.rx=tx;PR.rz=tz;PR.blk=0;}}}   // 모퉁이에 막히면 잠깐 뒤 건너뛴다
+      if(d>4){PR.rx=tx;PR.rz=tz;PR.cut=1;}else if(d>1e-4){const nx=PR.rx+dx/d*m,nz=PR.rz+dz/d*m;if(inR?prRoomOk(nx,nz,PR.in.r,PR.in.c):prWalk(nx,nz)){PR.rx=nx;PR.rz=nz;PR.blk=0;}else if(!inR&&(PR.blk=(PR.blk||0)+dt)>1.2){PR.rx=tx;PR.rz=tz;PR.blk=0;PR.cut=1;}}}   // 모퉁이에 막히면 잠깐 뒤 건너뛴다
     // 시선: 대상, 교전 중이면 대상과 적 사이
     // 부대 모형의 y에는 지형 높이가 빠져 있다(셰이더가 올린다): 시선 높이에 땅 높이를 더한다
     const tS=prTY(sx,sz);lx=sx;ly=sy+.09+tS;lz=sz;if(u.tgt!=null){const e=G.units.find(z=>z.id===u.tgt);const eo=e&&V3.uo.get(e.id);if(eo&&eo.visible){lx=sx+(eo.position.x-sx)*.42;lz=sz+(eo.position.z-sz)*.42;ly=sy+.09+tS+(eo.position.y+prTY(eo.position.x,eo.position.z)-sy-tS)*.3;}}
+    else if(inR){lx=sx+Math.cos(f)*.12;lz=sz+Math.sin(f)*.12;}
     else if(inB){lx=sx+Math.cos(f)*.6;lz=sz+Math.sin(f)*.6;ly=Math.min(sy,.35)+.09+tS;}   // 건물 안 대상: 부대가 든 건물과 그 앞을 함께 담는다
     else if(Math.hypot(sx-PR.rx,sz-PR.rz)<.35){lx=sx+Math.cos(f)*1.5;lz=sz+Math.sin(f)*1.5;}}
   else{lx=PR.rx+Math.cos(PR.yaw);lz=PR.rz+Math.sin(PR.yaw);ly=.13+prGnd(lx,lz,0);}
+  // 보는 곳은 천천히 옮긴다: 표적이 바뀔 때마다 고개를 홱홱 돌리지 않게
+  const inR=!!(PR.in&&u);if(PR.cut||PR.lk==null||PR.lkU!==u){PR.lk=[lx,ly,lz];if(PR.cut){PR.yaw=Math.atan2(lz-PR.rz,lx-PR.rx);PR.pitch=0;PR.ry=-1e9;}PR.lkU=u;PR.cut=0;}
+  else{const q=1-Math.exp(-dt*2);PR.lk[0]+=(lx-PR.lk[0])*q;PR.lk[1]+=(ly-PR.lk[1])*q;PR.lk[2]+=(lz-PR.lk[2])*q;}lx=PR.lk[0];ly=PR.lk[1];lz=PR.lk[2];
   // 발밑 높이: 오르막에서는 바로 올라서고(늦으면 땅에 묻힌다) 내리막에서만 부드럽게 따라간다
-  const ex=prOffWall(PR.rx,PR.rz),ez=prOffWall(PR.rz,PR.rx,1);const gy=prGnd(ex,ez,PR_FOOT);
+  const ex=inR?PR.rx:prOffWall(PR.rx,PR.rz),ez=inR?PR.rz:prOffWall(PR.rz,PR.rx,1);const gy=inR?prTY(u.x,u.z)+.07+PR.in.lv*FLOOR_H:prGnd(ex,ez,PR_FOOT);
   PR.ry+=(gy-PR.ry)*Math.min(1,dt*6);if(PR.ry<gy)PR.ry=gy;
   const eyeT=now<PR.duck?.075:.13;PR.eye+=(eyeT-PR.eye)*Math.min(1,dt*(eyeT<PR.eye?9:2));
   // 앞이 언덕마루로 막히면 카메라를 머리 위로 치켜든다(조금만)
-  const lift=u?prCrest(ex,PR.ry+PR.eye,ez,lx,ly,lz):0;PR.lift=(PR.lift||0)+(lift-(PR.lift||0))*Math.min(1,dt*(lift>(PR.lift||0)?5:1.5));
+  const lift=u&&!inR?prCrest(ex,PR.ry+PR.eye,ez,lx,ly,lz):0;PR.lift=(PR.lift||0)+(lift-(PR.lift||0))*Math.min(1,dt*(lift>(PR.lift||0)?5:1.5));
   const ey=PR.ry+PR.eye+PR.lift;
-  const ty=Math.atan2(lz-ez,lx-ex),tp=Math.max(-.45,Math.min(.28,Math.atan2(ly-ey,Math.max(.05,Math.hypot(lx-ex,lz-ez)))));   // 위층 대상도 하늘만 찍지 않게
-  let dy=ty-PR.yaw;while(dy>Math.PI)dy-=2*Math.PI;while(dy<-Math.PI)dy+=2*Math.PI;const kk=1-Math.exp(-dt*2.6);PR.yaw+=dy*kk;PR.pitch+=(tp-PR.pitch)*kk;
+  const ty=Math.atan2(lz-ez,lx-ex),tp=Math.max(-.45,Math.min(inR?.28:.16,Math.atan2(ly-ey,Math.max(.05,Math.hypot(lx-ex,lz-ez)))));   // 위층 대상도 하늘만 찍지 않게
+  let dy=ty-PR.yaw;while(dy>Math.PI)dy-=2*Math.PI;while(dy<-Math.PI)dy+=2*Math.PI;const kk=1-Math.exp(-dt*2.2),ym=1.1*dt;PR.yaw+=Math.max(-ym,Math.min(ym,dy*kk));PR.pitch+=(tp-PR.pitch)*kk;
   if(!PR.drag&&now-(PR.dragT||0)>2500){PR.lyaw*=Math.exp(-dt*.8);PR.lpitch*=Math.exp(-dt*.8);}
   // 손으로 든 카메라: 숨쉬기, 걸음, 폭발 충격
-  const tt=now/1000,sh=V3.shake||0;const bob=Math.sin(tt*1.3)*.004+Math.sin(tt*2.9)*.0025;
-  const yaw=PR.yaw+PR.lyaw+Math.sin(tt*.7)*.006+(Math.random()-.5)*sh*.5,pit=Math.max(-1.2,Math.min(1.2,PR.pitch+PR.lpitch+bob+(Math.random()-.5)*sh*.4));
-  const cam=V3.cam;const hx=prOffWall(ex+(Math.random()-.5)*sh*.1,ez),hz=prOffWall(ez+(Math.random()-.5)*sh*.1,hx,1);
-  cam.position.set(hx,Math.max(ey+(Math.random()-.5)*sh*.05,prGnd(hx,hz,PR_FOOT)+PR_CLR),hz);   // 흔들려도 땅 밑으로는 안 간다
-  const cp=Math.cos(pit);cam.lookAt(ex+Math.cos(yaw)*cp,ey+Math.sin(pit),ez+Math.sin(yaw)*cp);cam.rotateZ(Math.sin(tt*.9)*.006+(Math.random()-.5)*sh*.3);
+  const tt=now/1000,sh=Math.min(.09,V3.shake||0);const bob=Math.sin(tt*1.3)*.003+Math.sin(tt*2.9)*.0015;
+  const yaw=PR.yaw+PR.lyaw+Math.sin(tt*.7)*.004+prSh(tt,1)*sh*.35,pit=Math.max(-1.2,Math.min(1.2,PR.pitch+PR.lpitch+bob+prSh(tt,2)*sh*.35));
+  const cam=V3.cam;const hx=inR?ex:prOffWall(ex+prSh(tt,3)*sh*.1,ez),hz=inR?ez:prOffWall(ez+prSh(tt,4)*sh*.1,hx,1);
+  cam.position.set(hx,inR?ey:Math.max(ey+prSh(tt,5)*sh*.05,prGnd(hx,hz,PR_FOOT)+PR_CLR),hz);   // 흔들려도 땅 밑으로는 안 간다
+  const cp=Math.cos(pit);cam.lookAt(ex+Math.cos(yaw)*cp,ey+Math.sin(pit),ez+Math.sin(yaw)*cp);cam.rotateZ(Math.sin(tt*.9)*.004+prSh(tt,6)*sh*.2);
   // 그림자·비·먼지는 기자 주변을 기준으로, 안개는 땅 높이에 맞게
   const s=V3.cs;s.gx=s.x=ex+Math.cos(yaw)*4;s.gz=s.z=ez+Math.sin(yaw)*4;s.gd=s.d=14;
   const fk=V3.fogK||1;V3.scene.fog.near=3.5*fk;V3.scene.fog.far=30*fk;

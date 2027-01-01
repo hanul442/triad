@@ -77,13 +77,13 @@ function cineOnEv(x,z,w,k){if(!dirOn()||G.paused||G.over)return;const now=dirNow
   if((k==='killV'||k==='boom'&&w>=DIR_W.boomB||k==='strike')&&cineNear(x,z,6)&&now-CINE.reactT>45000&&!CINE.react&&sh.k!=='trk')CINE.react={at:now+900,x,z};}
 function cineSlow(now){CINE.slowT=now;const sp=G.spd||1;UI.slowmo={sp};G.spd=sp*CINE_SLOW.k;
   setTimeout(()=>{const m=UI.slowmo;UI.slowmo=null;if(m&&G&&Math.abs((G.spd||1)-m.sp*CINE_SLOW.k)<1e-6)G.spd=m.sp;},CINE_SLOW.ms);}
-function cineReact(now){const R=CINE.react;if(!R||now<R.at)return;CINE.react=null;const sh=DIR.shot;if(!sh||sh.k==='trk'||sh.k==='ext')return;
+function cineReact(now){const R=CINE.react;if(!R||now<R.at)return;CINE.react=null;const sh=DIR.shot;if(!sh||sh.k==='trk'||sh.k==='ext'||sh.sap||now-sh.t0<4000)return;   // 막 바꾼 화면을 또 바꾸지 않는다
   let best=null,bd=3.5;for(const u of G.units){const T=UT[u.type];if(!T||T.cls!=='inf'||!dirArmed(u)||!specVisible(u)||dirInB(u))continue;const d=Math.hypot(u.x-R.x,u.z-R.z);if(d<bd){bd=d;best=u;}}
   if(!best)return;CINE.reactT=now;CINE.forceK='low';const s2=dirShot({x:best.x,z:best.z,s:Math.max(3,DIR.story?DIR.story.s||3:3),k:'fire',kw:{},uid:best.id},now);if(CINE.forceK)CINE.forceK=null;
   if(s2)s2.react=1;}
 
 /* ---------- A3: 탄착 예고 ---------- */
-function cineIncoming(now){if(now-CINE.inT<30000||!G.shells||!G.shells.length)return;const sh=DIR.shot;if(!sh||sh.k==='ext'||sh.k==='trk'||sh.react)return;
+function cineIncoming(now){if(now-CINE.inT<30000||!G.shells||!G.shells.length)return;const sh=DIR.shot;if(!sh||sh.k==='ext'||sh.k==='trk'||sh.react||sh.sap||now-sh.t0<4500&&sh.k!=='front')return;
   const gt=G.time||0;const pts=[];
   for(const s of G.shells){const left=s.t0+s.T-gt;if(left<1||left>4.5||s.t0>gt)continue;const w=s.type==='mortar'?.6:s.type==='mlrs'?.5:1.2*(s.pw||1);pts.push({x:s.x1,z:s.z1,w});}
   if(G.strikes)for(const m of G.strikes)if(m&&m.t!=null&&m.kind!=null){const left=m.t-gt;if(left>1&&left<5)pts.push({x:m.x,z:m.z,w:6});}
@@ -97,7 +97,7 @@ function cineIncoming(now){if(now-CINE.inT<30000||!G.shells||!G.shells.length)re
 /* ---------- A4: 대전차 미사일 따라가기 ---------- */
 function cineTrkWatch(now){if(!G.missiles)return;const sh=DIR.shot;
   for(const m of G.missiles){if(CINE.seenM.has(m.id))continue;CINE.seenM.add(m.id);
-    if(now-CINE.trkT<60000||!sh||sh.k==='ext'||sh.k==='trk'||now-sh.t0<3000)continue;
+    if(now-CINE.trkT<60000||!sh||sh.k==='ext'||sh.k==='trk'||sh.sap||now-sh.t0<3500)continue;
     const a=G.units.find(u=>u.id===m.src),t=G.units.find(u=>u.id===m.tgt);if(!a||!t||!specVisible(a)||!dirVeh(t))continue;
     const d=Math.hypot(t.x-m.x,t.z-m.z);if(d<3||!(cineNear(m.x,m.z,8)||DIR.story&&Math.hypot(DIR.story.x-m.x,DIR.story.z-m.z)<DIR_R+2))continue;
     CINE.trkT=now;const yaw=Math.atan2(-(t.x-m.x),-(t.z-m.z))+.3;

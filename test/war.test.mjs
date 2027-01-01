@@ -27,6 +27,8 @@ test('한 명이 부상자를 살리는 동안 옆 사람이 위협 쪽에 서�
   const M = u._men; M.forEach((m, i) => { m.x = 10.5 + (i % 3) * .1; m.z = 10.5 + Math.floor(i / 3) * .1; }); u._thr = [14, 10.5, 50];
   u.ws[3] = { s: 'hw', b: 90, a: 0, dt: 50, dr: 1 }; E(T, 'manFlags')(u, M[3]); M[4].task = { k: 'aid', t: 3, tm: 0, need: 9 };
   E(T, 'warGuard')(u); assert.ok(u._grd, '지키는 사람이 정해진다');
+  // 막아설 자리가 한 군데도 없어도 오류가 나지 않는다
+  { const gg = M[u._grd.i], sp = gg.sp; gg.sp = null; const mc = T.__get('menClear'); T.__set('menClear', () => false); assert.doesNotThrow(() => E(T, 'warGuard')(u)); T.__set('menClear', mc); gg.sp = sp; }
   const g = M[u._grd.i]; assert.ok(!g.task && g !== M[4] && g !== M[3]); assert.ok(g.sp[0] > M[3].x, '위협과 부상자 사이');
   assert.ok(E(T, 'stzQ')().some(s => s.k === 'guard' && s.id === u.id), '말풍선');
 });

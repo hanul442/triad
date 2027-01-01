@@ -21,7 +21,7 @@ function cxMats(){if(CX.m)return CX.m;const T=V3.T;
     deb:new T.MeshStandardMaterial({color:'#ffffff',roughness:1,flatShading:true}),
     wire:new T.LineBasicMaterial({color:'#1b1a19',transparent:true,opacity:.85}),
   };
-  for(const k of ['paint','iron','glass','deb'])v3FowMat(m[k]);
+  for(const k of ['paint','iron','glass','deb'])v3FowMat(m[k]);for(const k of ['paint','iron','glass'])m[k].userData.foot=1;   // 가게 앞·기둥·걸레받이 밑면은 땅까지(07g)
   // 그을음: 아래가 짙고 위로 옅어지는 불규칙한 띠
   const R=mulberry(77);
   const soot=v3Tex(64,128,(g,w,h)=>{g.clearRect(0,0,w,h);for(let i=0;i<26;i++){const x=10+R()*44,ww=6+R()*16,top=R()*60;const gr=g.createLinearGradient(0,h,0,top);

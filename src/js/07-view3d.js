@@ -107,7 +107,7 @@ function v3Init(){const T=V3.T;const cv=$('#v3d');if(typeof v3TerrInstall==='fun
 function v3FowMat(mat){mat.onBeforeCompile=sh=>{if(typeof v3TerrHook==='function')v3TerrHook(sh,mat);sh.uniforms.fowMap=V3.fowU.map;sh.uniforms.fowN=V3.fowU.n;
     sh.vertexShader='varying vec2 vFowW;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvec4 fowP=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nfowP=instanceMatrix*fowP;\n#endif\nvFowW=(modelMatrix*fowP).xz;');
     sh.fragmentShader='uniform sampler2D fowMap;uniform float fowN;varying vec2 vFowW;\n'+sh.fragmentShader.replace('#include <fog_fragment>','{float fv=texture2D(fowMap,vFowW/fowN).r;vec3 gy=vec3(dot(gl_FragColor.rgb,vec3(.3,.59,.11)));gl_FragColor.rgb=mix(gy*vec3(.5,.54,.6),gl_FragColor.rgb,fv);}\n#include <fog_fragment>');};
-  mat.customProgramCacheKey=()=>'fow'+(mat.userData.terrN?'N':'')+(typeof v3Skirt==='function'&&v3Skirt(mat)?'S':'');}
+  mat.customProgramCacheKey=()=>'fow'+(mat.userData.terrN?'N':'')+(typeof v3Skirt==='function'&&v3Skirt(mat)?'S':'')+(mat.userData.foot?'F':'');}
 // 안개 텍스처: 한 칸을 FOW_R×FOW_R 점으로 (04b-sight의 잘게 나눈 시야). 선형 보간으로 경계가 부드럽다.
 function v3FowUpd(vs){if(!V3.fowD)return;const d=V3.fowD,M=N*FOW_R;if(d.length!==M*M*4)return;const f=vs&&vs.fine;
   if(V3.fowSrc===f&&f)return;V3.fowSrc=f;for(let i=0;i<M*M;i++)d[i*4]=!f||f[i]?255:0;V3.fowT.needsUpdate=true;}
@@ -296,7 +296,8 @@ function v3BuildCity(){const T=V3.T,g=V3.G.city;v3Clear(g);const WS=Array.from({
         const dl=(ax,az)=>{const d=Math.hypot(ax-px,az-pz)||1,t=Math.min(L,d*.9)/d;return [px+(ax-px)*t,pz+(az-pz)*t];};P.push(dl(qx,qz),dl(nx,nz));});c4=P;rim=null;}
     const n4=c4.length;
     for(let s=0;s<n4;s++){const [ax,az]=c4[(s+1)%n4],[bx,bz]=c4[s];const len=Math.hypot(ax-bx,az-bz);const U=len/.21/8,V=h/FLOOR_H/8;const uu=u0+(Math.abs(az-bz)>Math.abs(ax-bx)?bz:bx)/.21/8;
-      const Q=WS[wS];Q.P.push(ax,y0,az,bx,y0,bz,bx,y1,bz, ax,y0,az,bx,y1,bz,ax,y1,az);Q.U.push(uu,v0,uu+U,v0,uu+U,v0+V, uu,v0,uu+U,v0+V,uu,v0+V);
+      const Q=WS[wS];if(y0===.06){const yb=y0+.0012;Q.P.push(ax,y0,az,bx,y0,bz,bx,yb,bz, ax,y0,az,bx,yb,bz,ax,yb,az);for(let v=0;v<6;v++){Q.U.push(uu+(v===1||v===2||v===4?U:0),v0-(v===2||v===4||v===5?0:.15/FLOOR_H/8));Q.C.push(shade.r,shade.g,shade.b);}Q.t.push(k,k);}   // 기초: 벽 밑에서 땅속까지(밑변은 07g 셰이더가 그 자리 땅 밑으로 내린다). 벽 무늬는 늘어나지 않는다
+      const yw=y0===.06?y0+.0012:y0;Q.P.push(ax,yw,az,bx,yw,bz,bx,y1,bz, ax,yw,az,bx,y1,bz,ax,y1,az);Q.U.push(uu,v0,uu+U,v0,uu+U,v0+V, uu,v0,uu+U,v0+V,uu,v0+V);
       for(let v=0;v<6;v++)Q.C.push(shade.r,shade.g,shade.b);Q.t.push(k,k);}
     const rcol=new T.Color('#b9b7b2').lerp(shade,.35).multiplyScalar(1-(1-shade.g)*.4);
     if(!open){if(n4===4)quad([x0,y1,z0],[x0,y1,z1],[x1,y1,z1],[x1,y1,z0],rcol,k);
@@ -600,7 +601,7 @@ function v3Frame(now){if(!V3.on)return;requestAnimationFrame(typeof fastRaf==='f
   const k=1-Math.exp(-dt*7);s.x+=(s.gx-s.x)*k;s.z+=(s.gz-s.z)*k;s.d+=(s.gd-s.d)*k;s.yaw+=(s.gyaw-s.yaw)*k;
   const pe=s.pitch<0?s.pitch:typeof v3TiltOff==='function'?Math.max(.2,s.pitch-v3TiltOff(s)):s.pitch;   // 가까이 확대하면 살짝 낮게(08v5)
   const cp=Math.cos(pe);let sx=0,sz=0,sy=0;const kk=typeof v3Kick==='function'?v3Kick(dt):null;if(kk){sx+=kk.x;sy+=kk.y;sz+=kk.z;}   // 폭발 쪽에서 밀리는 흔들림
-  if(V3.shake>0){sx=(Math.random()-.5)*V3.shake;sz=(Math.random()-.5)*V3.shake;V3.shake*=Math.exp(-dt*9);if(V3.shake<.003)V3.shake=0;}
+  if(V3.shake>0){const a=Math.min(V3.shake,.012+s.d*.006),q=now/1000;sx=prSh(q,1)*a;sz=prSh(q,2)*a;V3.shake*=Math.exp(-dt*9);if(V3.shake<.003)V3.shake=0;}
   const ly=s.ly||0;V3.cam.position.set(s.x+Math.sin(s.yaw)*cp*s.d+sx,ly+Math.sin(pe)*s.d+sy,s.z+Math.cos(s.yaw)*cp*s.d+sz);   // ly: 바라보는 높이(관전 감독이 언덕·건물 위 피사체를 볼 때)
   if(G&&G.elv&&typeof v3TY==='function'){const p=V3.cam.position,gy=v3TY(p.x,p.z)+.3;if(p.y<gy)p.y=gy;}   // 낮게 내려 봐도 언덕 속으로 들어가지 않게
   V3.cam.lookAt(s.x,ly,s.z);

@@ -30,7 +30,7 @@ function refSign(c,w,h,x,y,z,par,bg,fg){const q=c.add(new V3.T.PlaneGeometry(w,h
 const refFh=(c,i)=>.06+FLOOR_H*i;
 
 /* 레퍼런스대로 지은 거점의 칸: 계단 머리·물탱크·공조기 같은 보통 옥상 물건을 얹지 않는다 */
-function refCell(r,c){if(!refOn()||!G)return false;let sig='';for(const o of G.objs||[])sig+=o.name+o.r+','+o.c+';';if(REF.cg!==G||REF.cs!==sig){REF.cg=G;REF.cs=sig;REF.cells=new Set();for(const o of G.objs||[]){const id=lmkOf(o);if(!REF_R[id]&&id!=='apron'||G.map[o.r][o.c].t!=='bldg')continue;const f=o.fp||{r0:o.r,r1:o.r,c0:o.c,c1:o.c};for(let a=f.r0;a<=f.r1;a++)for(let b=f.c0;b<=f.c1;b++)REF.cells.add(key(a,b));}}return REF.cells.has(key(r,c));}
+function refCell(r,c){if(!refOn()||!G)return false;let sig='';for(const o of G.objs||[])sig+=o.name+o.r+','+o.c+';';if(REF.cg!==G||REF.cs!==sig){REF.cg=G;REF.cs=sig;REF.cells=new Set();for(const o of G.objs||[]){const id=lmkOf(o);if(!REF_R[id]&&id!=='apron'&&!(id==='office'&&REF_PLANT.test(o.name))||G.map[o.r][o.c].t!=='bldg')continue;const f=o.fp||{r0:o.r,r1:o.r,c0:o.c,c1:o.c};for(let a=f.r0;a<=f.r1;a++)for(let b=f.c0;b<=f.c1;b++)REF.cells.add(key(a,b));}}return REF.cells.has(key(r,c));}
 
 /* ---------- 정면 ---------- */
 const REF_F={};
@@ -197,5 +197,5 @@ function refTpl(k){if(REF.inst[k])return REF.inst[k];const R=refMats(),c=refCtx(
       const ring=c.add(new T.RingGeometry(.4,.412,40),R.line,0,.006,0,null,-Math.PI/2);for(let i=0;i<6;i++){const q=c.box(.012,.003,.3,R.pink,-.58+i*.035,.003,0);q.rotation.y=.5;}c.box(.5,.05,.03,R.conc,0,0,.47);c.box(.05,.06,.04,R.red,.25,0,.47);c.box(.05,.06,.05,R.gray,-.42,0,.4);}}
   refMerge(c);return REF.inst[k]=c.g.children.filter(o=>o.isMesh);}
 function refInst(g,k,list){if(!list.length)return;const T=V3.T,d=new T.Object3D();for(const o of refTpl(k)){const im=new T.InstancedMesh(o.geometry,o.material,list.length);list.forEach((p,i)=>{d.position.set(p.x,p.y||0,p.z);d.rotation.set(0,p.ry||0,0);d.scale.set(1,p.h||1,1);d.updateMatrix();im.setMatrixAt(i,d.matrix);});im.castShadow=im.receiveShadow=true;im.computeBoundingSphere();im.boundingSphere.radius+=1;im.userData.keepGeo=im.userData.keepMat=1;g.add(im);}}
-const refProp=p=>refOn()&&!p.burnt&&(p.k==='plane'||p.k==='otank');
-function refProps(g){if(!G||!G.props||!refOn())return;const L={tank:[],water:[],c5:[],jet:[],heli:[]};for(const p of G.props){if(!refProp(p))continue;if(p.k==='otank')L[p.h>.62?'water':'tank'].push({x:p.x,z:p.z,h:p.h,ry:p.x*3});else L[p.big?'c5':(Math.floor(p.x)+Math.floor(p.z)*3)%4<2?'jet':'heli'].push(p);}for(const k in L)refInst(g,k,L[k]);}
+const refProp=p=>refOn()&&!p.burnt&&(p.k==='plane'||p.k==='otank'||refIndProp(p));
+function refProps(g){if(!G||!G.props||!refOn())return;const L={tank:[],water:[],c5:[],jet:[],heli:[]};for(const p of G.props){if(!refProp(p)||refIndProp(p))continue;if(p.k==='otank')L[p.h>.62?'water':'tank'].push({x:p.x,z:p.z,h:p.h,ry:p.x*3});else L[p.big?'c5':(Math.floor(p.x)+Math.floor(p.z)*3)%4<2?'jet':'heli'].push(p);}for(const k in L)refInst(g,k,L[k]);}

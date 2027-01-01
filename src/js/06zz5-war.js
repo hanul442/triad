@@ -24,7 +24,7 @@ function warGuard(u){if(WAR.off||!u._men||UT[u.type].cls!=='inf')return;const M=
     if(!g)return;u._grd={i:g.i,w:w.i};stzSay(u,'guard');}
   const th=menThreatDir(u);const cx=w.task.k==='drag'?w.x:c.x,cz=w.task.k==='drag'?w.z:c.z;   // 위협과 부상자 사이를 막아선다
   for(const da of [0,.6,-.6]){const x=cx+Math.cos(th+da)*WAR.grd.d,z=cz+Math.sin(th+da)*WAR.grd.d;if(menClear(u,g.x,g.z,x,z)){g.sp=[x,z];break;}}
-  if(!(g.pr>0)&&Math.hypot(g.x-g.sp[0],g.z-g.sp[1])<.04){g.pose='kneel';g.f=th;}}
+  if(g.sp&&!(g.pr>0)&&Math.hypot(g.x-g.sp[0],g.z-g.sp[1])<.04){g.pose='kneel';g.f=th;}}
 regHook('casTick',1700,'war-guard',warGuard);
 /* ---------- 3) 전차는 대전차조부터 ---------- */
 regWrap('rtPick',7010,'war-at',function(next,u){const b=next(u);if(WAR.off||UT[u.type].cls!=='veh'||!UT[u.type].armor||UT[u.type].ind||UT[u.type].fly||u.tgt!=null||!b||D3_AT[b.type]&&b.type!=='eng')return b;
