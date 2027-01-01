@@ -287,7 +287,7 @@ function v3BuildWorld(){const T=V3.T,g=V3.G.world;v3Clear(g);const M=V3.M;
 function v3Cham(r,c){const R=(a,b)=>inb(a,b)&&G.map[a][b].t==='road'&&!G.map[a][b].al;const B=(a,b)=>R(a,b)&&(G.map[a][b].ro==='d'||G.map[a][b].ro==='c');const out=[];
   for(const [a,b] of [[-1,-1],[-1,1],[1,1],[1,-1]])if(R(r+a,c)&&R(r,c+b)&&R(r+a,c+b)&&(B(r+a,c)||B(r,c+b)))out.push([a,b]);return out;}
 /* ---------- 건물 ---------- */
-function v3BuildCity(){const T=V3.T,g=V3.G.city;v3Clear(g);const WS=[0,1,2,3].map(()=>({P:[],U:[],C:[],t:[]}));let wS=0;const R1=[],RU=[],RC=[],rt=[],rub=[],ac=[],chim=[];const col=new T.Color();
+function v3BuildCity(){const T=V3.T,g=V3.G.city;v3Clear(g);const WS=Array.from({length:typeof RCT!=='undefined'?RCT.N:4},()=>({P:[],U:[],C:[],t:[]}));let wS=0;const R1=[],RU=[],RC=[],rt=[],rub=[],ac=[],chim=[];const col=new T.Color();
   // 위가 트인 상자: 네 벽(외벽 무늬) + 지붕. 경계 좌표로 받아 같은 블록 칸끼리 이어 붙인다.
   const quad=(A,B,C2,D,cl,k)=>{for(const p of [A,B,C2,A,C2,D]){R1.push(p[0],p[1],p[2]);RU.push(p[0]+p[1]*.7,p[2]+p[1]*.7);RC.push(cl.r,cl.g,cl.b);}rt.push(k,k);};
   const box=(x0,x1,z0,z1,y0,h,k,shade,u0,v0,rim,open,cham)=>{let c4=[[x0,z0],[x1,z0],[x1,z1],[x0,z1]];const y1=y0+h;
@@ -310,20 +310,20 @@ function v3BuildCity(){const T=V3.T,g=V3.G.city;v3Clear(g);const WS=[0,1,2,3].ma
   const GLASS=['#7d8790','#6a737b','#8a9096','#5f676e','#9a9a94'];const gab=[];// 고층은 유리 외벽 톤, 주택은 박공 지붕
   for(let r=0;r<N;r++)for(let c=0;c<N;c++){const x=G.map[r][c];const k=key(r,c);const [cx,cz]=v3x(r,c);
     if(x.t==='bldg'){const dmg=1-x.bhp/x.bmax;let h=bldgH(x)*FLOOR_H;
-      const bt=x.blk!=null?v3Hash(x.blk,3):v3Hash(k,3);const ks=x.ks||(x.ind?'ware':x.f>=8?'tower':x.dist==='res'&&x.f<=2?'house':'panel');const KS=KSTY[ks]||KSTY.panel;wS=ks==='house'&&v3Hash(x.blk??k,5)<.45?0:KS.s;
-      col.set(x.lkc&&!x.obb?x.lkc:x.lm&&!x.obb?'#e2dccb':KS.c[Math.floor(bt*KS.c.length)]);col.offsetHSL(0,0,(v3Hash(k,4)-.5)*.04);col.multiplyScalar(1-dmg*.55);
+      const bt=x.blk!=null?v3Hash(x.blk,3):v3Hash(k,3);const ks=x.ks||(x.ind?'ware':x.f>=8?'tower':x.dist==='res'&&x.f<=2?'house':'panel');const KS=KSTY[ks]||KSTY.panel;wS=ks==='house'&&v3Hash(x.blk??k,5)<.45?0:KS.s;const rk=typeof rctKind==='function'&&rctOk()?rctKind(x,k):0;if(rk)wS=rk;
+      col.set(rk?rctTint(rk,x,k):x.lkc&&!x.obb?x.lkc:x.lm&&!x.obb?'#e2dccb':KS.c[Math.floor(bt*KS.c.length)]);col.offsetHSL(0,0,(v3Hash(k,4)-.5)*.04);col.multiplyScalar(1-dmg*.55);
       const same=(a,b)=>inb(a,b)&&G.map[a][b].t==='bldg'&&x.blk!=null&&G.map[a][b].blk===x.blk&&G.map[a][b].bhp/G.map[a][b].bmax>.5&&dmg<.5;
       const sN=same(r-1,c),sE=same(r,c+1),sS=same(r+1,c),sW=same(r,c-1);
       const x0=cx-.5+(sW?0:IN),x1=cx+.5-(sE?0:IN),z0=cz-.5+(sN?0:IN),z1=cz+.5-(sS?0:IN);
       const cut=null;   // 건물 속 단면은 07f-floors가 그린 뒤에 덧씌운다(v3ApplyCut)
       const ch=dmg<.5?v3Cham(r,c).map(([a,b])=>a<0?(b<0?0:1):(b>0?2:3)):null;if(ch&&ch.length)x._ch=1;else delete x._ch;
       const fl=(bt*8|0);box(x0,x1,z0,z1,.06,h,k,col,fl*.37,Math.floor(v3Hash(x.blk??k,8)*8),dmg<.4?[!sN,!sE,!sS,!sW]:null,false,ch);
-      v3Doors(FD,r,c,x0,x1,z0,z1,dmg);
+      v3Doors(FD,r,c,x0,x1,z0,z1,dmg);if(rk){wS=RCT.plain;col.set('#ffffff').multiplyScalar(1-dmg*.55);}   // 옥상 계단실은 창 없는 벽
       const rfc=typeof refCell==='function'&&refCell(r,c);if(!rfc&&dmg<.4&&!gableRoof(x)&&ks!=='ware'){const st=v3Stair(r,c),ha=st.sx,hb=st.sx+st.ax*STAIR_L;box(Math.min(ha,hb)-.015,Math.max(ha,hb)+.015,st.sz-STAIR_W-.015,st.sz+STAIR_W+.015,.06+h,FLOOR_H*.6,k,col.clone().multiplyScalar(.8),0,0,null);}   // 옥상 계단 출입구
       if(gableRoof(x)){const rd2=(a,b)=>inb(a,b)&&G.map[a][b].t==='road';const ew=rd2(r-1,c)||rd2(r+1,c);gab.push({x:(x0+x1)/2,y:.06+h,z:(z0+z1)/2,sx:x1-x0,sz:z1-z0,ry:ew?0:Math.PI/2,k,col:ROOFC[Math.floor(v3Hash(x.blk??k,13)*ROOFC.length)]});}
       if(!rfc&&x.f>=4&&v3Hash(k,9)<.4&&dmg<.5){const sw=.22+v3Hash(k,10)*.14,ox=cx+(v3Hash(k,11)-.5)*.3,oz=cz+(v3Hash(k,12)-.5)*.3;box(ox-sw/2,ox+sw/2,oz-sw/2,oz+sw/2,.06+h,FLOOR_H*.9,k,col.clone().multiplyScalar(.85),0,0,null);}
       if(!rfc&&ks==='ware'&&dmg<.4){const ew=x1-x0>=z1-z0;for(let i=0;i<3;i++){const t0=(i+.5)/3;gab.push({x:ew?(x0+x1)/2:x0+(x1-x0)*t0,y:.06+h,z:ew?z0+(z1-z0)*t0:(z0+z1)/2,sx:ew?x1-x0-.04:(x1-x0)/3-.04,sz:ew?(z1-z0)/3-.04:z1-z0-.04,ry:ew?0:Math.PI/2,sy:.45,k,col:i%2?'#8c9194':'#7d8387'});}}   // 톱날 지붕
-      if(!rfc&&ks==='factory'&&dmg<.4&&v3Hash(k,15)<.35)chim.push([cx+(v3Hash(k,16)-.5)*.4,.06+h,cz+(v3Hash(k,17)-.5)*.4,.6+v3Hash(k,18)*.5,k]);   // 굴뚝
+      if(!rfc&&!rk&&ks==='factory'&&dmg<.4&&v3Hash(k,15)<.35)chim.push([cx+(v3Hash(k,16)-.5)*.4,.06+h,cz+(v3Hash(k,17)-.5)*.4,.6+v3Hash(k,18)*.5,k]);   // 굴뚝
       if(ks==='tower'&&x.f>=12&&dmg<.4&&v3Hash(k,19)<.3)chim.push([cx+.25,.06+h,cz-.25,.35,k,1]);   // 옥상 안테나
       for(let i=0;i<3;i++)if(v3Hash(k,20+i)<(ks==='ware'||ks==='house'?.15:.5)&&dmg<.4)ac.push([cx+(v3Hash(k,22+i)-.5)*.6,.06+h,cz+(v3Hash(k,24+i)-.5)*.6,v3Hash(k,26+i),k]);
       if(dmg>.25)for(let i=0;i<Math.round(dmg*8);i++){const a=v3Hash(k,30+i)*6.283;rub.push([cx+Math.cos(a)*.5,.03,cz+Math.sin(a)*.5,.08+v3Hash(k,40+i)*.08,v3Hash(k,50+i)*3,k]);}}

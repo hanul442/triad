@@ -77,7 +77,7 @@ const CX_DEB={0:['#8f8a82','#a39e94','#77736c','#b3ada2'],1:['#8f969a','#a9b0b2'
 function cxBuildCity(){const T=V3.T,g=V3.G.city;if(!G||!g||!T)return;cxMats();cxGeos();CX.cut=[];CX.lab=[];CX.fac=[];CX.labMesh=null;CX.ctag=null;CX.prev=new Map();
   const FH=FLOOR_H,IN=.08,M=G.map;const cl=typeof bmClime==='function'?bmClime():'temp';
   const P=[],I=[],GL=[],CY=[],DI=[],SO=[],DEB=[],DU=[],RP=[],RC=[],GR=[];   // 칠한 상자, 쇠, 유리, 원통, 접시 안테나, 그을음, 잔해, 먼지, 옥상 상자·원통
-  const roofPaint=[],HP=[],LAB=new Map();const H=v3Hash;
+  const rcD=typeof rctKind==='function'&&rctOk();if(rcD)rctBegin();const roofPaint=[],HP=[],LAB=new Map();const H=v3Hash;
   for(let r=0;r<N;r++)for(let c=0;c<N;c++){const x=M[r][c];const k=key(r,c);const [cx,cz]=v3x(r,c);
     if(x.t==='rubble'){// 무너진 칸: 잔해 더미에서 삐져나온 철근
       for(let i=0;i<4;i++)if(H(k,600+i)<.6){const a=H(k,610+i)*6.283,rr=H(k,620+i)*.3,l=.06+H(k,630+i)*.1;I.push({x:cx+Math.cos(a)*rr,y:.03+l*.4,z:cz+Math.sin(a)*rr,sx:.006,sy:l,sz:.006,rx:(H(k,640+i)-.5)*1.4,rz:(H(k,650+i)-.5)*1.4,col:'#4a3a30'});}
@@ -88,22 +88,23 @@ function cxBuildCity(){const T=V3.T,g=V3.G.city;if(!G||!g||!T)return;cxMats();cx
     const s=ks==='house'&&H(bk,5)<.45?0:(KSTY[ks]||KSTY.panel).s;
     const same=(a,b)=>inb(a,b)&&M[a][b].t==='bldg'&&x.blk!=null&&M[a][b].blk===x.blk&&M[a][b].bhp/M[a][b].bmax>.5&&dmg<.5;
     const x0=cx-.5+(same(r,c-1)?0:IN),x1=cx+.5-(same(r,c+1)?0:IN),z0=cz-.5+(same(r-1,c)?0:IN),z1=cz+.5-(same(r+1,c)?0:IN);
-    const u0=((H(bk,3)*8)|0)*.37;const nf=Math.max(1,Math.floor(h/FH+.01));const W=CX_WIN[s];
+    const rk=rcD?rctKind(x,k):0;const u0=((H(bk,3)*8)|0)*.37;const nf=Math.max(1,Math.floor(h/FH+.01));const W=CX_WIN[s];
     const faces=x._ch?[]:cxFaces(r,c,x0,x1,z0,z1);const ok=i=>dmg<.25||H(k,700+i)>dmg*1.6;   // 조금 부서진 건물은 장식이 듬성듬성
     const box=(L,f,t,o,y,sx,sy,sz,col,ex)=>{const [px,pz]=cxAt(f,t,o);L.push(Object.assign({x:px,y,z:pz,sx,sy,sz,ry:f.ry,col,k},ex||null));};
     const yF=i=>.06+i*FH;
     if(dmg<.4)faces.forEach((f,fi)=>{const cols=cxCols(f,u0,.06);const fk=k*4+fi;
       // 1층 아래 걸레받이(돌·타일 띠)와 땅 쪽 때(빗물 튄 자국)
-      if(s!==1)box(P,f,f.len/2,.005,.06+.035,f.len,.07,.012,s===2?'#6a5d52':s===3?'#6b6e6f':'#6a6762');
+      if(s!==1&&rk!==13)box(P,f,f.len/2,.005,.06+.035,f.len,.07,.012,s===2?'#6a5d52':s===3?'#6b6e6f':'#6a6762');
       GR.push({x:f.ax+f.dx*f.len/2+f.nx*.004,y:.06+.13,z:f.az+f.dz*f.len/2+f.nz*.004,sx:f.len,sy:.26,sz:1,ry:f.ry,col:'#ffffff'});
       // 벽돌 건물 지붕선 코니스
-      if(s===2&&!gableRoof(x))box(P,f,f.len/2,.018,.06+h-.016,f.len,.03,.036,'#b8af9e');
+      if(!rk&&s===2&&!gableRoof(x))box(P,f,f.len/2,.018,.06+h-.016,f.len,.03,.036,'#b8af9e');
       // 전쟁 대비: 아래 두 층 창을 판자로 막거나 모래주머니를 쌓았다
-      if(s===0||s===2)for(const [t,n] of cols){if(s===0&&(n%4===1||n%4===2)||s===2&&n%4===3)continue;
+      if(!rk&&(s===0||s===2))for(const [t,n] of cols){if(s===0&&(n%4===1||n%4===2)||s===2&&n%4===3)continue;
         for(let i=0;i<Math.min(2,nf);i++){if(i===0&&(ks==='shop'||x.dist==='down'))continue;const yc=yF(i)+(W[0]+W[1])/2*FH,hh=(W[1]-W[0])*FH;const q=H(fk,1500+i*8+n);
           if(q<.08){box(P,f,t,.007,yc,.13,hh*1.05,.008,['#8a7450','#7d6a4c','#96825c'][(H(fk,1510+n)*3)|0]);box(P,f,t,.012,yc+(H(fk,1520+n)-.5)*hh*.4,.15,.012,.006,'#6b5a40');}   // 판자
           else if(q<.12)box(P,f,t,.022,yF(i)+W[0]*FH+.022,.13,.045,.04,'#8a7c62');}}   // 모래주머니
       // 홈통: 면 끝 모서리
+      if(rk)return rctFace(rk,{f,fi,cols,nf,k,bk,fk,h,ok,box,yF,x});
       if(nf>=2&&H(fk,710)<.7)P.push({x:f.ax+f.dx*(f.len-.03)+f.nx*.01,y:.06+h/2,z:f.az+f.dz*(f.len-.03)+f.nz*.01,sx:.014,sy:h,sz:.014,col:s===3?'#7d8487':'#6e6b65',k});
       if(s===0){// 패널·아파트: 발코니(무늬의 발코니 칸 1·2에 맞춘다)와 실외기
         const apt=ks==='apt',bal=apt||H(bk,720)<.7;
@@ -140,6 +141,7 @@ function cxBuildCity(){const T=V3.T,g=V3.G.city;if(!G||!g||!T)return;cxMats();cx
     // 옥상
     const top=.06+h;
     if(dmg<.4&&!gableRoof(x)&&ks!=='ware'&&!(typeof refCell==='function'&&refCell(r,c))){const st=v3Stair(r,c);const free=(px,pz)=>Math.hypot(px-st.sx,pz-st.sz)>.22&&px>x0+.05&&px<x1-.05&&pz>z0+.05&&pz<z1-.05;
+      if(rk)rctRoof(rk,{x,k,bk,cx,cz,top,nf,x0,x1,z0,z1,st,road:faces.find(f=>f.road)});
       const spot=(i)=>{const px=cx+(H(k,900+i)-.5)*.75,pz=cz+(H(k,910+i)-.5)*.75;return free(px,pz)?[px,pz]:null;};
       for(let i=0;i<3;i++)if(H(k,920+i)<.45){const p=spot(i);if(p){RC.push({x:p[0],y:top+.025,z:p[1],sx:.026,sy:.05,sz:.026,col:'#8d8a84',k});RC.push({x:p[0],y:top+.053,z:p[1],sx:.04,sy:.008,sz:.04,col:'#6f6c67',k});}}   // 환기구
       const resi=ks==='apt'||ks==='panel'||ks==='villa'||ks==='house'||ks==='shop';
@@ -169,7 +171,7 @@ function cxBuildCity(){const T=V3.T,g=V3.G.city;if(!G||!g||!T)return;cxMats();cx
   cxInst(g,G2.box,m.paint,RP,{keyed:1});cxInst(g,G2.cyl,m.paint,RC,{keyed:1});
   cxInst(g,G2.plane,m.soot,SO,{keyed:1,noShadow:1,noRecv:1});cxInst(g,G2.plane,m.grime,GR,{noShadow:1,noRecv:1,fac:1});
   if(HP.length){const im=cxInst(g,G2.flat,cxHeliMat(),HP.map(o=>Object.assign(o,{sx:.62,sy:1,sz:.62,col:'#ffffff'})),{keyed:1,noShadow:1});}
-  cxAptLabels(g,[...LAB.values()]);
+  cxAptLabels(g,[...LAB.values()]);if(rcD)rctFlush(g);
   cxInst(g,G2.dode,m.deb,DEB);cxInst(g,G2.flat,m.dust,DU,{noShadow:1});
   // 옥상 칠: 지붕 사각형(키별)의 꼭짓점 색을 바꾼다
   const C=V3.cityM,rq=C&&C.rq,ra=C&&C.r&&C.r.geometry.attributes.color;
@@ -186,7 +188,7 @@ function cxLabMat(){if(CX.labM)return CX.labM;const T=V3.T;
   CX.labM=new T.MeshStandardMaterial({map:t,transparent:true,depthWrite:false,roughness:1,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});v3FowMat(CX.labM);return CX.labM;}
 function cxAptLabels(g,list){if(!list.length)return;const T=V3.T,P=[],UV=[];
   for(const o of list){const i=((o.blk%40)+40)%40,u0=(i%8)/8,u1=u0+1/8,v1=1-Math.floor(i/8)/5,v0=v1-1/5;const f=o.f,[cx,cz]=cxAt(f,f.len/2,.003);
-    const w=.25,ux=-f.dx,uz=-f.dz,y0=o.top-.325,y1=o.top-.075;   // 바깥에서 볼 때 글자가 바로 읽히게(면 진행 방향의 반대가 오른쪽)
+    const w=.25,ux=f.dx,uz=f.dz,y0=o.top-.325,y1=o.top-.075;   // 바깥에서 볼 때 글자가 바로 읽히게(면 진행 방향이 오른쪽)
     const A=[cx-ux*w,y0,cz-uz*w],B=[cx+ux*w,y0,cz+uz*w],C=[cx+ux*w,y1,cz+uz*w],D=[cx-ux*w,y1,cz-uz*w];
     for(const q of [A,B,C,A,C,D])P.push(...q);UV.push(u0,v0,u1,v0,u1,v1,u0,v0,u1,v1,u0,v1);CX.lab.push({k:o.k,y:o.top-.08});}
   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(P,3));geo.setAttribute('uv',new T.Float32BufferAttribute(UV,2));geo.computeVertexNormals();

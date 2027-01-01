@@ -6,7 +6,7 @@
    저사양 모드는 예전 그림을 그대로 쓴다. 화면만 바꾼다. */
 const FCD={done:0,q:0};
 function fcdDraw(kind,S){const mk=(s,w)=>{const c=document.createElement('canvas');c.width=c.height=s;const g=c.getContext('2d',{willReadFrequently:!!w});g.scale(s/512,s/512);return [c,g];};
-  const NS=Math.min(1024,S),[cc,g]=mk(S),[hc,h]=mk(NS,1),[ac,a]=mk(NS),[rc,q]=mk(512);const R=mulberry(9100+kind*77),rn=(x,y)=>x+R()*(y-x);
+  const NS=Math.min(kind>3?512:1024,S),[cc,g]=mk(S),[hc,h]=mk(NS,1),[ac,a]=mk(NS),[rc,q]=mk(512);const R=mulberry(9100+kind*77),rn=(x,y)=>x+R()*(y-x);
   const gray=v=>`rgb(${v|0},${v|0},${v|0})`;const F=(c,x,y,w,hh)=>{g.fillStyle=c;g.fillRect(x,y,w,hh);},Hh=(v,x,y,w,hh)=>{h.fillStyle=gray(v);h.fillRect(x,y,w,hh);};
   const both=(c,v,x,y,w,hh)=>{F(c,x,y,w,hh);Hh(v,x,y,w,hh);};
   a.fillStyle='#fff';a.fillRect(0,0,512,512);q.fillStyle='rgb(0,225,0)';q.fillRect(0,0,512,512);Hh(150,0,0,512,512);
@@ -48,6 +48,7 @@ function fcdDraw(kind,S){const mk=(s,w)=>{const c=document.createElement('canvas
     F('#71787e',0,0,512,512);for(let y=0;y<8;y++){for(let x=0;x<8;x++){const X=x*64,Y=y*64;both(R()<.5?'#89929a':'#7d868e',140,X+1.4,Y+1,61.6,12.5);F('rgba(255,255,255,.1)',X+1.4,Y+1,61.6,2);for(let k=0;k<2;k++){const s=R();pane(X+1.6+k*31.2,Y+16,29.8,46,s<.13);if(s>.13&&s<.2){g.strokeStyle='rgba(225,235,240,.5)';g.lineWidth=.35;const cx=X+1.6+k*31.2+rn(6,24),cy=Y+rn(24,52);g.save();g.beginPath();g.rect(X+1.6+k*31.2,Y+16,29.8,46);g.clip();for(let i=0;i<13;i++){const t=R()*6.3,l=rn(6,26);g.beginPath();g.moveTo(cx,cy);g.lineTo(cx+Math.cos(t)*l,cy+Math.sin(t)*l);g.stroke();}g.restore();}}}   // 금 간 유리
         both('#a4abb0',205,0,y*64+13.6,512,2.2);both('#a4abb0',205,0,y*64+62.4,512,1.4);F('rgba(0,0,0,.35)',0,y*64+15.8,512,1);}
     for(let x=0;x<16;x++){both(x%2?'#969da2':'#b0b6ba',x%2?195:225,x*32-1,0,x%2?1.4:2.6,512);F('rgba(0,0,0,.3)',x*32+(x%2?.4:1.6),0,.9,512);}mottle(70,.7,.09);for(let i=0;i<40;i++)streak(R()*512,R()*512,rn(1,3),rn(20,70),rn(.05,.16));}
+  else if(kind>3)RCTW[kind]({g,h,a,q,R,rn,F,Hh,both,gray,mottle,streak,crack});
   else{// 골함석: 세로 골, 이음새, 나사, 녹물
     F('#a2a5a4',0,0,512,512);for(let x=0;x<128;x++){const X=x*4;const gr=g.createLinearGradient(X,0,X+4,0);gr.addColorStop(0,'rgba(0,0,0,.22)');gr.addColorStop(.35,'rgba(255,255,255,.16)');gr.addColorStop(.7,'rgba(255,255,255,.05)');gr.addColorStop(1,'rgba(0,0,0,.2)');g.fillStyle=gr;g.fillRect(X,0,4,512);const gh=h.createLinearGradient(X,0,X+4,0);gh.addColorStop(0,gray(95));gh.addColorStop(.4,gray(180));gh.addColorStop(.65,gray(180));gh.addColorStop(1,gray(95));h.fillStyle=gh;h.fillRect(X,0,4,512);}
     mottle(110,.6,.1);for(let y=0;y<8;y++){F('rgba(25,24,22,.55)',0,y*64+62.6,512,1.2);F('rgba(255,255,255,.14)',0,y*64+63.8,512,.5);Hh(70,0,y*64+62.6,512,1.2);for(let x=0;x<64;x++)F('rgba(50,42,36,.7)',x*8+1.6,y*64+60.6,.8,.8);
