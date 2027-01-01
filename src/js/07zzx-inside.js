@@ -24,7 +24,8 @@ function insDrop(){if(INS.g){V3.scene.remove(INS.g);INS.g.traverse(o=>{if(o.geom
 function insBuild(p){const q=insRect(p.r,p.c),T=V3.T;const D={P:[],C:[],K:[]},L=[],sh=new T.Color('#b4afa6');const g=new T.Group();let a=null;
   for(let r=q.r0;r<=q.r1;r++)for(let c=q.c0;c<=q.c1;c++){const x=G.map[r][c];if(roofFl(x)<=p.lv)continue;const b=bldgBox(r,c);a=a?[Math.min(a[0],b[0]),Math.max(a[1],b[1]),Math.min(a[2],b[2]),Math.max(a[3],b[3])]:b.slice();
     insTile(D,r,c,x,b,p.lv,sh,q);}
-  if(!a)return insDrop();insAll();v3FloorMesh(g,D,L);V3.scene.add(g);INS.g=g;const e=.16;INS.box.value.set(a[0]-e,a[1]+e,a[2]-e,a[3]+e);INS.y.value=.06+p.lv*FLOOR_H+FLOOR_H*CUT_SILL;}
+  if(!a)return insDrop();insAll();v3FloorMesh(g,D,L);g.traverse(o=>{if(o.isMesh)o.receiveShadow=false;});   // 걷어 낸 지붕의 그림자가 방 바닥을 까맣게 덮지 않게
+  V3.scene.add(g);INS.g=g;const e=.16;INS.box.value.set(a[0]-e,a[1]+e,a[2]-e,a[3]+e);INS.y.value=.06+p.lv*FLOOR_H+FLOOR_H*CUT_SILL;}
 function insHide(v){for(const k of ['fpvG','fpvP','occG'])if(V3[k])V3[k].visible=!v;}   // 도면식 겹침 표시는 진짜 안이 보이는 동안 끈다
 /* 칸 하나의 속: 바닥과 계단은 예전 단면 코드(v3CutTile)를 쓰고, 같은 건물로 이어진 칸 사이 벽은 가운데를 터서 방을 잇는다. 가구를 더한다 */
 function insTile(D,r,c,x,b,lv,sh,q){const T=V3.T,k=key(r,c);v3CutTile(D,[],r,c,x,b[0],b[1],b[2],b[3],lv,bldgH(x)*FLOOR_H,sh);

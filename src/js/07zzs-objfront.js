@@ -12,7 +12,7 @@ function obfMats(){if(V3.obfM)return V3.obfM;const T=V3.T,S=(c,r,o)=>{const m=ne
   if(typeof txWall==='function'&&typeof txOn==='function'&&txOn()){txWall(M.stone,6,1.6,.7,1);txWall(M.pale,6,1.6,.6,1);txWall(M.base,1,1.6,.9,1);}return M;}
 function obfFront(c){const o=c.o,x=c.x,f=c.fp,M=obfMats(),id=c.id,civ=OBF_ST[id],st=civ?M.stone:M.pale,low=x.ks==='ware'||x.ks==='factory',glass=x.ks==='office',top=c.top,nf=Math.max(1,Math.round(bldgH(x))),FH=FLOOR_H,dmg=1-x.bhp/x.bmax;if(dmg>.35)return;
   const wx=(f.c0+f.c1+1)/2,wz=(f.r0+f.r1+1)/2;let fi=0;
-  for(const F of c.faces()){const len=F.half*2-.16,d=F.dist,P=F.g;fi++;
+  for(const F of c.faces()){const len=F.half*2-.16,d=F.dist,P=F.g;fi++;if(c.ref&&/^(cathedral|church|broadcast|station|library|hangar|apron|ammo)$/.test(id))continue;   // 레퍼런스 정면은 저마다의 벽을 쓴다
     // 받침돌, 층 띠, 처마
     c.box(.03,.075,len+.05,M.base,d+.008,.05,0,P);
     if(!low&&!glass){c.box(.022,.022,len+.04,st,d+.008,.06+FH-.012,0,P);if(nf>2)c.box(.016,.016,len+.03,st,d+.006,.06+(nf-1)*FH-.008,0,P);}
@@ -29,7 +29,7 @@ function obfFront(c){const o=c.o,x=c.x,f=c.fp,M=obfMats(),id=c.id,civ=OBF_ST[id]
       for(const e of [-1,1]){c.box(.03,h+.012,.018,jm,.012,y0-.01,e*(w+.009),G3);const lf=c.box(.007,h-.006,w*.92,glass?M.glass:low?M.metal:M.wood,.028,y0,e*(w+.03),G3);lf.position.x+=.012;lf.rotation.y=e*.95;if(!low)c.box(.012,.02,.012,M.lamp,.022,y0+h-.05,e*(w+.05),G3);}
       c.box(.034,.026,w*2+.06,jm,.012,y0+h,0,G3);if(main&&civ)c.gable(w*2+.1,.036,.045,jm,.014,y0+h+.026,0,G3,Math.PI/2);else c.box(.075,.01,w*2+.08,M.metal,.036,y0+h+.03,0,G3);
       for(let i=0;i<3;i++)c.box(.022*(3-i),.02,w*2+.05,M.base,.011*(3-i),.0+i*.02,0,G3);}}}
-{const _d=lm2Done;lm2Done=function(c,o){if(OBF.on&&c.bl){try{if(!c.M.obf){c.M.obf=1;c.M.glassB.color.set('#5d7480');c.M.glassB.roughness=.28;c.M.glassB.metalness=.3;c.M.brick.color.set('#6f4638');}obfTrim(c);if(typeof rl3On!=='function'||rl3On())obfFront(c);}catch(e){console.warn('objfront',e);}}return _d.apply(this,arguments);};}
+{const _d=lm2Done;lm2Done=function(c,o){if(OBF.on&&c.bl){try{if(!c.M.obf){c.M.obf=1;c.M.glassB.color.set('#5d7480');c.M.glassB.roughness=.28;c.M.glassB.metalness=.3;c.M.brick.color.set('#6f4638');}obfTrim(c);if(typeof rl3On!=='function'||rl3On())obfFront(c);if(typeof refFront==='function')refFront(c);}catch(e){console.warn('objfront',e);}}return _d.apply(this,arguments);};}
 /* 관공서 벽은 햇빛에 밝게 보이는 돌·타일이다: 정점 색을 끌어올린다 */
 {const _c=v3BuildCity;v3BuildCity=function(){const r=_c.apply(this,arguments);try{const m=V3.cityM&&V3.cityM.w;if(m&&V3.M.walls&&FCD.done){const t=m.userData.tri,C=m.geometry.attributes.color;let k0=-1,g=0;for(let i=0;i<t.length;i++){if(t[i]!==k0){k0=t[i];const x=inb(kr(k0),kc(k0))?cell(kr(k0),kc(k0)):null;g=x&&x.obb&&(x.ks==='civic'||x.ks==='pub')?1.5:0;}
       if(g)for(let v=i*3;v<i*3+3;v++)C.setXYZ(v,C.getX(v)*g,C.getY(v)*g,C.getZ(v)*g*1.05);}C.needsUpdate=true;}}catch(e){console.warn('obj color',e);}return r;};}
