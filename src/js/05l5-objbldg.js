@@ -15,15 +15,25 @@ const OBJB={
 function objbStyle(o){const id=typeof lmkOf==='function'?lmkOf(o):null;return OBJB[OBJB.of[id]||'block'];}
 /* 층수는 이름이 아니라 자리로 정한다: 90도 돌려 겹치는 거점들(대칭 지도)은 같은 층수라야 어느 세력에도 치우치지 않는다 */
 function objbFl(map,objs,o){const n=map.length;let r=o.r,c=o.c,b=o;for(let i=0;i<3;i++){[r,c]=[c,n-1-r];const q=objs.find(x=>x.r===r&&x.c===c);if(q&&q.r*n+q.c<b.r*n+b.c)b=q;}return objbStyle(b);}
+/* 물가 거점은 물가와 나란한 한 줄만 건물로 짓는다: 나머지 줄은 차가 지나는 부두(발자국 o.fp도 줄인다) */
+function objbShore(map,o,f){if(f.n<4)return;const w=(r,c)=>{const y=map[r]&&map[r][c];return y&&y.t==='water'?1:0;};let h=0,v=0;for(let c=f.c0;c<=f.c1;c++)h+=w(f.r0-1,c)+w(f.r1+1,c);for(let r=f.r0;r<=f.r1;r++)v+=w(r,f.c0-1)+w(r,f.c1+1);
+  if(h)f.r0=f.r1=o.r;if(v&&!h||h&&v>h)f.c0=f.c1=o.c;f.n=(f.r1-f.r0+1)*(f.c1-f.c0+1);}
 /* 거점 하나를 건물로. 이미 건물이면 외벽 종류와 층수만 맞춘다 */
 function objbMake(map,o,i,objs){const x=map[o.r][o.c];if(x.stn||x.br||x.rv||x.rail||x.t==='water'||x.t==='rubble')return false;const ks=objbStyle(o)[0],[,lo,hi]=objbFl(map,objs,o),f0=o.fp||{r0:o.r,r1:o.r,c0:o.c,c1:o.c,n:1};
   if(x.t==='bldg'){const f=Math.max(lo,Math.min(hi,x.f));for(const row of map)for(const y of row)if(y.t==='bldg'&&(y===x||x.blk!=null&&y.blk===x.blk)){y.ks=ks;y.obb=1;delete y.ind;if(y===x||y.f===x.f){y._f=f;}}
     for(const row of map)for(const y of row)if(y._f!=null){y.f=y._f;y.bmax=8+y.f*3;y.bhp=y.bmax;delete y._f;}return true;}
-  if(x.t==='road')return false;const L=[];for(let r=f0.r0;r<=f0.r1;r++)for(let c=f0.c0;c<=f0.c1;c++){const y=map[r]&&map[r][c];if(!y||y.t==='road'||y.t==='water'||y.t==='bldg'||y.br||y.rv||y.rail||y.stn)return false;L.push(y);}
+  if(x.t==='road')return false;objbShore(map,o,f0);const L=[];for(let r=f0.r0;r<=f0.r1;r++)for(let c=f0.c0;c<=f0.c1;c++){const y=map[r]&&map[r][c];if(!y||y.t==='road'||y.t==='water'||y.t==='bldg'||y.br||y.rv||y.rail||y.stn)return false;L.push(y);}
   const f=Math.max(lo,Math.min(hi,lo+(L.length>=9?1:0)));
   for(const y of L){y.t='bldg';y.blk=900001+i*7;y.f=f;y.bmax=8+f*3;y.bhp=y.bmax;y.ks=ks;y.obb=1;y.lk=x.lk;y.lkc=x.lkc||'#d8d2c4';for(const k of ['lot','yard','sq','mead','wild','crop','court','field','fy','site','dirt','hill','bank','ind','dist'])delete y[k];}
   return true;}
-{const _gm=genMap;genMap=function(){const out=_gm.apply(this,arguments);try{out.objs.forEach((o,i)=>objbMake(out.map,o,i,out.objs));}catch(e){if(typeof console!=='undefined')console.warn('objb',e);}return out;};}
+/* 새로 선 건물 둘레 한 칸은 앞마당(차가 지나는 길): 주차장이면 비운다. 예전에는 거점 칸을 가로질러 다녔다 */
+function objbYard(map,objs){for(const o of objs){const f=o.fp||{r0:o.r,r1:o.r,c0:o.c,c1:o.c};for(let r=f.r0-1;r<=f.r1+1;r++)for(let c=f.c0-1;c<=f.c1+1;c++){const y=map[r]&&map[r][c];if(y&&y.t==='plaza'&&y.lot)delete y.lot;}}}
+/* 새로 선 건물 곁의 작은 연못(넉 칸까지)은 광장 바닥으로 메운다: 건물과 연못 사이가 막혀 차가 먼 길로 돌아가던 것 */
+function objbPond(map,objs){const n=map.length,W=(r,c)=>{const y=map[r]&&map[r][c];return y&&y.t==='water'&&!y.br&&!y.rv?y:null;};
+  for(const o of objs){const f=o.fp||{r0:o.r,r1:o.r,c0:o.c,c1:o.c};for(let r=f.r0-1;r<=f.r1+1;r++)for(let c=f.c0-1;c<=f.c1+1;c++){if(!W(r,c))continue;const L=[[r,c]],S=new Set([r*n+c]);
+    for(let i=0;i<L.length&&L.length<=4;i++)for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){const q=L[i][0]+a,w=L[i][1]+b,k=q*n+w;if(W(q,w)&&!S.has(k)){S.add(k);L.push([q,w]);}}
+    if(L.length<=4)for(const [q,w] of L)map[q][w].t='plaza';}}}
+{const _gm=genMap;genMap=function(){const out=_gm.apply(this,arguments);try{const nb=[];out.objs.forEach((o,i)=>{const was=out.map[o.r][o.c].t==='bldg';if(objbMake(out.map,o,i,out.objs)&&!was)nb.push(o);});objbYard(out.map,nb);objbPond(out.map,nb);}catch(e){if(typeof console!=='undefined')console.warn('objb',e);}return out;};}
 
 /* ---------- 병사는 차량을 뚫지 않는다 ----------
    움직이거나 서 있는 차량(아군·적·부서진 차) 차체 안으로는 걸어 들어가지 않고 둘레로 돌아간다. 차가 다가와 겹치면 옆으로 비켜난다.
@@ -42,7 +52,9 @@ function mvbOut(o,x,z){const dx=x-o.x,dz=z-o.z;let l=dx*o.c+dz*o.n,w=-dx*o.n+dz*
   // 돌아가는 쪽: 가려는 곳에 가까운 모서리로
   const gx=nx+(nx-m.x)*20-o.x,gz=nz+(nz-m.z)*20-o.z,gl=gx*o.c+gz*o.n,gw=-gx*o.n+gz*o.c;let sg=side?Math.sign(gl-l)||1:Math.sign(gw-w)||1;if(m.mvS&&(G.time||0)<m.mvT)sg=m.mvS;else m.mvS=sg;m.mvT=(G.time||0)+1.5;
   const [ax,az]=side?[o.c*sg,o.n*sg]:[-o.n*sg,o.c*sg];const px=m.x+ax*st,pz=m.z+az*st;
-  return !mvbIn(px,pz)&&menClear(u,m.x,m.z,px,pz)?[px,pz]:[m.x,m.z];};}
+  if(!MVB.off&&!mvbIn(px,pz)&&menClear(u,m.x,m.z,px,pz)){m.mvK=0;return [px,pz];}
+  // 벽과 차 사이에 끼었다: 반대쪽으로 돌아 보고, 그래도 1.5초 넘게 막히면 차에 바짝 붙어 비집고 지나간다
+  const tn=G.time||0;if(!m.mvK||tn-m.mvL>1)m.mvK=tn;m.mvL=tn;if(tn-m.mvK>.5&&tn-m.mvK<.7)m.mvS=-sg;return MVB.off||tn-m.mvK>1.5?[nx,nz]:[m.x,m.z];};}
 /* 차가 와서 겹치면 옆으로 비켜난다(한 번에 순간 이동하지 않고 뛰는 빠르기로) */
 regHook('rtTick',14.5,'tick:men-veh',function(dt){if(!G||!G.units)return;for(const u of G.units){if(!u._men||u.inv!=null||u.ride!=null||UT[u.type].cls!=='inf')continue;for(const m of u._men){if(m.dead||m.down||m.gone)continue;const o=mvbIn(m.x,m.z);if(!o)continue;
     const [x,z]=mvbOut(o,m.x,m.z),d=Math.hypot(x-m.x,z-m.z),s=Math.min(d,.55*dt);if(d<1e-5)continue;const nx=m.x+(x-m.x)/d*s,nz=m.z+(z-m.z)/d*s;if(menClear(u,m.x,m.z,nx,nz)){m.x=nx;m.z=nz;m.spd=Math.max(m.spd||0,s/dt);}}}});
