@@ -14,7 +14,9 @@ const SAP={off:0,min:4,plant:7,fuse:6,away:1.5,cost:1,rad:1.1,hurt:7,reach:.28,m
 const sapKind=f=>!f?null:SAP.boom[f.k]?'boom':SAP.undo[f.k]?'undo':null;
 const sapFort=id=>(G.forts||[]).find(f=>f.id===id)||null;
 const sapHalf=f=>Math.min(.5,Math.max(FORT[f.k].len,FORT[f.k].w)/2);
-const sapBusy=u=>u.job||u.demo||u.sap||u.brFix||u.mh||u.tunDig||u.cqb||u.pax||u.inV||u.tun||u.bsm||u.brk||u.climb||u.post;
+/* 바로 곁에 적 땅굴 입구가 있으면 그것부터 무너뜨린다(05n-under) */
+const sapTun=u=>(G.tun||[]).some(T=>!T.dead&&T.prog>=1&&hostile(T.nat,u.nat)&&[T.a,T.b].some(e=>Math.hypot(e[0]-u.x,e[1]-u.z)<1));
+const sapBusy=u=>sapTun(u)||u.job||u.demo||u.sap||u.brFix||u.mh||u.tunDig||u.cqb||u.pax||u.inV||u.tun||u.bsm||u.brk||u.climb||u.post;
 /* 시설 가장자리에서 가장 가까운, 설 수 있는 자리 */
 function sapStand(u,f){if(f.k==='fortb')return walkable(u,f.x,f.z)?[f.x,f.z]:null;const R=sapHalf(f)+.12,a0=Math.atan2(u.z-f.z,u.x-f.x);
   for(const r of [R,R+.15,R*.5])for(const o of [0,.5,-.5,1,-1,1.6,-1.6,2.3,-2.3,3.14]){const x=f.x+Math.cos(a0+o)*r,z=f.z+Math.sin(a0+o)*r;if(walkable(u,x,z))return [x,z];}
