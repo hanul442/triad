@@ -44,7 +44,9 @@ try {
   page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
   page.on('pageerror', e => errors.push('pageerror: ' + (e.stack || e.message || e)));
   await page.goto(base + '/index.html', { waitUntil: 'load' });
-  await page.waitForFunction(() => typeof specStart === 'function' && typeof specBegin === 'function', null, { timeout: 30000 });
+  // 첫 화면이 뒤에 3D 전투를 그리느라 셰이더를 준비하는 동안 쪽이 통째로 멈춘다. 그래픽카드가 없으면 빠른 기계도 20초, 느린 CI 기계는 30초를 넘긴다.
+  // 이 시험은 오류를 보는 것이지 빠르기를 재는 것이 아니므로 넉넉히 기다린다
+  await page.waitForFunction(() => typeof specStart === 'function' && typeof specBegin === 'function', null, { timeout: 120000 });
   await page.evaluate(([size, seed]) => { specStart({ size, seed }); specBegin(); }, [SIZE, SEED]);
   const t0 = Date.now(), cap = Math.max(300, SECS * 15) * 1000;   // CI 소프트웨어 WebGL에서 게임 60초에 실제 ~6분 걸린다
   let st = null;

@@ -42,15 +42,16 @@ function v3CityDetailBuild(){
         if(!sE)parapet.push({x:x1-pt/2,y:topY+ph/2,z:(z0+ne+z1-se)/2,sx:pt,sy:ph,sz:d-ne-se,col:pCol});
         for(const [a,e] of ch)parapet.push({x:(e<0?x0:x1)-e*.19,y:topY+ph/2,z:(a<0?z0:z1)-a*.19,sx:.566,sy:ph,sz:pt,ry:a*e*Math.PI/4,col:pCol});
 
+        const rfc=typeof refCell==='function'&&refCell(r,c);   // 사진대로 지은 거점 지붕에는 얹지 않는다
         // 2. 옥상 원통형 물탱크(일부 건물, 지지 프레임 포함)
-        if(!x.lm&&!baseTiles.has(k)&&x.f>=2&&H(410)<.28){
+        if(!x.lm&&!rfc&&!baseTiles.has(k)&&x.f>=2&&H(410)<.28){
           const tx=cx+(H(411)-.5)*.42,tz=cz+(H(412)-.5)*.42;
           const tr=.055+H(413)*.022,th=.085+H(414)*.035;
           tank.push({x:tx,y:topY+th/2+.022,z:tz,sx:tr,sy:th,sz:tr,col:H(415)<.45?'#4c6e8a':'#a8aeb2'});
           duct.push({x:tx,y:topY+.011,z:tz,sx:tr*1.6,sy:.022,sz:tr*1.6,col:'#4c5052'});
         }
         // 3. 옥상 금속 환기덕트 / 공조기 파이프
-        if(!x.lm&&!baseTiles.has(k)&&x.f>=3&&H(420)<.42){
+        if(!x.lm&&!rfc&&!baseTiles.has(k)&&x.f>=3&&H(420)<.42){
           const dx=cx+(H(421)-.5)*.38,dz=cz+(H(422)-.5)*.38,ew=H(423)>.5;
           duct.push({x:dx,y:topY+.022,z:dz,sx:ew?.24:.05,sy:.036,sz:ew?.05:.24,col:'#7e8588'});
         }

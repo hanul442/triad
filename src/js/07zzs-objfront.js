@@ -12,7 +12,7 @@ function obfMats(){if(V3.obfM)return V3.obfM;const T=V3.T,S=(c,r,o)=>{const m=ne
   if(typeof txWall==='function'&&typeof txOn==='function'&&txOn()){txWall(M.stone,6,1.6,.7,1);txWall(M.pale,6,1.6,.6,1);txWall(M.base,1,1.6,.9,1);}return M;}
 function obfFront(c){const o=c.o,x=c.x,f=c.fp,M=obfMats(),id=c.id,civ=OBF_ST[id],st=civ?M.stone:M.pale,low=x.ks==='ware'||x.ks==='factory',glass=x.ks==='office',top=c.top,nf=Math.max(1,Math.round(bldgH(x))),FH=FLOOR_H,dmg=1-x.bhp/x.bmax;if(dmg>.35)return;
   const wx=(f.c0+f.c1+1)/2,wz=(f.r0+f.r1+1)/2;let fi=0;
-  for(const F of c.faces()){const len=F.half*2-.16,d=F.dist,P=F.g;fi++;if(c.ref&&/^(cathedral|church|broadcast|station|library|hangar|apron|ammo)$/.test(id))continue;   // 레퍼런스 정면은 저마다의 벽을 쓴다
+  for(const F of c.faces()){const len=F.half*2-.16,d=F.dist,P=F.g;fi++;if(c.ref&&/^(cathedral|church|broadcast|station|library|hangar|apron|ammo|hospital|fire|school|stadium|airport|terminal|mall|power)$/.test(id))continue;   // 레퍼런스 정면은 저마다의 벽을 쓴다
     // 받침돌, 층 띠, 처마
     c.box(.03,.075,len+.05,M.base,d+.008,.05,0,P);
     if(!low&&!glass){c.box(.022,.022,len+.04,st,d+.008,.06+FH-.012,0,P);if(nf>2)c.box(.016,.016,len+.03,st,d+.006,.06+(nf-1)*FH-.008,0,P);}

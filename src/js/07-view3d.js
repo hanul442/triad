@@ -325,7 +325,7 @@ function v3BuildCity(){const T=V3.T,g=V3.G.city;v3Clear(g);const WS=Array.from({
       if(!rfc&&ks==='ware'&&dmg<.4){const ew=x1-x0>=z1-z0;for(let i=0;i<3;i++){const t0=(i+.5)/3;gab.push({x:ew?(x0+x1)/2:x0+(x1-x0)*t0,y:.06+h,z:ew?z0+(z1-z0)*t0:(z0+z1)/2,sx:ew?x1-x0-.04:(x1-x0)/3-.04,sz:ew?(z1-z0)/3-.04:z1-z0-.04,ry:ew?0:Math.PI/2,sy:.45,k,col:i%2?'#8c9194':'#7d8387'});}}   // 톱날 지붕
       if(!rfc&&!rk&&ks==='factory'&&dmg<.4&&v3Hash(k,15)<.35)chim.push([cx+(v3Hash(k,16)-.5)*.4,.06+h,cz+(v3Hash(k,17)-.5)*.4,.6+v3Hash(k,18)*.5,k]);   // 굴뚝
       if(ks==='tower'&&x.f>=12&&dmg<.4&&v3Hash(k,19)<.3)chim.push([cx+.25,.06+h,cz-.25,.35,k,1]);   // 옥상 안테나
-      for(let i=0;i<3;i++)if(v3Hash(k,20+i)<(ks==='ware'||ks==='house'?.15:.5)&&dmg<.4)ac.push([cx+(v3Hash(k,22+i)-.5)*.6,.06+h,cz+(v3Hash(k,24+i)-.5)*.6,v3Hash(k,26+i),k]);
+      if(!rfc)for(let i=0;i<3;i++)if(v3Hash(k,20+i)<(ks==='ware'||ks==='house'?.15:.5)&&dmg<.4)ac.push([cx+(v3Hash(k,22+i)-.5)*.6,.06+h,cz+(v3Hash(k,24+i)-.5)*.6,v3Hash(k,26+i),k]);
       if(dmg>.25)for(let i=0;i<Math.round(dmg*8);i++){const a=v3Hash(k,30+i)*6.283;rub.push([cx+Math.cos(a)*.5,.03,cz+Math.sin(a)*.5,.08+v3Hash(k,40+i)*.08,v3Hash(k,50+i)*3,k]);}}
     else if(x.t==='rubble'){for(let i=0;i<34;i++){const a=v3Hash(k,60+i)*6.283,rr=Math.sqrt(v3Hash(k,70+i))*.46;rub.push([cx+Math.cos(a)*rr,.01,cz+Math.sin(a)*rr,.025+Math.pow(v3Hash(k,80+i),2)*.09,v3Hash(k,90+i)*3,k]);}
       if(v3Hash(k,99)<.7){const ox=cx+(v3Hash(k,98)-.5)*.4,oz=cz+(v3Hash(k,97)-.5)*.4,w=.12+v3Hash(k,96)*.14;box(ox-w,ox+w,oz-.1,oz+.1,.02,FLOOR_H*(.5+v3Hash(k,95)*1.4),k,col.set('#8b857a'),v3Hash(k,94)*8,0,null);}}}
