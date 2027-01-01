@@ -34,7 +34,7 @@ regWrap('rtPick',7010,'war-at',function(next,u){const b=next(u);if(WAR.off||UT[u
 /* ---------- 4) 인력 ---------- */
 const mpOn=n=>!WAR.off&&G&&!G.camp&&!G.scn&&G.nats[n]&&isAI(n);
 const mpOf=n=>{const q=G.nats[n];return q.mp??(q.mp=WAR.mp.base);};
-function mpNeed(t){const d=UT[t];if(!d||d.fly)return 0;return MEN_N[t]||(typeof VCREW==='object'&&VCREW[t])||(d.cls==='veh'?2:4);}
+function mpNeed(t){const d=UT[t];if(!d||d.fly||d.logi||t==='amb')return 0;return MEN_N[t]||(typeof VCREW==='object'&&VCREW[t])||(d.cls==='veh'?2:4);}   // 보급·구난·급유·구급 차량은 전투 인력을 쓰지 않는다: 인력이 바닥나도 고치고 나를 수는 있어야 한다
 function mpAdd(n,k){if(mpOn(n))G.nats[n].mp=Math.max(0,Math.min(WAR.mp.max,mpOf(n)+k));}
 {const _b=buy;buy=function(n,type){if(!mpOn(n))return _b.apply(this,arguments);const k=mpNeed(type);if(mpOf(n)<k){G.nats[n].mpS=G.time||0;return null;}const u=_b.apply(this,arguments);if(u)G.nats[n].mp-=k;return u;};}
 /* 거점을 새로 먹으면(한 거점은 2분에 한 번) 그 동네에서 사람을 모은다 */
