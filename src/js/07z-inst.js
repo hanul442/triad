@@ -37,7 +37,7 @@ function instGather(scene,cam){const T=V3.T;if(!INST.root){INST.root=new T.Group
   const list=[];
   for(const m of INST.set){let o=m,vis=true;while(o.parent){if(!o.visible)vis=false;o=o.parent;}if(!o.visible)vis=false;
     if(o!==scene){m.userData.inst++;if(m.userData.inst>300)INST.set.delete(m);continue;}m.userData.inst=0;   // 장면에서 빠진 지 오래면 잊는다
-    if(!vis)continue;sp.center.setFromMatrixPosition(m.matrixWorld);if(!fr.intersectsSphere(sp))continue;
+    if(!vis||m.userData.rh)continue;sp.center.setFromMatrixPosition(m.matrixWorld);if(!fr.intersectsSphere(sp))continue;
     const g=instGroup(m);g.n++;list.push(m);}
   for(const g of INST.grp.values()){if(g.n)instEnsure(g,g.n);g.used=g.n;g.n=0;}
   for(const m of list){const g=instGroup(m);g.im.setMatrixAt(g.n++,m.matrixWorld);}

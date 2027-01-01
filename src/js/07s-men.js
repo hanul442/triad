@@ -23,7 +23,7 @@ function v3MenAnim(o,uu,dt,now,fa){const M=uu._men,S=o.userData.sold;const ox=o.
     if(pz==='lean')pz=(m.leanS||1)>0?'leanR':'leanL';
         const rig=typeof gaitPose==='function'&&fig.userData.tor&&fig.userData.tor.userData.rec;
     if(rig){if(s.pw!==pz){s.pw=pz;s.pwt=0;}s.pwt=(s.pwt||0)+dt;const q=s.pwt>.14||!s.g||pz==='down'?pz:s.g.pose;   // 잠깐 스치는 자세는 무시
-      gaitPose(fig,s,q,s.spd/MU/(fig.scale.x||1),mvA+fig.rotation.y,dt,now);}
+      gaitPose(fig,s,q,s.spd/MU/(fig.scale.x||1),mvA+fig.rotation.y,dt,now,m);}
     else if(typeof v3FigPose==='function'){const U=fig.userData;if(U.pose!==pz){if(s.pw!==pz){s.pw=pz;s.pwt=0;}s.pwt=(s.pwt||0)+dt;
       if(s.pwt>.14||pz==='crawl'||pz==='crawl2'||U.pose==='crawl'||U.pose==='crawl2')v3FigPose(fig,pz);}else s.pw=pz;}
     else{const tilt=prone?-1.42:0;fig.rotation.z+=(tilt-fig.rotation.z)*Math.min(1,dt*7);const sy=kneel?.72:1;fig.scale.y+=(sy-fig.scale.y)*Math.min(1,dt*7);}

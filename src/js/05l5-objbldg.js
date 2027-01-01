@@ -13,15 +13,17 @@ const OBJB={
     dome:'stone',temple:'stone',library:'stone',townhall:'stone',school:'stone',cathedral:'stone',church:'low',castle:'stone',belltower:'low',square:'low',chalet:'low',rescue:'low',halt:'low',market:'low',station:'stone',
     hospital:'block',police:'block',fire:'block',milhq:'block',commtower:'block',celltower:'block',radar:'block',weather:'block',lookout:'block',beacon:'block',lighthouse:'block',firetower:'block',helipad:'block',checkpoint:'block',cablecar:'block'}};
 function objbStyle(o){const id=typeof lmkOf==='function'?lmkOf(o):null;return OBJB[OBJB.of[id]||'block'];}
+/* 층수는 이름이 아니라 자리로 정한다: 90도 돌려 겹치는 거점들(대칭 지도)은 같은 층수라야 어느 세력에도 치우치지 않는다 */
+function objbFl(map,objs,o){const n=map.length;let r=o.r,c=o.c,b=o;for(let i=0;i<3;i++){[r,c]=[c,n-1-r];const q=objs.find(x=>x.r===r&&x.c===c);if(q&&q.r*n+q.c<b.r*n+b.c)b=q;}return objbStyle(b);}
 /* 거점 하나를 건물로. 이미 건물이면 외벽 종류와 층수만 맞춘다 */
-function objbMake(map,o,i){const x=map[o.r][o.c];if(x.stn||x.br||x.rv||x.rail||x.t==='water'||x.t==='rubble')return false;const [ks,lo,hi]=objbStyle(o),f0=o.fp||{r0:o.r,r1:o.r,c0:o.c,c1:o.c,n:1};
+function objbMake(map,o,i,objs){const x=map[o.r][o.c];if(x.stn||x.br||x.rv||x.rail||x.t==='water'||x.t==='rubble')return false;const ks=objbStyle(o)[0],[,lo,hi]=objbFl(map,objs,o),f0=o.fp||{r0:o.r,r1:o.r,c0:o.c,c1:o.c,n:1};
   if(x.t==='bldg'){const f=Math.max(lo,Math.min(hi,x.f));for(const row of map)for(const y of row)if(y.t==='bldg'&&(y===x||x.blk!=null&&y.blk===x.blk)){y.ks=ks;y.obb=1;delete y.ind;if(y===x||y.f===x.f){y._f=f;}}
     for(const row of map)for(const y of row)if(y._f!=null){y.f=y._f;y.bmax=8+y.f*3;y.bhp=y.bmax;delete y._f;}return true;}
   if(x.t==='road')return false;const L=[];for(let r=f0.r0;r<=f0.r1;r++)for(let c=f0.c0;c<=f0.c1;c++){const y=map[r]&&map[r][c];if(!y||y.t==='road'||y.t==='water'||y.t==='bldg'||y.br||y.rv||y.rail||y.stn)return false;L.push(y);}
   const f=Math.max(lo,Math.min(hi,lo+(L.length>=9?1:0)));
   for(const y of L){y.t='bldg';y.blk=900001+i*7;y.f=f;y.bmax=8+f*3;y.bhp=y.bmax;y.ks=ks;y.obb=1;y.lk=x.lk;y.lkc=x.lkc||'#d8d2c4';for(const k of ['lot','yard','sq','mead','wild','crop','court','field','fy','site','dirt','hill','bank','ind','dist'])delete y[k];}
   return true;}
-{const _gm=genMap;genMap=function(){const out=_gm.apply(this,arguments);try{out.objs.forEach((o,i)=>objbMake(out.map,o,i));}catch(e){if(typeof console!=='undefined')console.warn('objb',e);}return out;};}
+{const _gm=genMap;genMap=function(){const out=_gm.apply(this,arguments);try{out.objs.forEach((o,i)=>objbMake(out.map,o,i,out.objs));}catch(e){if(typeof console!=='undefined')console.warn('objb',e);}return out;};}
 
 /* ---------- 병사는 차량을 뚫지 않는다 ----------
    움직이거나 서 있는 차량(아군·적·부서진 차) 차체 안으로는 걸어 들어가지 않고 둘레로 돌아간다. 차가 다가와 겹치면 옆으로 비켜난다.
