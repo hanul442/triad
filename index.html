@@ -31289,7 +31289,7 @@ function csmSnap(L,x,z,off,ext){const v=CSM.v||(CSM.v=[0,1,2,3].map(()=>new V3.T
 function csmBox(L,e){const c=L.shadow.camera;if(c.right!==e){c.left=-e;c.right=e;c.top=e;c.bottom=-e;c.updateProjectionMatrix();}}
 /* 매 화면: 가까운 지도를 맞추고 그 반폭을 돌려준다(0이면 예전 방식) */
 function csmFit(s,pe,now){const F=CSM.far;if(!F)return 0;const on=csmOn();if(F.visible!==on){F.visible=F.castShadow=on;CSM.t=-1e9;}if(!on||V3.press)return 0;
-  const ms=filmQ()>1?2048:1536,sh=V3.sun.shadow;if(sh.mapSize.x!==ms){sh.mapSize.set(ms,ms);if(sh.map){sh.map.dispose();sh.map=null;}}
+  const q=filmQ(),ms=q>1?2048:q>0?1536:1024,sh=V3.sun.shadow;if(sh.mapSize.x!==ms){sh.mapSize.set(ms,ms);if(sh.map){sh.map.dispose();sh.map=null;}}
   const sa=V3.sunAng||0,off=[-12*sa-4,18-Math.abs(sa)*10,8],e=Math.round(Math.max(3.6,Math.min(22,s.d*.6+1.2))*2)/2,f=e*.3*Math.cos(pe),fx=-Math.sin(s.yaw),fz=-Math.cos(s.yaw);
   csmSnap(V3.sun,s.x+fx*f,s.z+fz*f,off,e);csmBox(V3.sun,e);
   const x=s.x+fx*12,z=s.z+fz*12,age=now-CSM.t;if(age<0||age>1500||Math.hypot(x-CSM.x,z-CSM.z)>7||CSM.sa!==sa&&age>300){CSM.t=now;CSM.x=x;CSM.z=z;CSM.sa=sa;csmSnap(F,x,z,off.map(v=>v*1.6),CSM.ext);csmBox(F,CSM.ext);F.shadow.needsUpdate=true;}
