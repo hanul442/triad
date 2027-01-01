@@ -5,8 +5,8 @@
 const OBF={out:.04,on:1};
 const OBF_ST={dome:'civic',temple:'civic',library:'civic',townhall:'civic',cathedral:'civic',castle:'civic',station:'civic',school:'civic',church:'civic',belltower:'civic'};
 function obfTrim(c){const f=c.fp,T=V3.T,x0=f.c0-OBF.out,x1=f.c1+1+OBF.out,z0=f.r0-OBF.out,z1=f.r1+1+OBF.out,b=new T.Box3();c.g.updateMatrixWorld(true);const L=[];
-  c.g.traverse(q=>{if(!q.isMesh||!q.geometry)return;let p=q.parent;while(p&&p!==c.F&&p!==c.g)p=p.parent;if(p!==c.F&&!(q.material&&q.material.emissiveMap&&q.material.emissiveMap===q.material.map)){L.push(q);return;}   // 벽에 겹쳐 붙인 옛 장식은 간판만 남긴다
-    b.setFromObject(q);if(b.min.x<x0||b.max.x>x1||b.min.z<z0||b.max.z>z1)L.push(q);});for(const q of L){q.parent.remove(q);const i=c.blink.indexOf(q);if(i>=0)c.blink.splice(i,1);}}
+  c.g.traverse(q=>{if(!q.isMesh||!q.geometry)return;b.setFromObject(q);if(b.max.y<c.top+.03&&!(q.material&&q.material.emissiveMap&&q.material.emissiveMap===q.material.map)){L.push(q);return;}   // 벽에 겹쳐 붙인 옛 장식은 간판만 남기고, 지붕 위 모양(돔·첨탑·굴뚝)은 둔다
+    if(b.min.x<x0||b.max.x>x1||b.min.z<z0||b.max.z>z1)L.push(q);});for(const q of L){q.parent.remove(q);const i=c.blink.indexOf(q);if(i>=0)c.blink.splice(i,1);}}
 function obfMats(){if(V3.obfM)return V3.obfM;const T=V3.T,S=(c,r,o)=>{const m=new T.MeshStandardMaterial(Object.assign({color:c,roughness:r,metalness:0},o||{}));v3FowMat(m);return m;};
   const M=V3.obfM={stone:S('#cfc6b2',.9),pale:S('#d9d8d2',.85),base:S('#7d786e',.95),wood:S('#4b3524',.7),dark:S('#0c0c0d',1),metal:S('#4c5256',.5,{metalness:.6}),brass:S('#a07d3a',.4,{metalness:.7}),lamp:S('#ffe2a8',.6,{emissive:'#ffcf85',emissiveIntensity:.9}),glass:S('#33444f',.12,{metalness:.35})};
   if(typeof txWall==='function'&&typeof txOn==='function'&&txOn()){txWall(M.stone,6,1.6,.7,1);txWall(M.pale,6,1.6,.6,1);txWall(M.base,1,1.6,.9,1);}return M;}
