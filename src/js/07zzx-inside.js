@@ -3,9 +3,9 @@
    공중에 남았다. 지금은 재질 셰이더에서 보고 있는 건물 한 채의 자르는 높이 위쪽 조각을 버린다: 무엇이 붙어 있든 함께 걷히고,
    그물을 다시 만들지 않아 렉이 없다. 안쪽(벽·칸막이·계단·가구)은 그 건물 몫만 작은 그물 하나로 만든다.
    관전 중 '실내 보기' 단추나 I 키. 화면 가운데에 가장 가까운, 병사가 든 건물을 고른다. */
-const INS={on:0,box:{value:null},y:{value:0},sig:'',g:null,t:0,R:3.2};
+const INS={on:0,box:{value:null},y:{value:0},y0:{value:0},sig:'',g:null,t:0,R:3.2};
 function insClip(mat){const b=mat.onBeforeCompile,k0=mat.customProgramCacheKey;mat._ins=1;if(!INS.box.value)INS.box.value=new V3.T.Vector4();
-  mat.onBeforeCompile=function(sh){if(b)b.apply(this,arguments);if(!sh.fragmentShader.includes('#include <clipping_planes_fragment>'))return;sh.uniforms.insB=INS.box;sh.uniforms.insY=INS.y;
+  mat.onBeforeCompile=function(sh){if(b)b.apply(this,arguments);if(!sh.fragmentShader.includes('#include <clipping_planes_fragment>'))return;sh.uniforms.insB=INS.box;sh.uniforms.insY=mat===V3.M.slab?INS.y0:INS.y;
     sh.vertexShader='varying vec3 vIns;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n{vec4 iq=vec4(transformed,1.);\n#ifdef USE_INSTANCING\niq=instanceMatrix*iq;\n#endif\nvIns=(modelMatrix*iq).xyz;}');
     sh.fragmentShader='varying vec3 vIns;uniform vec4 insB;uniform float insY;\n'+sh.fragmentShader.replace('#include <clipping_planes_fragment>','if(insY>0.&&vIns.y>insY&&vIns.x>insB.x&&vIns.x<insB.y&&vIns.z>insB.z&&vIns.z<insB.w)discard;\n#include <clipping_planes_fragment>');};
   mat.customProgramCacheKey=function(){return k0.call(this)+'I';};}
@@ -20,12 +20,12 @@ function insRect(r,c){const b=G.map[r][c].blk,same=(a,d)=>inb(a,d)&&G.map[a][d].
 function insPick(){const s=V3.cs,vs=G.fog?visSet(G.viewer):null;let b=null,bd=INS.R+Math.min(3,s.d*.12);
   for(const u of G.units){if(UT[u.type].cls!=='inf'||u.inV||G.fog&&!seen(u,G.viewer,vs))continue;const x=cell(u.r,u.c);if(x.t!=='bldg')continue;const d=Math.hypot(u.x-s.x,u.z-s.z)-(INS.u===u.id?.8:0);if(d<bd){bd=d;b=u;}}
   if(b)INS.u=b.id;else INS.u=null;return b?{r:b.r,c:b.c,lv:Math.max(0,Math.min(Math.floor(curFl(b)+.05),roofFl(cell(b.r,b.c))-1))}:null;}
-function insDrop(){if(INS.g){V3.scene.remove(INS.g);INS.g.traverse(o=>{if(o.geometry)o.geometry.dispose();});INS.g=null;}INS.y.value=0;INS.sig='';}
+function insDrop(){if(INS.g){V3.scene.remove(INS.g);INS.g.traverse(o=>{if(o.geometry)o.geometry.dispose();});INS.g=null;}INS.y.value=INS.y0.value=0;INS.sig='';}
 function insBuild(p){const q=insRect(p.r,p.c),T=V3.T;const D={P:[],C:[],K:[]},L=[],sh=new T.Color('#b4afa6');const g=new T.Group();let a=null;
   for(let r=q.r0;r<=q.r1;r++)for(let c=q.c0;c<=q.c1;c++){const x=G.map[r][c];if(roofFl(x)<=p.lv)continue;const b=bldgBox(r,c);a=a?[Math.min(a[0],b[0]),Math.max(a[1],b[1]),Math.min(a[2],b[2]),Math.max(a[3],b[3])]:b.slice();
     insTile(D,r,c,x,b,p.lv,sh,q);}
   if(!a)return insDrop();insAll();v3FloorMesh(g,D,L);g.traverse(o=>{if(o.isMesh)o.receiveShadow=false;});   // 걷어 낸 지붕의 그림자가 방 바닥을 까맣게 덮지 않게
-  V3.scene.add(g);INS.g=g;const e=.16;INS.box.value.set(a[0]-e,a[1]+e,a[2]-e,a[3]+e);INS.y.value=.06+p.lv*FLOOR_H+FLOOR_H*CUT_SILL;}
+  V3.scene.add(g);INS.g=g;const e=.16;INS.box.value.set(a[0]-e,a[1]+e,a[2]-e,a[3]+e);INS.y.value=.06+p.lv*FLOOR_H+FLOOR_H*CUT_SILL;INS.y0.value=.0605;}   // 건물 밑 기초판(윗면 .07)은 방 바닥(.062)을 덮지 않게 걷는다
 function insHide(v){for(const k of ['fpvG','fpvP','occG'])if(V3[k])V3[k].visible=!v;}   // 도면식 겹침 표시는 진짜 안이 보이는 동안 끈다
 /* 칸 하나의 속: 바닥과 계단은 예전 단면 코드(v3CutTile)를 쓰고, 같은 건물로 이어진 칸 사이 벽은 가운데를 터서 방을 잇는다. 가구를 더한다 */
 function insTile(D,r,c,x,b,lv,sh,q){const T=V3.T,k=key(r,c);v3CutTile(D,[],r,c,x,b[0],b[1],b[2],b[3],lv,bldgH(x)*FLOOR_H,sh);
