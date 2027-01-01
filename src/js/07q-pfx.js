@@ -29,7 +29,7 @@ void main(){
   }else if(a4.w>2.5){
     vec3 vel=a1.xyz*exp(-d*age)+vec3(0.0,a2.w*age,0.0);vec2 dv=(modelViewMatrix*vec4(vel,0.0)).xy;float L=length(dv);
     vec2 dir=L>1e-4?dv/L:vec2(1.0,0.0);vec2 nr=vec2(-dir.y,dir.x);mv.xy+=dir*c.x*(s+L*0.035)+nr*c.y*s*0.5;r=0.0;
-  }else{float cs=cos(r),sn=sin(r);vec2 o=mat2(cs,sn,-sn,cs)*c*s;mv.xy+=o;if(a4.w<0.5)vSoft=clamp((p.y+dot(viewMatrix[1].xy,o)-(uEl>0.5?a0.y-0.1:0.0))/(0.16*s+0.02),0.0,1.0);}
+  }else{float cs=cos(r),sn=sin(r);vec2 o=mat2(cs,sn,-sn,cs)*c*s;mv.xy+=o;if(a4.w<2.5)vSoft=clamp((p.y+dot(viewMatrix[1].xy,o)-(uEl>0.5?a0.y-0.1:0.0))/(0.16*s+0.02),0.0,1.0);}
   gl_Position=projectionMatrix*mv;vFog=-mv.z;
   vUv=uv*0.5+vec2(mod(a6.y,2.0),floor(a6.y*0.5))*0.5;vK=k;vKind=a4.w;
   float fi=max(a6.x,1e-3);float a=a3.w*smoothstep(0.0,fi,k)*(a4.w>4.5?pow(1.0-k,1.6):a4.w>3.5?1.0-smoothstep(0.88,1.0,k):a4.w>0.5?pow(1.0-k,1.6):(1.0-smoothstep(0.4,1.0,k))*mix(1.0,0.6,e));
@@ -59,11 +59,11 @@ void main(){
     float k=vK;vec3 ramp;
     if(vKind<1.5&&uSeq>0.5){vec4 q=sq(uS1,4.0,15.0*pow(k,0.85),sq0);float h=q.r*(1.15-0.35*k);ramp=vec3(5.2,1.0,0.16)*pow(h,1.3)+vec3(0.0,3.2,0.7)*pow(h,2.8)+vec3(0.0,0.0,2.4)*pow(h,5.0);ramp*=0.55+0.6*q.b;dens=q.a*(1.0-smoothstep(0.55,1.0,k));}
     else if(vKind<1.5){vec2 lc=fract(vUv*2.0)*2.0-1.0;float rad=clamp(1.0-dot(lc,lc),0.0,1.0);ramp=mix(vec3(4.5,3.9,2.8),vec3(3.2,1.6,0.55),smoothstep(0.0,0.4,k));ramp=mix(ramp,vec3(1.0,0.3,0.06),smoothstep(0.4,0.9,k));dens=smoothstep(0.0,0.9,rad*rad*(0.4+tx.r*1.2))*(1.0-smoothstep(0.2,0.75,k));}
-    else if(vKind<2.5){ramp=vec3(3.0,2.7,2.2);dens=smoothstep(0.0,0.9,dens);}
+    else if(vKind<2.5){ramp=vec3(3.0,2.7,2.2);vec2 lc=vQ;float w=max(0.0,1.0-dot(lc,lc));dens=w*w*(0.35+0.65*w);}
     else if(vKind<3.5){ramp=vec3(2.6,1.5,0.6)*(1.2-k);dens=1.0;}
     else{vec2 lc=vQ;float w=max(0.0,1.0-lc.y*lc.y);float core=pow(max(0.0,1.0-abs(lc.y)),5.0);
       dens=w*w*smoothstep(-1.0,0.5,lc.x)*(1.0-smoothstep(0.8,1.0,lc.x));ramp=vec3(1.7)+vec3(2.4)*core/max(vCol.rgb,vec3(0.15));}
-    col=vCol.rgb*ramp*(1.0-ff);a=vCol.a*dens;if(a<0.004)discard;
+    col=vCol.rgb*ramp*(1.0-ff);a=vCol.a*dens*(vKind<2.5?vSoft:1.0);if(a<0.004)discard;
   }
   gl_FragColor=vec4(col,a);
   #include <tonemapping_fragment>
@@ -93,7 +93,9 @@ function pfxMesh(cap,add){const T=V3.T;const base=new T.PlaneGeometry(1,1);const
   g.instanceCount=cap;
   const u=T.UniformsUtils.merge([T.UniformsLib.fog,{uT:{value:0},uWind:{value:new T.Vector2()},uSunV:{value:new T.Vector3(0,1,0)},uTex:{value:null},uSun:{value:new T.Color()},uAmb:{value:new T.Color()},uAdd:{value:add?1:0},uS0:{value:null},uS1:{value:null},uSeq:{value:0},uEl:{value:0}}]);
   u.uTex.value=PFX.tex;
-  const m=new T.ShaderMaterial({uniforms:u,vertexShader:PFX_VS,fragmentShader:PFX_FS,transparent:true,depthWrite:false,fog:true,blending:add?T.AdditiveBlending:T.NormalBlending});
+  const m=new T.ShaderMaterial({uniforms:u,vertexShader:PFX_VS,fragmentShader:PFX_FS,transparent:true,depthWrite:false,fog:true,
+    // 색은 보통·더하기 그대로, 알파에는 '뒤가 비쳐 보이는 비율'을 남긴다(07zzo 마무리가 읽는다)
+    blending:T.CustomBlending,blendSrc:T.SrcAlphaFactor,blendDst:add?T.OneFactor:T.OneMinusSrcAlphaFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:add?T.OneFactor:T.OneMinusSrcAlphaFactor});
   const mesh=new T.Mesh(g,m);mesh.frustumCulled=false;mesh.renderOrder=add?6:5;mesh.userData.keepGeo=1;mesh.userData.keepMat=1;
   return {mesh,A,cap,i:0,lo:1e9,hi:-1,wrap:false};}
 
