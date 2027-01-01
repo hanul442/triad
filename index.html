@@ -30892,7 +30892,7 @@ if(typeof document!=='undefined'){const row=()=>{const s=document.getElementById
    - 바람에 살짝 흔들리고, 해를 등진 잎은 빛이 비쳐 밝다.
    - 풀: 카메라 둘레 풀밭에만 포기를 심는다(가까이 볼 때만, 보통 그래픽 이상).
    화면만 바꾼다. 자리·판정·난수는 건드리지 않는다. */
-const TRE={off:0,sz:1024,tex:null,geo:null,R:{leafA:[0,0,.5,.5],leafB:[.5,0,.5,.5],fir:[0,.5,.5,.5],bark:[.5,.5,.25,.5],grass:[.75,.5,.25,.5]},grass:null,gk:''};
+const TRE={shK:.4,off:0,sz:1024,tex:null,geo:null,R:{leafA:[0,0,.5,.5],leafB:[.5,0,.5,.5],fir:[0,.5,.5,.5],bark:[.5,.5,.25,.5],grass:[.75,.5,.25,.5]},grass:null,gk:''};
 const treOn=()=>!TRE.off&&typeof document!=='undefined'&&typeof rl3On==='function'&&rl3On();
 
 /* ---------- 그림 한 장 ---------- */
@@ -30927,8 +30927,9 @@ function treKit(){const P=[],NN=[],U=[],C=[],I=[];
     // 줄기: a에서 b로 가늘어지는 기둥
     stem(a,b,ra,rb,n){const r=TRE.R.bark,n0=P.length/3,d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],L=Math.hypot(...d)||1,w=d.map(v=>v/L);let u=Math.abs(w[1])>.9?[1,0,0]:[0,1,0];const x=[w[1]*u[2]-w[2]*u[1],w[2]*u[0]-w[0]*u[2],w[0]*u[1]-w[1]*u[0]],xl=Math.hypot(...x);for(let i=0;i<3;i++)x[i]/=xl;const y=[w[1]*x[2]-w[2]*x[1],w[2]*x[0]-w[0]*x[2],w[0]*x[1]-w[1]*x[0]];
       for(let i=0;i<=n;i++){const t=i/n*6.2832,e=[0,1,2].map(k=>x[k]*Math.cos(t)+y[k]*Math.sin(t));for(const [p,rr,v] of [[a,ra,0],[b,rb,1]]){P.push(p[0]+e[0]*rr,p[1]+e[1]*rr,p[2]+e[2]*rr);NN.push(...e);U.push(r[0]+r[2]*(.04+.92*i/n),r[1]+r[3]*(.04+.92*v*Math.min(1,L*3)));const c=v?.75:.95;C.push(c,c,c);}}
-      for(let i=0;i<n;i++){const q=n0+i*2;I.push(q,q+1,q+2,q+1,q+3,q+2);}},
-    done(){const T=V3.T,g=new T.BufferGeometry();for(const [k,A,s] of [['position',P,3],['normal',NN,3],['uv',U,2],['color',C,3]])g.setAttribute(k,new T.BufferAttribute(new Float32Array(A),s));g.setIndex(I);g.computeBoundingSphere();return g;}};return K;}
+      for(let i=0;i<n;i++){const q=n0+i*2;I.push(q,q+1,q+2,q+1,q+3,q+2);}K.ns=I.length;},
+    done(){const T=V3.T,g=new T.BufferGeometry();for(const [k,A,s] of [['position',P,3],['normal',NN,3],['uv',U,2],['color',C,3]])g.setAttribute(k,new T.BufferAttribute(new Float32Array(A),s));// 삼각형 순서: 줄기 먼저, 잎 판은 고루 섞어서. 그림자는 앞쪽 일부만 그려도 수관 전체가 성기게 덮인다(가벼운 그림자)
+      const S=K.ns||0,q=(I.length-S)/6,o=I.slice(0,S),hs=Math.ceil(q*TRE.shK);for(const k of [0,1])for(let i=0;i<q;i++)if((i*TRE.shK%1<TRE.shK-1e-9?0:1)===k)o.push(...I.slice(S+i*6,S+i*6+6));g.setIndex(o);g.userData.shN=S+hs*6;g.computeBoundingSphere();return g;}};return K;}
 const treN=v=>{const l=Math.hypot(...v)||1;return v.map(q=>q/l);},treX=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 /* 둥근 수관: 덩어리 L=[x,y,z,반지름,세로비]마다 겉면을 따라 판을 기울여 붙인다 */
 function treCrown(K,L,n,sz,seed){const R=mulberry(seed);let y0=1e9,y1=-1e9,cx=0,cy=0,cz=0,w=0;for(const l of L){y0=Math.min(y0,l[1]-l[3]*l[4]);y1=Math.max(y1,l[1]+l[3]*l[4]);const q=l[3]**2;cx+=l[0]*q;cy+=l[1]*q;cz+=l[2]*q;w+=q;}const o=[cx/w,cy/w-(y1-y0)*.12,cz/w],tot=L.reduce((s,l)=>s+l[3]**2,0);
@@ -30937,6 +30938,7 @@ function treCrown(K,L,n,sz,seed){const R=mulberry(seed);let y0=1e9,y1=-1e9,cx=0,
       const nr=treN([d[0]+(R()-.5)*1.1,d[1]+(R()-.5)*.9+.25,d[2]+(R()-.5)*1.1]);let u=treN(treX(nr,Math.abs(nr[1])>.9?[1,0,0]:[0,1,0])),v=treX(nr,u);const t=R()*6.28,ct=Math.cos(t),st=Math.sin(t),s=sz*l[3]*(.85+R()*.35);
       K.card(c,u.map((q,k)=>(q*ct+v[k]*st)*s),u.map((q,k)=>(v[k]*ct-q*st)*s),R()<.5?'leafA':'leafB',o,sh);}}}
 function treGeos(){if(TRE.geo)return TRE.geo;const G3={};
+  if(!TRE.hook){TRE.hook=1;const P=V3.T.InstancedMesh.prototype;P.onBeforeShadow=function(r,o,c,sc,g){if(g&&g.userData.shN)g.setDrawRange(0,g.userData.shN);};P.onAfterShadow=function(r,o,c,sc,g){if(g&&g.userData.shN)g.setDrawRange(0,Infinity);};}
   const lods=(f)=>{const L=[f(0),f(1),f(2)];if(typeof FAST==='object')FAST.geo.set(L[0],L);return L[0];};
   // 숲의 활엽수(예전 G3.pine 자리)
   const cr=[[0,.64,0,.12,.85],[.075,.71,.03,.1,.85],[-.066,.7,-.045,.098,.85],[.01,.82,-.02,.09,.95],[-.02,.57,.062,.085,.8]];
@@ -31000,14 +31002,16 @@ function treGrass(){const s=V3.cs,on=treOn()&&typeof filmQ==='function'&&filmQ()
    - 어느 칸이 무슨 땅인지는 작은 그림(칸마다 4×4)에 적어 두고 경계에서 자연스럽게 섞는다.
    - 게임이 시작된 뒤 뒤에서 받는다. 못 받거나 저사양이면 예전 그대로 그린다.
    화면만 바꾼다. */
-const TXR={off:0,S:512,L:['asphalt','conc','grass','dirt','debris','plaster','wall','metal'],url:['tex/surf-c.webp','tex/surf-n.webp'],R:4,st:0,u:{txC:{value:null},txN:{value:null},txS:{value:null},txK:{value:0},txM:{value:null}}};
-const TXR_GLSL=`uniform mediump sampler2DArray txC,txN;uniform float txK;uniform vec3 txM[8];
+const TXR={off:0,S:512,L:['asphalt','conc','grass','dirt','debris','plaster','wall','metal'],url:['tex/surf-c.webp','tex/surf-n.webp'],R:4,st:0,u:{txC:{value:null},txN:{value:null},txS:{value:null},txK:{value:0},txQ:{value:1},txM:{value:null}}};
+const TXR_GLSL=`uniform mediump sampler2DArray txC,txN;uniform float txK,txQ;uniform vec3 txM[8];
 vec3 txGN=vec3(0.);float txGR=-1.;
 float txH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float txV(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(txH(i),txH(i+vec2(1.,0.)),f.x),mix(txH(i+vec2(0.,1.)),txH(i+vec2(1.,1.)),f.x),f.y);}
 // 같은 무늬가 바둑판처럼 되풀이되어 보이지 않게, 돌린 다른 크기의 결과 얼룩지게 섞는다
-void txL(int l,vec2 uv,vec2 dx,vec2 dy,float mixn,out vec3 c,out vec3 n){float L=float(l);const mat2 q=mat2(.6,.8,-.8,.6);vec2 u2=q*uv*.41+.37,d1=q*dx*.41,d2=q*dy*.41;
-  c=mix(textureGrad(txC,vec3(uv,L),dx,dy).rgb,textureGrad(txC,vec3(u2,L),d1,d2).rgb,mixn);n=textureGrad(txN,vec3(uv,L),dx,dy).rgb;n.xy=n.xy*2.-1.;}
+// 멀어서 한 점에 무늬가 통째로 들어가는 곳은 평균색이라 읽지 않는다. 가벼운 단계(txQ 1)는 한 번만 읽는다
+void txL(int l,vec2 uv,vec2 dx,vec2 dy,float mixn,out vec3 c,out vec3 n){float L=float(l),far=max(dot(dx,dx),dot(dy,dy));c=txM[l];n=vec3(0.,0.,.73);if(far>.09)return;float k=1.-smoothstep(.02,.09,far);
+  vec3 a=textureGrad(txC,vec3(uv,L),dx,dy).rgb;if(txQ>1.5&&far<.002){const mat2 q=mat2(.6,.8,-.8,.6);a=mix(a,textureGrad(txC,vec3(q*uv*.41+.37,L),q*dx*.41,q*dy*.41).rgb,mixn);}c=mix(c,a,k);
+  if(far<.004){vec3 m=textureGrad(txN,vec3(uv,L),dx,dy).rgb;m.xy=m.xy*2.-1.;n=mix(n,m,1.-smoothstep(.001,.004,far));}}
 `;
 function txSplat(){if(!G||!G.map||!V3.T)return;const T=V3.T,R=TXR.R,M=N*R,d=new Uint8Array(M*M*4);
   for(let r=0;r<N;r++)for(let c=0;c<N;c++){const x=G.map[r][c],t=x.t;let w;   // [아스팔트, 콘크리트, 풀, 흙], 나머지는 잔해
@@ -31055,7 +31059,7 @@ function txWalls(){const M=V3.M;if(!M)return;if(Array.isArray(M.walls))[[6,1.1,.
 async function txLoad(){if(TXR.st||TXR.off||typeof fetch!=='function'||typeof createImageBitmap!=='function')return;TXR.st=1;const T=V3.T,S=TXR.S,L=TXR.L.length;
   try{const im=await Promise.all(TXR.url.map(async u=>{const r=await fetch(u);if(!r.ok)throw new Error(u+' '+r.status);return createImageBitmap(await r.blob(),{premultiplyAlpha:'none',colorSpaceConversion:'none'});}));
     const mk=(b,srgb)=>{const cv=document.createElement('canvas');cv.width=S;cv.height=S*L;const g=cv.getContext('2d',{willReadFrequently:true});g.drawImage(b,0,0,S,S*L);const d=g.getImageData(0,0,S,S*L).data;
-      const t=new T.DataArrayTexture(new Uint8Array(d.buffer),S,S,L);t.format=T.RGBAFormat;t.wrapS=t.wrapT=T.RepeatWrapping;t.minFilter=T.LinearMipmapLinearFilter;t.magFilter=T.LinearFilter;t.generateMipmaps=true;t.anisotropy=Math.min(8,V3.ren.capabilities.getMaxAnisotropy());if(srgb)t.colorSpace=T.SRGBColorSpace;t.needsUpdate=true;return [t,d];};
+      const t=new T.DataArrayTexture(new Uint8Array(d.buffer),S,S,L);t.format=T.RGBAFormat;t.wrapS=t.wrapT=T.RepeatWrapping;t.minFilter=T.LinearMipmapLinearFilter;t.magFilter=T.LinearFilter;t.generateMipmaps=true;t.anisotropy=Math.min(filmQ()>1?8:2,V3.ren.capabilities.getMaxAnisotropy());if(srgb)t.colorSpace=T.SRGBColorSpace;t.needsUpdate=true;return [t,d];};
     const [c,d]=mk(im[0],1),[n]=mk(im[1],0);const lin=v=>v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4);
     TXR.u.txM.value=TXR.L.map((_,l)=>{const s=[0,0,0];let k=0;for(let i=l*S*S*4;i<(l+1)*S*S*4;i+=4*97){for(let e=0;e<3;e++)s[e]+=lin(d[i+e]/255);k++;}return new T.Vector3(...s.map(v=>Math.max(.01,v/k)));});
     for(const b of im)b.close&&b.close();TXR.u.txC.value.dispose();TXR.u.txN.value.dispose();TXR.u.txC.value=c;TXR.u.txN.value=n;TXR.st=2;
@@ -31065,7 +31069,7 @@ const txOn=()=>!TXR.off&&typeof document!=='undefined'&&V3.ren&&V3.ren.capabilit
 {const _i=v3Init;v3Init=function(){const r=_i.apply(this,arguments);try{if(txOn()){txInit();txWalls();}}catch(e){console.warn('tex',e);}return r;};
  const _w=v3BuildWorld;v3BuildWorld=function(){const r=_w.apply(this,arguments);try{if(txOn()){txInit();txTerr();txLoad();}}catch(e){console.warn('tex',e);}return r;};
  const _c=v3BuildCity;v3BuildCity=function(){const r=_c.apply(this,arguments);try{if(txOn()){txSplat();txWalls();}}catch(e){console.warn('tex',e);}return r;};
- const _e=v3EnvFrame;v3EnvFrame=function(){const r=_e.apply(this,arguments);TXR.u.txK.value=TXR.st===2&&typeof filmQ==='function'&&filmQ()>0?1:0;return r;};}
+ const _e=v3EnvFrame;v3EnvFrame=function(){const r=_e.apply(this,arguments);TXR.u.txK.value=TXR.st===2&&typeof filmQ==='function'&&filmQ()>0?1:0;TXR.u.txQ.value=typeof filmQ==='function'?filmQ():1;return r;};}
 
 /* ---- 07zzr-facade.js ---- */
 /* ===================== 3D: 정밀한 외벽 =====================
@@ -31128,7 +31132,7 @@ function fcdDraw(kind,S){const mk=(s,w)=>{const c=document.createElement('canvas
   const src=h.getImageData(0,0,NS,NS).data,nr=new Uint8Array(NS*NS*4),k=2.4*NS/1024;for(let y=0;y<NS;y++)for(let x=0;x<NS;x++){const H=(X,Y)=>src[(((Y+NS)%NS)*NS+(X+NS)%NS)*4];const dx=(H(x-1,y)-H(x+1,y))/255*k,dy=(H(x,y+1)-H(x,y-1))/255*k,l=Math.hypot(dx,dy,1),i=(y*NS+x)*4;nr[i]=(dx/l*.5+.5)*255;nr[i+1]=(dy/l*.5+.5)*255;nr[i+2]=(1/l*.5+.5)*255;nr[i+3]=255;}
   return {cc,ac,rc,nr,NS};}
 function fcdApply(){const T=V3.T,M=V3.M;if(!M||!Array.isArray(M.walls)||typeof filmQ!=='function')return;const q=filmQ();if(q<1||FCD.done&&FCD.q>=q&&FCD.M===M)return;FCD.done=1;FCD.q=q;FCD.M=M;
-  const an=Math.min(8,V3.ren.capabilities.getMaxAnisotropy()),tx=(c,s)=>{const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=an;if(s)t.colorSpace=T.SRGBColorSpace;return t;};
+  const an=Math.min(q>1?8:2,V3.ren.capabilities.getMaxAnisotropy()),tx=(c,s)=>{const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=an;if(s)t.colorSpace=T.SRGBColorSpace;return t;};
   for(let i=0;i<4;i++){const m=M.walls[i];if(!m)continue;const D=fcdDraw(i,q>1?2048:1024);const n=new T.DataTexture(D.nr,D.NS,D.NS,T.RGBAFormat);n.wrapS=n.wrapT=T.RepeatWrapping;n.generateMipmaps=true;n.minFilter=T.LinearMipmapLinearFilter;n.magFilter=T.LinearFilter;n.anisotropy=an;n.flipY=true;n.needsUpdate=true;
     for(const k of ['map','alphaMap'])if(m[k]&&m[k].userData&&m[k].userData.fcd)m[k].dispose();
     m.map=tx(D.cc,1);m.map.userData={fcd:1};m.alphaMap=tx(D.ac);m.alphaMap.userData={fcd:1};m.normalMap=n;m.normalScale=new T.Vector2(1.5,1.5);const r=tx(D.rc);m.roughnessMap=r;m.metalnessMap=r;m.roughness=1;m.metalness=1;m.envMapIntensity=.8;m.needsUpdate=true;}}

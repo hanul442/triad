@@ -58,7 +58,7 @@ function fcdDraw(kind,S){const mk=(s,w)=>{const c=document.createElement('canvas
   const src=h.getImageData(0,0,NS,NS).data,nr=new Uint8Array(NS*NS*4),k=2.4*NS/1024;for(let y=0;y<NS;y++)for(let x=0;x<NS;x++){const H=(X,Y)=>src[(((Y+NS)%NS)*NS+(X+NS)%NS)*4];const dx=(H(x-1,y)-H(x+1,y))/255*k,dy=(H(x,y+1)-H(x,y-1))/255*k,l=Math.hypot(dx,dy,1),i=(y*NS+x)*4;nr[i]=(dx/l*.5+.5)*255;nr[i+1]=(dy/l*.5+.5)*255;nr[i+2]=(1/l*.5+.5)*255;nr[i+3]=255;}
   return {cc,ac,rc,nr,NS};}
 function fcdApply(){const T=V3.T,M=V3.M;if(!M||!Array.isArray(M.walls)||typeof filmQ!=='function')return;const q=filmQ();if(q<1||FCD.done&&FCD.q>=q&&FCD.M===M)return;FCD.done=1;FCD.q=q;FCD.M=M;
-  const an=Math.min(8,V3.ren.capabilities.getMaxAnisotropy()),tx=(c,s)=>{const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=an;if(s)t.colorSpace=T.SRGBColorSpace;return t;};
+  const an=Math.min(q>1?8:2,V3.ren.capabilities.getMaxAnisotropy()),tx=(c,s)=>{const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=an;if(s)t.colorSpace=T.SRGBColorSpace;return t;};
   for(let i=0;i<4;i++){const m=M.walls[i];if(!m)continue;const D=fcdDraw(i,q>1?2048:1024);const n=new T.DataTexture(D.nr,D.NS,D.NS,T.RGBAFormat);n.wrapS=n.wrapT=T.RepeatWrapping;n.generateMipmaps=true;n.minFilter=T.LinearMipmapLinearFilter;n.magFilter=T.LinearFilter;n.anisotropy=an;n.flipY=true;n.needsUpdate=true;
     for(const k of ['map','alphaMap'])if(m[k]&&m[k].userData&&m[k].userData.fcd)m[k].dispose();
     m.map=tx(D.cc,1);m.map.userData={fcd:1};m.alphaMap=tx(D.ac);m.alphaMap.userData={fcd:1};m.normalMap=n;m.normalScale=new T.Vector2(1.5,1.5);const r=tx(D.rc);m.roughnessMap=r;m.metalnessMap=r;m.roughness=1;m.metalness=1;m.envMapIntensity=.8;m.needsUpdate=true;}}

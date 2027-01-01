@@ -5,7 +5,7 @@
    - 바람에 살짝 흔들리고, 해를 등진 잎은 빛이 비쳐 밝다.
    - 풀: 카메라 둘레 풀밭에만 포기를 심는다(가까이 볼 때만, 보통 그래픽 이상).
    화면만 바꾼다. 자리·판정·난수는 건드리지 않는다. */
-const TRE={off:0,sz:1024,tex:null,geo:null,R:{leafA:[0,0,.5,.5],leafB:[.5,0,.5,.5],fir:[0,.5,.5,.5],bark:[.5,.5,.25,.5],grass:[.75,.5,.25,.5]},grass:null,gk:''};
+const TRE={shK:.4,off:0,sz:1024,tex:null,geo:null,R:{leafA:[0,0,.5,.5],leafB:[.5,0,.5,.5],fir:[0,.5,.5,.5],bark:[.5,.5,.25,.5],grass:[.75,.5,.25,.5]},grass:null,gk:''};
 const treOn=()=>!TRE.off&&typeof document!=='undefined'&&typeof rl3On==='function'&&rl3On();
 
 /* ---------- 그림 한 장 ---------- */
@@ -40,8 +40,9 @@ function treKit(){const P=[],NN=[],U=[],C=[],I=[];
     // 줄기: a에서 b로 가늘어지는 기둥
     stem(a,b,ra,rb,n){const r=TRE.R.bark,n0=P.length/3,d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],L=Math.hypot(...d)||1,w=d.map(v=>v/L);let u=Math.abs(w[1])>.9?[1,0,0]:[0,1,0];const x=[w[1]*u[2]-w[2]*u[1],w[2]*u[0]-w[0]*u[2],w[0]*u[1]-w[1]*u[0]],xl=Math.hypot(...x);for(let i=0;i<3;i++)x[i]/=xl;const y=[w[1]*x[2]-w[2]*x[1],w[2]*x[0]-w[0]*x[2],w[0]*x[1]-w[1]*x[0]];
       for(let i=0;i<=n;i++){const t=i/n*6.2832,e=[0,1,2].map(k=>x[k]*Math.cos(t)+y[k]*Math.sin(t));for(const [p,rr,v] of [[a,ra,0],[b,rb,1]]){P.push(p[0]+e[0]*rr,p[1]+e[1]*rr,p[2]+e[2]*rr);NN.push(...e);U.push(r[0]+r[2]*(.04+.92*i/n),r[1]+r[3]*(.04+.92*v*Math.min(1,L*3)));const c=v?.75:.95;C.push(c,c,c);}}
-      for(let i=0;i<n;i++){const q=n0+i*2;I.push(q,q+1,q+2,q+1,q+3,q+2);}},
-    done(){const T=V3.T,g=new T.BufferGeometry();for(const [k,A,s] of [['position',P,3],['normal',NN,3],['uv',U,2],['color',C,3]])g.setAttribute(k,new T.BufferAttribute(new Float32Array(A),s));g.setIndex(I);g.computeBoundingSphere();return g;}};return K;}
+      for(let i=0;i<n;i++){const q=n0+i*2;I.push(q,q+1,q+2,q+1,q+3,q+2);}K.ns=I.length;},
+    done(){const T=V3.T,g=new T.BufferGeometry();for(const [k,A,s] of [['position',P,3],['normal',NN,3],['uv',U,2],['color',C,3]])g.setAttribute(k,new T.BufferAttribute(new Float32Array(A),s));// 삼각형 순서: 줄기 먼저, 잎 판은 고루 섞어서. 그림자는 앞쪽 일부만 그려도 수관 전체가 성기게 덮인다(가벼운 그림자)
+      const S=K.ns||0,q=(I.length-S)/6,o=I.slice(0,S),hs=Math.ceil(q*TRE.shK);for(const k of [0,1])for(let i=0;i<q;i++)if((i*TRE.shK%1<TRE.shK-1e-9?0:1)===k)o.push(...I.slice(S+i*6,S+i*6+6));g.setIndex(o);g.userData.shN=S+hs*6;g.computeBoundingSphere();return g;}};return K;}
 const treN=v=>{const l=Math.hypot(...v)||1;return v.map(q=>q/l);},treX=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 /* 둥근 수관: 덩어리 L=[x,y,z,반지름,세로비]마다 겉면을 따라 판을 기울여 붙인다 */
 function treCrown(K,L,n,sz,seed){const R=mulberry(seed);let y0=1e9,y1=-1e9,cx=0,cy=0,cz=0,w=0;for(const l of L){y0=Math.min(y0,l[1]-l[3]*l[4]);y1=Math.max(y1,l[1]+l[3]*l[4]);const q=l[3]**2;cx+=l[0]*q;cy+=l[1]*q;cz+=l[2]*q;w+=q;}const o=[cx/w,cy/w-(y1-y0)*.12,cz/w],tot=L.reduce((s,l)=>s+l[3]**2,0);
@@ -50,6 +51,7 @@ function treCrown(K,L,n,sz,seed){const R=mulberry(seed);let y0=1e9,y1=-1e9,cx=0,
       const nr=treN([d[0]+(R()-.5)*1.1,d[1]+(R()-.5)*.9+.25,d[2]+(R()-.5)*1.1]);let u=treN(treX(nr,Math.abs(nr[1])>.9?[1,0,0]:[0,1,0])),v=treX(nr,u);const t=R()*6.28,ct=Math.cos(t),st=Math.sin(t),s=sz*l[3]*(.85+R()*.35);
       K.card(c,u.map((q,k)=>(q*ct+v[k]*st)*s),u.map((q,k)=>(v[k]*ct-q*st)*s),R()<.5?'leafA':'leafB',o,sh);}}}
 function treGeos(){if(TRE.geo)return TRE.geo;const G3={};
+  if(!TRE.hook){TRE.hook=1;const P=V3.T.InstancedMesh.prototype;P.onBeforeShadow=function(r,o,c,sc,g){if(g&&g.userData.shN)g.setDrawRange(0,g.userData.shN);};P.onAfterShadow=function(r,o,c,sc,g){if(g&&g.userData.shN)g.setDrawRange(0,Infinity);};}
   const lods=(f)=>{const L=[f(0),f(1),f(2)];if(typeof FAST==='object')FAST.geo.set(L[0],L);return L[0];};
   // 숲의 활엽수(예전 G3.pine 자리)
   const cr=[[0,.64,0,.12,.85],[.075,.71,.03,.1,.85],[-.066,.7,-.045,.098,.85],[.01,.82,-.02,.09,.95],[-.02,.57,.062,.085,.8]];

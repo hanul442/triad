@@ -5,14 +5,16 @@
    - 어느 칸이 무슨 땅인지는 작은 그림(칸마다 4×4)에 적어 두고 경계에서 자연스럽게 섞는다.
    - 게임이 시작된 뒤 뒤에서 받는다. 못 받거나 저사양이면 예전 그대로 그린다.
    화면만 바꾼다. */
-const TXR={off:0,S:512,L:['asphalt','conc','grass','dirt','debris','plaster','wall','metal'],url:['tex/surf-c.webp','tex/surf-n.webp'],R:4,st:0,u:{txC:{value:null},txN:{value:null},txS:{value:null},txK:{value:0},txM:{value:null}}};
-const TXR_GLSL=`uniform mediump sampler2DArray txC,txN;uniform float txK;uniform vec3 txM[8];
+const TXR={off:0,S:512,L:['asphalt','conc','grass','dirt','debris','plaster','wall','metal'],url:['tex/surf-c.webp','tex/surf-n.webp'],R:4,st:0,u:{txC:{value:null},txN:{value:null},txS:{value:null},txK:{value:0},txQ:{value:1},txM:{value:null}}};
+const TXR_GLSL=`uniform mediump sampler2DArray txC,txN;uniform float txK,txQ;uniform vec3 txM[8];
 vec3 txGN=vec3(0.);float txGR=-1.;
 float txH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float txV(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(txH(i),txH(i+vec2(1.,0.)),f.x),mix(txH(i+vec2(0.,1.)),txH(i+vec2(1.,1.)),f.x),f.y);}
 // 같은 무늬가 바둑판처럼 되풀이되어 보이지 않게, 돌린 다른 크기의 결과 얼룩지게 섞는다
-void txL(int l,vec2 uv,vec2 dx,vec2 dy,float mixn,out vec3 c,out vec3 n){float L=float(l);const mat2 q=mat2(.6,.8,-.8,.6);vec2 u2=q*uv*.41+.37,d1=q*dx*.41,d2=q*dy*.41;
-  c=mix(textureGrad(txC,vec3(uv,L),dx,dy).rgb,textureGrad(txC,vec3(u2,L),d1,d2).rgb,mixn);n=textureGrad(txN,vec3(uv,L),dx,dy).rgb;n.xy=n.xy*2.-1.;}
+// 멀어서 한 점에 무늬가 통째로 들어가는 곳은 평균색이라 읽지 않는다. 가벼운 단계(txQ 1)는 한 번만 읽는다
+void txL(int l,vec2 uv,vec2 dx,vec2 dy,float mixn,out vec3 c,out vec3 n){float L=float(l),far=max(dot(dx,dx),dot(dy,dy));c=txM[l];n=vec3(0.,0.,.73);if(far>.09)return;float k=1.-smoothstep(.02,.09,far);
+  vec3 a=textureGrad(txC,vec3(uv,L),dx,dy).rgb;if(txQ>1.5&&far<.002){const mat2 q=mat2(.6,.8,-.8,.6);a=mix(a,textureGrad(txC,vec3(q*uv*.41+.37,L),q*dx*.41,q*dy*.41).rgb,mixn);}c=mix(c,a,k);
+  if(far<.004){vec3 m=textureGrad(txN,vec3(uv,L),dx,dy).rgb;m.xy=m.xy*2.-1.;n=mix(n,m,1.-smoothstep(.001,.004,far));}}
 `;
 function txSplat(){if(!G||!G.map||!V3.T)return;const T=V3.T,R=TXR.R,M=N*R,d=new Uint8Array(M*M*4);
   for(let r=0;r<N;r++)for(let c=0;c<N;c++){const x=G.map[r][c],t=x.t;let w;   // [아스팔트, 콘크리트, 풀, 흙], 나머지는 잔해
@@ -60,7 +62,7 @@ function txWalls(){const M=V3.M;if(!M)return;if(Array.isArray(M.walls))[[6,1.1,.
 async function txLoad(){if(TXR.st||TXR.off||typeof fetch!=='function'||typeof createImageBitmap!=='function')return;TXR.st=1;const T=V3.T,S=TXR.S,L=TXR.L.length;
   try{const im=await Promise.all(TXR.url.map(async u=>{const r=await fetch(u);if(!r.ok)throw new Error(u+' '+r.status);return createImageBitmap(await r.blob(),{premultiplyAlpha:'none',colorSpaceConversion:'none'});}));
     const mk=(b,srgb)=>{const cv=document.createElement('canvas');cv.width=S;cv.height=S*L;const g=cv.getContext('2d',{willReadFrequently:true});g.drawImage(b,0,0,S,S*L);const d=g.getImageData(0,0,S,S*L).data;
-      const t=new T.DataArrayTexture(new Uint8Array(d.buffer),S,S,L);t.format=T.RGBAFormat;t.wrapS=t.wrapT=T.RepeatWrapping;t.minFilter=T.LinearMipmapLinearFilter;t.magFilter=T.LinearFilter;t.generateMipmaps=true;t.anisotropy=Math.min(8,V3.ren.capabilities.getMaxAnisotropy());if(srgb)t.colorSpace=T.SRGBColorSpace;t.needsUpdate=true;return [t,d];};
+      const t=new T.DataArrayTexture(new Uint8Array(d.buffer),S,S,L);t.format=T.RGBAFormat;t.wrapS=t.wrapT=T.RepeatWrapping;t.minFilter=T.LinearMipmapLinearFilter;t.magFilter=T.LinearFilter;t.generateMipmaps=true;t.anisotropy=Math.min(filmQ()>1?8:2,V3.ren.capabilities.getMaxAnisotropy());if(srgb)t.colorSpace=T.SRGBColorSpace;t.needsUpdate=true;return [t,d];};
     const [c,d]=mk(im[0],1),[n]=mk(im[1],0);const lin=v=>v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4);
     TXR.u.txM.value=TXR.L.map((_,l)=>{const s=[0,0,0];let k=0;for(let i=l*S*S*4;i<(l+1)*S*S*4;i+=4*97){for(let e=0;e<3;e++)s[e]+=lin(d[i+e]/255);k++;}return new T.Vector3(...s.map(v=>Math.max(.01,v/k)));});
     for(const b of im)b.close&&b.close();TXR.u.txC.value.dispose();TXR.u.txN.value.dispose();TXR.u.txC.value=c;TXR.u.txN.value=n;TXR.st=2;
@@ -70,4 +72,4 @@ const txOn=()=>!TXR.off&&typeof document!=='undefined'&&V3.ren&&V3.ren.capabilit
 {const _i=v3Init;v3Init=function(){const r=_i.apply(this,arguments);try{if(txOn()){txInit();txWalls();}}catch(e){console.warn('tex',e);}return r;};
  const _w=v3BuildWorld;v3BuildWorld=function(){const r=_w.apply(this,arguments);try{if(txOn()){txInit();txTerr();txLoad();}}catch(e){console.warn('tex',e);}return r;};
  const _c=v3BuildCity;v3BuildCity=function(){const r=_c.apply(this,arguments);try{if(txOn()){txSplat();txWalls();}}catch(e){console.warn('tex',e);}return r;};
- const _e=v3EnvFrame;v3EnvFrame=function(){const r=_e.apply(this,arguments);TXR.u.txK.value=TXR.st===2&&typeof filmQ==='function'&&filmQ()>0?1:0;return r;};}
+ const _e=v3EnvFrame;v3EnvFrame=function(){const r=_e.apply(this,arguments);TXR.u.txK.value=TXR.st===2&&typeof filmQ==='function'&&filmQ()>0?1:0;TXR.u.txQ.value=typeof filmQ==='function'?filmQ():1;return r;};}
