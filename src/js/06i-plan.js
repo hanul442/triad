@@ -58,7 +58,8 @@ function planTasks(n,K){const t=G.time||0;const P=planOf(n);const T=[];const M=p
   if(M&&M.extra)for(const x of M.extra)T.push(x);
   return T;}
 /* 과제 순서: 방어(위협 큰 것) → 역습 → 공격(가치/거리/수비) */
-function planScore(T0,G0){const cx=G0.length?G0.reduce((a,g)=>a+g.x,0)/G0.length:N/2,cz=G0.length?G0.reduce((a,g)=>a+g.z,0)/G0.length:N/2;
+function planScore(T0,G0,n){const d=G0.length||n==null?null:depotOf(n);   // 땅에 부대가 없으면(상륙 전) 보급소에서 잰다
+  const cx=G0.length?G0.reduce((a,g)=>a+g.x,0)/G0.length:d?d.x:N/2,cz=G0.length?G0.reduce((a,g)=>a+g.z,0)/G0.length:d?d.z:N/2;
   for(const T of T0){
     const dAvg=Math.hypot(T.x-cx,T.z-cz);
     const dMin=G0.length?Math.min(...G0.map(g=>Math.hypot(T.x-g.x,T.z-g.z))):dAvg;
@@ -68,7 +69,7 @@ function planScore(T0,G0){const cx=G0.length?G0.reduce((a,g)=>a+g.x,0)/G0.length
   return T0.sort((a,b)=>b.sc-a.sc);}
 /* ---------- 계획 ---------- */
 function planMake(n){const t=G.time||0;const P=planOf(n);const K=tacKnown(n);const G0=planGroups(n);
-  const T=planScore(planTasks(n,K),G0);const old=P.a||{};const A={};const have={};const byId={};for(const x of T){have[x.id]=0;byId[x.id]=x;}
+  const T=planScore(planTasks(n,K),G0,n);const old=P.a||{};const A={};const have={};const byId={};for(const x of T){have[x.id]=0;byId[x.id]=x;}
   const free=G0.filter(g=>!planUser(n,g.pq));const gid={};for(const g of free)gid[g.id]=g;
   const atk=T.filter(x=>x.k==='atk'),def=T.filter(x=>x.k==='def'&&x.need>0);
   // 주공: 공격 과제 중 첫째. 조공: 힘이 남으면 둘째

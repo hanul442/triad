@@ -22,7 +22,7 @@ function mtcAxis(n){const d=depotOf(n);let b=null,bd=1e9;
   for(let m=0;m<G.nats.length;m++){if(m===n||!G.nats[m]||G.nats[m].alive===false||!hostile(m,n))continue;const e=depotOf(m);const L=Math.hypot(e.x-d.x,e.z-d.z);if(L<bd){bd=L;b=e;}}
   if(!b||bd<1)return null;return {x:d.x,z:d.z,ux:(b.x-d.x)/bd,uz:(b.z-d.z)/bd,L:bd};}
 let mtcN=null;
-{const _sc=planScore;planScore=function(T0,G0){const n=mtcN;if(n==null||!G0.length||!mtcOn(n))return _sc(T0,G0);
+{const _sc=planScore;planScore=function(T0,G0,n0){const n=mtcN;if(n==null||!G0.length||!mtcOn(n))return _sc(T0,G0,n0);
   const r=_sc(T0,G0);const A=mtcAxis(n);if(!A)return r;
   const S=G0.reduce((a,g)=>a+g.s,0)||1;const cx=G0.reduce((a,g)=>a+g.x*g.s,0)/S,cz=G0.reduce((a,g)=>a+g.z*g.s,0)/S;
   const pr=(x,z)=>(x-A.x)*A.ux+(z-A.z)*A.uz;const me=pr(cx,cz),cap=A.L/2+MTC.over;

@@ -138,5 +138,22 @@ test('상륙 출구: 절벽에 막힌 바퀴 차량이 있으면 공병이 절�
   assert.ok(G.camp.st.cuts >= 1, '절벽 길을 냈다');
   const L = G.camp.cutL[0]; assert.ok(Math.abs(L.r - r) <= 6 && G.map[L.r][15].cut && G.map[L.r][17].cut);
   assert.ok(T.mcost('sup', G.map[L.r][16]) < Infinity, '바퀴 차량도 지난다');
-  T.rtRun(40); assert.ok(v.x > 16.5, `차량이 절벽 길로 올라간다 (${v.x.toFixed(2)},${v.z.toFixed(2)})`);
+  // 예전엔 보급소가 지도 한가운데(적진)에 잘못 서서 트럭이 스스로 절벽을 넘어 '돌아갔다'. 이제 보급소는 해변이라 길 위로 가라고 시킨다
+  G.forts = G.forts.filter(f => f.nat !== 0); G.units = G.units.filter(u => u.nat === 0); G.navV++; G.fortV++;   // 길 어귀에 공병이 쌓은 진지·적은 치운다: 길만 본다
+  v.x = 14.6; v.z = L.r + .5; v.man = 1; T.__get('orderMoveTo')(v, 19.5, L.r + .5);
+  let mx = 0, dz = 0; for (let i = 0; i < 40; i++) { T.rtRun(1); mx = Math.max(mx, v.x); if (v.x > 15.2 && v.x < 17.8) dz = Math.max(dz, Math.abs(v.z - L.r - .5)); }   // 일을 마치면 스스로 보급소로 돌아가므로 가장 멀리 간 자리를 본다
+  assert.ok(mx > 18.5 && dz < 1, `차량이 절벽 길로 도로까지 올라간다 (${mx.toFixed(2)}, 옆으로 ${dz.toFixed(2)})`);
+});
+test('상륙: 상륙군의 보급소·환자집결지·계획 출발점은 지도 가운데가 아니라 상륙 해변에 있다', () => {
+  for (const id of ['omaha', 'incheon']) {
+    const T = loadGame(), G = start(T, id);
+    const c = T.__eval('ccpBase(0)'), d = T.__eval('depotOf(0)'), b = T.__eval('landBeach()'), R = T.__eval('bpRead(0)');
+    for (const [k, q] of [['환자집결지', c], ['보급소', d]]) {
+      const x = G.map[Math.floor(q.z)][Math.floor(q.x)];
+      assert.ok(Math.abs(q.x - b.c) < 6 && Math.abs(q.z - b.r) < 9, `${id} ${k} ${q.x},${q.z}`);
+      assert.ok(x.t !== 'water' && x.t !== 'bldg', `${id} ${k} 땅`);
+    }
+    assert.ok(Math.hypot(c.x - d.x, c.z - d.z) > 1.5, '서로 겹치지 않는다');
+    assert.ok(R.c[0] < T.N * .3, `${id} 계획 출발점 ${R.c}`);
+  }
 });
