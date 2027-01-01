@@ -139,7 +139,7 @@ function cxBuildCity(){const T=V3.T,g=V3.G.city;if(!G||!g||!T)return;cxMats();cx
     if(ks==='apt'&&nf>=6&&dmg<.3&&x.blk!=null){const f=faces.find(q=>q.road)||faces[0];if(f&&f.len>.6){const o=LAB.get(x.blk);const sc=(f.road?2:0)+H(k,990);if(!o||sc>o.sc)LAB.set(x.blk,{sc,f,k,top:.06+h,blk:x.blk});}}
     // 옥상
     const top=.06+h;
-    if(dmg<.4&&!gableRoof(x)&&ks!=='ware'){const st=v3Stair(r,c);const free=(px,pz)=>Math.hypot(px-st.sx,pz-st.sz)>.22&&px>x0+.05&&px<x1-.05&&pz>z0+.05&&pz<z1-.05;
+    if(dmg<.4&&!gableRoof(x)&&ks!=='ware'&&!(typeof refCell==='function'&&refCell(r,c))){const st=v3Stair(r,c);const free=(px,pz)=>Math.hypot(px-st.sx,pz-st.sz)>.22&&px>x0+.05&&px<x1-.05&&pz>z0+.05&&pz<z1-.05;
       const spot=(i)=>{const px=cx+(H(k,900+i)-.5)*.75,pz=cz+(H(k,910+i)-.5)*.75;return free(px,pz)?[px,pz]:null;};
       for(let i=0;i<3;i++)if(H(k,920+i)<.45){const p=spot(i);if(p){RC.push({x:p[0],y:top+.025,z:p[1],sx:.026,sy:.05,sz:.026,col:'#8d8a84',k});RC.push({x:p[0],y:top+.053,z:p[1],sx:.04,sy:.008,sz:.04,col:'#6f6c67',k});}}   // 환기구
       const resi=ks==='apt'||ks==='panel'||ks==='villa'||ks==='house'||ks==='shop';

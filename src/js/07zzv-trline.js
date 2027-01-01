@@ -19,7 +19,7 @@ function trvGeo(l,show){const T=V3.T,m=MU,P=[],C=[];const H=(a,b)=>v3Hash((a*977
   for(let s=0;s<N1-1;s++){const pr=show[s];if(!pr)continue;const A=V[s],B=V[s+1],na=side(s,s),nb=side(s+1,s),L=Math.hypot(B[0]-A[0],B[1]-A[1]),ux=(B[0]-A[0])/L,uz=(B[1]-A[1])/L,h=pr;
     const fr=Math.sign(nm(s)[0]*l.f[0]+nm(s)[1]*l.f[1])||1;   // 옆 방향이 앞쪽(적 쪽)이면 +1
     const at=(k,o,y)=>{const a=k===0?A:B,n=k===0?na:nb;return [a[0]+n[0]*o,y*h,a[1]+n[1]*o];};
-    for(const sd of [-1,1]){const hi=sd===fr?.62:.46,K=[[w*3.9,-.003,0],[w*2.9,hi*.3*m,TLV_C.foot],[w*1.95,hi*.78*m,TLV_C.soil],[w*1.35,hi*m,TLV_C.soil2],[w*.86,hi*.9*m,TLV_C.lip],[w*.78,.003,TLV_C.wood]];
+    const rf=typeof refOn==='function'&&refOn();for(const sd of [-1,1]){const hi=sd===fr?.62:.46,K=[[w*3.9,-.003,0],[w*2.9,hi*.3*m,TLV_C.foot],[w*1.95,hi*.78*m,TLV_C.soil],[w*1.35,hi*m,TLV_C.soil2],[w*.86,hi*.9*m,TLV_C.lip],[w*.78,.003,TLV_C.wood]];
       // 바깥 둔덕은 삽으로 퍼 올린 흙: 토막을 다섯으로 나눠 높이와 너비를 흔든다(모서리와 안벽은 그대로)
       const nK=5,pt=(i,q)=>{const t=q/nK,a=at(0,sd*K[i][0],K[i][1]),b=at(1,sd*K[i][0],K[i][1]),p=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
         if(i<4){const e=q===0||q===nK?(V[s+(q?1:0)][0]*7.3+V[s+(q?1:0)][1]*3.1):s*5+q+.5,j=H(e*1.7+i*3.1,sd*9+i)-.5,z=i<3?j*w*.75:0;p[0]+=nm(s)[0]*sd*z;p[2]+=nm(s)[1]*sd*z;if(i)p[1]*=1+(H(e*2.9+i,sd*4)-.5)*.5;}return p;};
@@ -28,9 +28,13 @@ function trvGeo(l,show){const T=V3.T,m=MU,P=[],C=[];const H=(a,b)=>v3Hash((a*977
       for(const [e,o] of [[0,s-1],[1,s+1]])if(o<0||o>=N1-1||!show[o])for(let i=1;i<K.length-1;i++)quad(at(e,sd*K[i-1][0],0),at(e,sd*K[i-1][0],K[i-1][1]),at(e,sd*K[i][0],K[i][1]),at(e,sd*K[i][0],0),TLV_C.soil,s+i);
       const px=nm(s)[0]*sd,pz=nm(s)[1]*sd;
       for(let i=0;i<4;i++){const q=(i+.5)/4;box(A[0]+(B[0]-A[0])*q+px*w*.74,hi*.46*m*h,A[1]+(B[1]-A[1])*q+pz*w*.74,ux,uz,.05*m,hi*.5*m*h,.045*m,TLV_C.wood2,i+s);}
-      for(const y of [.3,.66])box((A[0]+B[0])/2+px*w*.79,hi*y*m*h,(A[1]+B[1])/2+pz*w*.79,ux,uz,L*.47,.05*m*h,.02*m,TLV_C.wood2,y+s);
-      if(pr>=1){const nB=sd===fr?Math.round(L/(.66*m)):Math.round(L/(1.5*m));for(let r=0;r<(sd===fr?2:1);r++)for(let i=0;i<nB-r;i++){const q=(i+.5+r*.5)/nB,j=H(s*3.1+i+r*9,sd*5+l.id);if(j<(r?.45:.07))continue;
+      for(const y of rf?[.16,.38,.6,.82]:[.3,.66])box((A[0]+B[0])/2+px*w*.79,hi*y*m*h,(A[1]+B[1])/2+pz*w*.79,ux,uz,L*.47,(rf?.095:.05)*m*h,.02*m,rf&&H(y*9,s)>.5?TLV_C.wood:TLV_C.wood2,y+s);
+      if(pr>=1){const nB=sd===fr?Math.round(L/(.66*m)):Math.round(L/(1.5*m));for(let r=0;r<(sd===fr?rf?3:2:rf?2:1);r++)for(let i=0;i<nB-r;i++){const q=(i+.5+r*.5)/nB,j=H(s*3.1+i+r*9,sd*5+l.id);if(j<(r>1?.72:r?rf?.3:.45:.07))continue;
         bag(A[0]+(B[0]-A[0])*q+px*w*(1.2+.1*j),(hi+.1+r*.19)*m,A[1]+(B[1]-A[1])*q+pz*w*(1.2+.1*j),ux+(j-.5)*.16,uz+(.5-j)*.16,j>.5?TLV_C.bag:TLV_C.bag2,i);}}}
+    if(rf&&pr>=1){const Q=(q,o)=>[A[0]+(B[0]-A[0])*q+nm(s)[0]*o,A[1]+(B[1]-A[1])*q+nm(s)[1]*o],e=H(s*5.3,l.id+2);
+      if(e<.5){const [x,z]=Q(.25+e,fr*w*1.25);box(x,(.62+.34)*m,z,ux,uz,.42*m,.13*m,.17*m,[.05,.085,.07],s);box(x,(.62+.48)*m,z,ux,uz,.44*m,.02*m,.19*m,[.04,.065,.055],s+1);}   // 흉벽 위 초록 탄약 상자
+      if(e>.35){const q=.2+e*.5;for(const a of [-.2,.2]){const [x,z]=Q(q,-fr*w*.66);box(x+ux*a*m,.34*m,z+uz*a*m,ux,uz,.035*m,.36*m,.035*m,TLV_C.wood2,s+a);}for(let i=0;i<4;i++){const [x,z]=Q(q,-fr*w*.66);box(x,(.1+i*.17)*m,z,ux,uz,.22*m,.022*m,.03*m,TLV_C.wood2,s+i);}}   // 뒤쪽 나무 사다리
+      for(const q of [.12,.88]){const [x,z]=Q(q,-fr*w*1.02);box(x,.5*m,z,ux,uz,.04*m,.52*m,.04*m,TLV_C.wood,s+q);}}   // 벽 말뚝
     quad(at(0,-w*.8,.004),at(1,-w*.8,.004),at(1,w*.8,.004),at(0,w*.8,.004),TLV_C.pit,s);
     const nS=Math.round(L/(.34*m));for(let i=0;i<nS;i++){const q=(i+.5)/nS;box(A[0]+(B[0]-A[0])*q,.011,A[1]+(B[1]-A[1])*q,ux,uz,.11*m,.004,w*.5,TLV_C.wood,i+s);}}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('color',new T.Float32BufferAttribute(C,3));g.computeVertexNormals();

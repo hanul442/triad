@@ -60,7 +60,7 @@ function m2Geos(){if(V3.m2G)return V3.m2G;const T=V3.T;const G3={};
 function m2BuildWorld(g){const T=V3.T,M3=m2Mats(),G3=m2Geos(),pm=v3PropMats(),cl=bmClime();
   const stone=[],steel=[],tankC=[],tankTop=[],ctw=[],stk=[],plane=[],trees=[];
   const snow=cl==='winter';const WALL=cl==='desert'?'#c4ad86':'#8d8576',WTOP=snow?'#e6e9ec':cl==='desert'?'#b49c76':'#7a7366';
-  for(const p of G.props||[]){const cs=Math.cos(p.ry||0),sn=Math.sin(p.ry||0);
+  for(const p of G.props||[]){if(typeof refProp==='function'&&refProp(p))continue;const cs=Math.cos(p.ry||0),sn=Math.sin(p.ry||0);
     if(p.k==='cwall'){const H=.68,W=.22;stone.push({x:p.x,y:H/2,z:p.z,ry:p.ry,sx:p.len,sy:H,sz:W,col:WALL});stone.push({x:p.x,y:H+.005,z:p.z,ry:p.ry,sx:p.len,sy:.02,sz:W*.8,col:WTOP});
       // 총안(바깥 쪽 성가퀴): 성 가운데에서 먼 쪽 가장자리
       const nx=-sn,nz=-cs;const out=((p.x-N/2)*nx+(p.z-N/2)*nz)>0?1:-1;const n=Math.max(1,Math.round(p.len/.14));
@@ -82,4 +82,4 @@ function m2BuildWorld(g){const T=V3.T,M3=m2Mats(),G3=m2Geos(),pm=v3PropMats(),cl
       const r=Math.floor(p.z),c=Math.floor(p.x),h=Math.abs(p.ry)<.1,s=h?Math.sign(p.z-r-.5):Math.sign(p.x-c-.5);const y=h?(inb(r+s,c)?G.map[r+s][c]:null):(inb(r,c+s)?G.map[r][c+s]:null);
       if(y&&y.br&&y.br!==3&&y.t!=='water')continue;stone.push({x:p.x,y:.05+(typeof GDK!=='undefined'?GDK.br:.07),z:p.z,ry:p.ry,sx:1,sy:.1,sz:.05,col:snow?'#d8dcdf':'#8a8276'});}}
   v3Inst(g,G3.box,M3.stone,stone);v3Inst(g,G3.box,M3.steel,steel);v3Inst(g,G3.cyl,M3.steel,tankC);v3Inst(g,G3.cyl,M3.steel,tankTop);
-  v3Inst(g,G3.ctw,M3.conc,ctw);v3Inst(g,G3.stack,M3.conc,stk);v3Inst(g,G3.box,M3.plane,plane);v3Inst(g,v3LeafTreeG(),pm.leaf,trees);}
+  v3Inst(g,G3.ctw,M3.conc,ctw);v3Inst(g,G3.stack,M3.conc,stk);v3Inst(g,G3.box,M3.plane,plane);v3Inst(g,v3LeafTreeG(),pm.leaf,trees);if(typeof refProps==='function')refProps(g);}
