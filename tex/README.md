@@ -8,3 +8,5 @@
 - `surf-n.webp`: R·G 노멀, B 거칠기
 
 파일이 없거나 못 받으면 게임은 예전 무늬로 그립니다.
+
+fx-smoke.webp, fx-fire.webp: 폭발·연기 연속 그림. 외부 자료가 아니라 `tools/fx.py`의 3D 유체 계산으로 직접 구웠다.

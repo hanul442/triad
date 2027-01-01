@@ -10,16 +10,16 @@ const PFX={q:1,qMax:1,on:false,base:0,t:0,em:[],mapE:new Map(),fireE:new Map(),e
 const PFXK={SMOKE:0,FIRE:1,FLASH:2,SPARK:3,TRACER:4,STREAK:5};   // TRACER: 길이(len)를 가진 빛줄기(끝까지 밝다), STREAK: 같은 모양이 빨리 사라진다(총구 화염)
 
 const PFX_VS=`
-uniform float uT;uniform vec2 uWind;uniform vec3 uSunV;
+uniform float uT;uniform vec2 uWind;uniform vec3 uSunV;uniform float uSeq;uniform float uEl;
 attribute vec4 a0;attribute vec4 a1;attribute vec4 a2;attribute vec4 a3;attribute vec4 a4;attribute vec4 a5;attribute vec4 a6;
-varying vec2 vUv;varying vec2 vQ;varying vec4 vCol;varying vec3 vEm;varying float vK;varying float vKind;varying vec3 vSun;varying float vFog;
+varying vec2 vUv;varying vec2 vQ;varying vec4 vCol;varying vec3 vEm;varying float vK;varying float vKind;varying vec3 vSun;varying float vFog;varying float vSoft;
 void main(){
-  vQ=position.xy*2.0;float age=uT-a0.w;float life=a1.w;float k=age/life;
+  vSoft=1.0;vQ=position.xy*2.0;float age=uT-a0.w;float life=a1.w;float k=age/life;
   if(k<0.0||k>1.0){gl_Position=vec4(2.0,2.0,2.0,1.0);return;}
   float d=a2.z;float f=d>0.0?(1.0-exp(-d*age))/d:age;
   vec3 p=a0.xyz+a1.xyz*f+vec3(uWind.x,0.0,uWind.y)*a4.z*age;
   p.y+=0.5*a2.w*age*age;p.y=max(p.y,0.01);
-  float e=1.0-pow(1.0-k,2.2);float s=mix(a2.x,a2.y,e);
+  float e=1.0-pow(1.0-k,2.2);float s=mix(a2.x,a2.y,e);if(uSeq>0.5&&a4.w<1.5)s*=a4.w<0.5?mix(1.7,1.25,k):1.75;
   vec4 mv=modelViewMatrix*vec4(p,1.0);vec2 c=position.xy;float r=a4.x+a4.y*age;
   if(a4.w>3.5){
     vec3 vel=a1.xyz;float sp=length(vel);vec3 vd=sp>1e-5?vel/sp:vec3(1.0,0.0,0.0);
@@ -29,7 +29,7 @@ void main(){
   }else if(a4.w>2.5){
     vec3 vel=a1.xyz*exp(-d*age)+vec3(0.0,a2.w*age,0.0);vec2 dv=(modelViewMatrix*vec4(vel,0.0)).xy;float L=length(dv);
     vec2 dir=L>1e-4?dv/L:vec2(1.0,0.0);vec2 nr=vec2(-dir.y,dir.x);mv.xy+=dir*c.x*(s+L*0.035)+nr*c.y*s*0.5;r=0.0;
-  }else{float cs=cos(r),sn=sin(r);mv.xy+=mat2(cs,sn,-sn,cs)*c*s;}
+  }else{float cs=cos(r),sn=sin(r);vec2 o=mat2(cs,sn,-sn,cs)*c*s;mv.xy+=o;if(a4.w<0.5)vSoft=clamp((p.y+dot(viewMatrix[1].xy,o)-(uEl>0.5?a0.y-0.1:0.0))/(0.16*s+0.02),0.0,1.0);}
   gl_Position=projectionMatrix*mv;vFog=-mv.z;
   vUv=uv*0.5+vec2(mod(a6.y,2.0),floor(a6.y*0.5))*0.5;vK=k;vKind=a4.w;
   float fi=max(a6.x,1e-3);float a=a3.w*smoothstep(0.0,fi,k)*(a4.w>4.5?pow(1.0-k,1.6):a4.w>3.5?1.0-smoothstep(0.88,1.0,k):a4.w>0.5?pow(1.0-k,1.6):(1.0-smoothstep(0.4,1.0,k))*mix(1.0,0.6,e));
@@ -37,21 +37,28 @@ void main(){
   float cs2=cos(-r),sn2=sin(-r);vSun=vec3(mat2(cs2,sn2,-sn2,cs2)*uSunV.xy,uSunV.z);
 }`;
 const PFX_FS=`
-uniform sampler2D uTex;uniform vec3 uSun;uniform vec3 uAmb;uniform float uAdd;
+uniform sampler2D uTex;uniform sampler2D uS0;uniform sampler2D uS1;uniform float uSeq;uniform vec3 uSun;uniform vec3 uAmb;uniform float uAdd;
 uniform vec3 fogColor;uniform float fogNear;uniform float fogFar;
-varying vec2 vUv;varying vec2 vQ;varying vec4 vCol;varying vec3 vEm;varying float vK;varying float vKind;varying vec3 vSun;varying float vFog;
+varying vec2 vUv;varying vec2 vQ;varying vec4 vCol;varying vec3 vEm;varying float vK;varying float vKind;varying vec3 vSun;varying float vFog;varying float vSoft;
+// 연속 그림(tools/fx.py): 칸 g×g 가운데 f번째 장과 다음 장을 섞어 읽는다
+vec4 sq(sampler2D t,float g,float f,vec2 q){float a=floor(f),b=min(a+1.0,g*g-1.0);vec2 u=vec2(q.x,1.0-q.y);return mix(texture2D(t,(vec2(mod(a,g),floor(a/g))+u)/g),texture2D(t,(vec2(mod(b,g),floor(b/g))+u)/g),f-a);}
 void main(){
+  float fl=vUv.x>0.5?-1.0:1.0;vec2 sq0=vec2(vQ.x*fl,vQ.y)*0.5+0.5;
   vec4 tx=texture2D(uTex,vUv);float dens=tx.a;
   float ff=smoothstep(fogNear,fogFar,vFog);vec3 col;float a;
   if(uAdd<0.5){
     vec3 n=normalize(vec3(tx.g*2.0-1.0,tx.b*2.0-1.0,0.55));
     float lam=clamp(dot(n,normalize(vSun)),-1.0,1.0)*0.5+0.5;
-    col=vCol.rgb*(uAmb+uSun*lam*lam)*(0.72+0.28*tx.r)+vEm*(1.2-dens*0.6);
-    a=vCol.a*dens;if(a<0.004)discard;
+    if(uSeq>0.5){vec4 q=sq(uS0,8.0,3.0+56.0*pow(vK,0.75),sq0);vec3 L=normalize(vSun);L.x*=fl;vec3 w=L*L;
+      float li=w.x*(L.x>0.0?q.r:1.05-q.r)+w.y*(L.y>0.0?q.g:1.05-q.g)+w.z*(L.z>0.0?q.b:1.05-q.b);dens=q.a;
+      col=vCol.rgb*(uAmb*(0.55+0.6*q.g)+uSun*li*0.95)+vEm*(1.2-dens*0.6);}
+    else col=vCol.rgb*(uAmb+uSun*lam*lam)*(0.72+0.28*tx.r)+vEm*(1.2-dens*0.6);
+    a=vCol.a*dens*vSoft*vSoft*(3.0-2.0*vSoft);if(a<0.004)discard;
     col=mix(col,fogColor,ff);
   }else{
     float k=vK;vec3 ramp;
-    if(vKind<1.5){vec2 lc=fract(vUv*2.0)*2.0-1.0;float rad=clamp(1.0-dot(lc,lc),0.0,1.0);ramp=mix(vec3(4.5,3.9,2.8),vec3(3.2,1.6,0.55),smoothstep(0.0,0.4,k));ramp=mix(ramp,vec3(1.0,0.3,0.06),smoothstep(0.4,0.9,k));dens=smoothstep(0.0,0.9,rad*rad*(0.4+tx.r*1.2))*(1.0-smoothstep(0.2,0.75,k));}
+    if(vKind<1.5&&uSeq>0.5){vec4 q=sq(uS1,4.0,15.0*pow(k,0.85),sq0);float h=q.r*(1.15-0.35*k);ramp=vec3(5.2,1.0,0.16)*pow(h,1.3)+vec3(0.0,3.2,0.7)*pow(h,2.8)+vec3(0.0,0.0,2.4)*pow(h,5.0);ramp*=0.55+0.6*q.b;dens=q.a*(1.0-smoothstep(0.55,1.0,k));}
+    else if(vKind<1.5){vec2 lc=fract(vUv*2.0)*2.0-1.0;float rad=clamp(1.0-dot(lc,lc),0.0,1.0);ramp=mix(vec3(4.5,3.9,2.8),vec3(3.2,1.6,0.55),smoothstep(0.0,0.4,k));ramp=mix(ramp,vec3(1.0,0.3,0.06),smoothstep(0.4,0.9,k));dens=smoothstep(0.0,0.9,rad*rad*(0.4+tx.r*1.2))*(1.0-smoothstep(0.2,0.75,k));}
     else if(vKind<2.5){ramp=vec3(3.0,2.7,2.2);dens=smoothstep(0.0,0.9,dens);}
     else if(vKind<3.5){ramp=vec3(2.6,1.5,0.6)*(1.2-k);dens=1.0;}
     else{vec2 lc=vQ;float w=max(0.0,1.0-lc.y*lc.y);float core=pow(max(0.0,1.0-abs(lc.y)),5.0);
@@ -84,12 +91,18 @@ function pfxTex(){const T=V3.T;const S=128,W=S*2;const D=new Uint8Array(W*W*4);
 function pfxMesh(cap,add){const T=V3.T;const base=new T.PlaneGeometry(1,1);const g=new T.InstancedBufferGeometry();g.index=base.index;g.setAttribute('position',base.attributes.position);g.setAttribute('uv',base.attributes.uv);
   const A=[];for(let i=0;i<7;i++){const arr=new Float32Array(cap*4);if(i===0)for(let j=0;j<cap;j++)arr[j*4+3]=-1e6;const at=new T.InstancedBufferAttribute(arr,4);at.setUsage(T.DynamicDrawUsage);g.setAttribute('a'+i,at);A.push(at);}
   g.instanceCount=cap;
-  const u=T.UniformsUtils.merge([T.UniformsLib.fog,{uT:{value:0},uWind:{value:new T.Vector2()},uSunV:{value:new T.Vector3(0,1,0)},uTex:{value:null},uSun:{value:new T.Color()},uAmb:{value:new T.Color()},uAdd:{value:add?1:0}}]);
+  const u=T.UniformsUtils.merge([T.UniformsLib.fog,{uT:{value:0},uWind:{value:new T.Vector2()},uSunV:{value:new T.Vector3(0,1,0)},uTex:{value:null},uSun:{value:new T.Color()},uAmb:{value:new T.Color()},uAdd:{value:add?1:0},uS0:{value:null},uS1:{value:null},uSeq:{value:0},uEl:{value:0}}]);
   u.uTex.value=PFX.tex;
   const m=new T.ShaderMaterial({uniforms:u,vertexShader:PFX_VS,fragmentShader:PFX_FS,transparent:true,depthWrite:false,fog:true,blending:add?T.AdditiveBlending:T.NormalBlending});
   const mesh=new T.Mesh(g,m);mesh.frustumCulled=false;mesh.renderOrder=add?6:5;mesh.userData.keepGeo=1;mesh.userData.keepMat=1;
   return {mesh,A,cap,i:0,lo:1e9,hi:-1,wrap:false};}
 
+/* 연속 그림 두 장을 뒤에서 받는다. 저사양이거나 못 받으면 예전 무늬 그대로 */
+const PFXS={st:0,t:[null,null],url:['tex/fx-smoke.webp','tex/fx-fire.webp']};
+async function pfxSeqLoad(){if(PFXS.st||typeof fetch!=='function'||typeof createImageBitmap!=='function')return;PFXS.st=1;const T=V3.T;
+  try{const im=await Promise.all(PFXS.url.map(async u=>{const r=await fetch(u);if(!r.ok)throw new Error(u+' '+r.status);return createImageBitmap(await r.blob(),{premultiplyAlpha:'none',colorSpaceConversion:'none'});}));
+    PFXS.t=im.map(b=>{const t=new T.Texture(b);t.flipY=false;t.premultiplyAlpha=false;t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;t.magFilter=T.LinearFilter;t.needsUpdate=true;return t;});PFXS.st=2;}catch(e){PFXS.st=-1;}}
+function pfxSeq(){const on=typeof filmQ==='function'&&filmQ()>0;if(on&&!PFXS.st)pfxSeqLoad();const v=on&&PFXS.st===2?1:0;for(const B of [PFX.s,PFX.a]){const u=B.mesh.material.uniforms;if(u.uSeq.value!==v){u.uS0.value=PFXS.t[0];u.uS1.value=PFXS.t[1];u.uSeq.value=v;}u.uEl.value=G&&G.elv?1:0;}}
 function pfxInit(){if(PFX.on||!V3.T||!V3.scene)return;const T=V3.T;PFX.on=true;PFX.base=performance.now()/1000;
   const mob=typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches;PFX.qMax=mob?.6:1;PFX.q=PFX.qMax;
   PFX.tex=pfxTex();PFX.s=pfxMesh(mob?3000:6000,false);PFX.a=pfxMesh(mob?1500:3000,true);V3.scene.add(PFX.s.mesh);V3.scene.add(PFX.a.mesh);
@@ -107,7 +120,7 @@ const pfxR=(a,b)=>a+Math.random()*(b-a);
 function pfx(o){if(!PFX.on)pfxInit();if(!PFX.on)return;const B=o.k?PFX.a:PFX.s;const i=B.i;B.i=(i+1)%B.cap;if(B.i===0)B.wrap=true;if(i<B.lo)B.lo=i;if(i>B.hi)B.hi=i;
   const A=B.A,j=i*4;const c=pfxC(o.col||'#808080');const e=o.em?pfxC(o.em):null;
   let a=A[0].array;a[j]=o.x;a[j+1]=o.y||0;a[j+2]=o.z;a[j+3]=PFX.t+(o.dl||0);
-  a=A[1].array;a[j]=o.vx||0;a[j+1]=o.vy||0;a[j+2]=o.vz||0;a[j+3]=o.life||1;
+  a=A[1].array;a[j]=o.vx||0;a[j+1]=o.vy||0;a[j+2]=o.vz||0;a[j+3]=(o.life||1)*(o.k===1&&PFXS.st===2&&o.life<.8?1.5:1);
   a=A[2].array;a[j]=o.s0??.2;a[j+1]=o.s1??o.s0??.2;a[j+2]=o.drag||0;a[j+3]=o.acc||0;
   a=A[3].array;a[j]=c[0];a[j+1]=c[1];a[j+2]=c[2];a[j+3]=o.a??1;
   a=A[4].array;a[j]=o.rot??Math.random()*6.283;a[j+1]=o.rs??(Math.random()-.5)*.6;a[j+2]=o.wind??1;a[j+3]=o.k||0;
@@ -185,7 +198,7 @@ function pfxSyncMap(){if(!PFX.on)pfxInit();if(!PFX.on||!G)return;const want=new 
     if(e.boost)e.until=PFX.t+2;}}
 
 /* ---------- 매 화면 ---------- */
-function pfxFrame(now,dt){if(!PFX.on||!V3.on)return;PFX.t=now/1000-PFX.base;
+function pfxFrame(now,dt){if(!PFX.on||!V3.on)return;pfxSeq();PFX.t=now/1000-PFX.base;
   // 바람: 지도마다 방향이 다르고 천천히 돈다. 맑음은 산들바람, 비·폭풍은 세게(칸/초). 바뀔 때는 몇 초에 걸쳐.
   const sd=(G&&G.seed|0)||1;const ang=v3Hash(sd&0xffff,991)*6.283+Math.sin(PFX.t/80)*.35;const wx=G&&G.wx||'clear';
   const sp=(wx==='storm'?.24:wx==='rain'?.13:wx==='fog'?.025:.07)*(1+.25*Math.sin(PFX.t*.7)*Math.sin(PFX.t*.23));const k=1-Math.exp(-dt/4);
