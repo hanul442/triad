@@ -27,6 +27,9 @@ function instEnsure(g,need){if(g.im&&g.cap>=need)return;const T=V3.T;let cap=Mat
   if(g.im){INST.root.remove(g.im);g.im.dispose();}
   const im=new T.InstancedMesh(g.geo,g.mat,cap);im.castShadow=g.cs;im.receiveShadow=g.rs;im.frustumCulled=false;im.instanceMatrix.setUsage(T.DynamicDrawUsage);
   im.userData.keepGeo=1;im.userData.keepMat=1;im.raycast=()=>{};INST.root.add(im);g.im=im;g.cap=cap;}
+/* 병사 한 명의 행렬. 마지막 원소(늘 1)에 2+기단 높이를 실어 보낸다 → 07g v3TerrHook.
+   정점마다 건물 칸인지 따지면 벽에 붙어 선 병사는 팔다리만 기단 높이로 끌려 올라가 길게 늘어난다 */
+function instPad(f,M){const A=M.elements,w=A[15];let o=f,pd=null;while(o&&pd==null){pd=o.userData.pd;o=o.parent;}if(pd==null)pd=typeof v3PadD==='function'?v3PadD(A[12],A[14]):0;A[15]=2+pd;return w;}
 /* 매 프레임: 보이는 병사 덩어리의 월드 행렬을 묶음에 채운다 */
 function instGather(scene,cam){const T=V3.T;if(!INST.root){INST.root=new T.Group();INST.root.name='inst';INST.root.matrixAutoUpdate=false;}
   if(INST.root.parent!==scene)scene.add(INST.root);
@@ -40,7 +43,7 @@ function instGather(scene,cam){const T=V3.T;if(!INST.root){INST.root=new T.Group
     if(!vis||m.userData.rh)continue;sp.center.setFromMatrixPosition(m.matrixWorld);if(!fr.intersectsSphere(sp))continue;
     const g=instGroup(m);g.n++;list.push(m);}
   for(const g of INST.grp.values()){if(g.n)instEnsure(g,g.n);g.used=g.n;g.n=0;}
-  for(const m of list){const g=instGroup(m);g.im.setMatrixAt(g.n++,m.matrixWorld);}
+  for(const m of list){const g=instGroup(m),w=instPad(m,m.matrixWorld);g.im.setMatrixAt(g.n++,m.matrixWorld);m.matrixWorld.elements[15]=w;}
   for(const [k,g] of INST.grp){if(!g.im){if(!g.used)INST.grp.delete(k);continue;}g.im.count=g.used;g.im.visible=g.used>0;if(g.used)g.im.instanceMatrix.needsUpdate=true;}}
 if(typeof startView==='function'){const f=startView;startView=async function(){const r=await f.apply(this,arguments);
   try{const R=V3.ren;if(INST.on&&R&&!R._inst){R._inst=1;const r0=R.render.bind(R);

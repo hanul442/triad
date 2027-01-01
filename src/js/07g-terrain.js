@@ -12,7 +12,7 @@ const TERR3={u:{map:{value:null},p:{value:null},pad:{value:null}},on:false,padA:
 const v3TY=(x,z)=>{if(!G||!G.elv)return 0;const A=TERR3.padA;if(A&&A.length===N*N){const r=Math.floor(z),c=Math.floor(x);if(r>=0&&c>=0&&r<N&&c<N&&A[r*N+c]>=0)return A[r*N+c];}return elAt(x,z)*FLOOR_H;};
 const TERR_GLSL='uniform sampler2D terrHM;uniform vec4 terrHP;uniform sampler2D terrPM;\nfloat terrH(vec2 p){if(terrHP.x<=0.)return 0.;vec4 t=texture2D(terrHM,(p+.5)/terrHP.y);return (t.r+t.g/256.)*terrHP.x;}\n'   // 높이 16비트(r 위·g 아래): 알프스처럼 높은 지형도 계단 없이
   +'float terrPad(vec2 p){if(terrHP.x<=0.||terrHP.z<.5)return -1.;vec4 t=texture2D(terrPM,p/terrHP.z);return t.a<.5?-1.:(t.r+t.g/256.)*terrHP.x;}\n'
-  +'float terrY(vec2 p,float y,float sk){float pd=terrPad(p);if(pd<0.)return terrH(p);if(sk>.5&&y<.061)return min(pd,terrH(p))-.09;return pd;}\n';
+  +'float terrY(vec2 p,float y,float sk){float pd=terrPad(p);bool ft=sk>1.5?(abs(y-.06)<.0006||abs(y)<.0006):(sk>.5&&y<.0605);if(pd<0.)return terrH(p)-(ft?.09:0.);if(ft)return min(pd,terrH(p))-.09;return pd;}\n';
 /* ---------- 건물 기단 (2026-12 마스터 명세 M0-6) ----------
    예전에는 모든 정점을 그 자리 땅 높이만큼 올려서, 비탈 위 건물은 벽·지붕이 땅 모양대로 휘었다(찌그러짐·한쪽 공중부양).
    이제 건물 칸(같은 블록끼리 한 높이)은 블록 네 귀퉁이 중 가장 높은 땅 높이(기단)에 통째로 선다. 건물 칸 안의 바닥·문·병사·
@@ -35,13 +35,14 @@ function v3TerrHook(sh,mat){const T=V3.T;if(!T)return;let vs=sh.vertexShader;
   if(!TERR3.u.p.value)TERR3.u.p.value=new T.Vector4(0,1,0,0);
   if(!TERR3.u.pad.value){const d=new T.DataTexture(new Uint8Array(4),1,1);d.needsUpdate=true;TERR3.u.pad.value=d;}
   sh.uniforms.terrHM=TERR3.u.map;sh.uniforms.terrHP=TERR3.u.p;sh.uniforms.terrPM=TERR3.u.pad;
-  const gnd=!!(mat&&mat.userData&&mat.userData.terrN),sk=v3Skirt(mat)?'1.':'0.';
+  const gnd=!!(mat&&mat.userData&&mat.userData.terrN),sk=v3Skirt(mat)?'1.':mat&&mat.userData&&mat.userData.foot?'2.':'0.';   // 2: 벽 앞 장식(가게 앞·문 계단). 밑면만 땅까지 내린다
   const H=v=>gnd?`terrH(${v}.xz)`:`terrY(${v}.xz,${v}.y,${sk})`;   // 땅 판은 기단 없이, 나머지는 건물 칸이면 기단 높이
-  if(hasP)vs=vs.replace('#include <project_vertex>','vec4 mvPosition=vec4(transformed,1.);\n#ifdef USE_BATCHING\nmvPosition=batchingMatrix*mvPosition;\n#endif\n#ifdef USE_INSTANCING\nmvPosition=instanceMatrix*mvPosition;\n#endif\nmvPosition=modelMatrix*mvPosition;'+(sk==='1.'?'vTerrW=vec2(terrPad(mvPosition.xz),0.);':'')+'mvPosition.y+='+H('mvPosition')+';'+(sk==='1.'?'vTerrW.y=mvPosition.y;':'')+'mvPosition=viewMatrix*mvPosition;gl_Position=projectionMatrix*mvPosition;');
-  vs=vs.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\n#if defined( USE_ENVMAP ) || defined( DISTANCE ) || defined ( USE_SHADOWMAP ) || defined ( USE_TRANSMISSION ) || NUM_SPOT_LIGHT_COORDS > 0\nworldPosition.y+='+H('worldPosition')+';\n#endif');
+  const TD0='float tD=-1.;\n#ifdef USE_INSTANCING\nif(instanceMatrix[3][3]>1.5)tD=instanceMatrix[3][3]-2.;\n#endif\n',HD=v=>`(tD>=0.?terrH(${v}.xz)+tD:${H(v)})`;   // 병사(07z-inst instPad): 사람마다 정한 기단 높이
+  if(hasP)vs=vs.replace('#include <project_vertex>','vec4 mvPosition=vec4(transformed,1.);\n#ifdef USE_BATCHING\nmvPosition=batchingMatrix*mvPosition;\n#endif\n#ifdef USE_INSTANCING\nmvPosition=instanceMatrix*mvPosition;\n#endif\n'+TD0+'mvPosition.w=1.;mvPosition=modelMatrix*mvPosition;'+(sk==='1.'?'vTerrW=vec2(max(0.,terrPad(mvPosition.xz)),0.);':'')+'mvPosition.y+='+HD('mvPosition')+';'+(sk==='1.'?'vTerrW.y=mvPosition.y;':'')+'mvPosition=viewMatrix*mvPosition;gl_Position=projectionMatrix*mvPosition;');
+  vs=vs.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\n#if defined( USE_ENVMAP ) || defined( DISTANCE ) || defined ( USE_SHADOWMAP ) || defined ( USE_TRANSMISSION ) || NUM_SPOT_LIGHT_COORDS > 0\n'+(hasP?'':TD0)+'worldPosition.w=1.;worldPosition.y+='+HD('worldPosition')+';\n#endif');
   if(hasS)vs=vs.replace(TERR_SPRITE,'vec4 tW=modelMatrix*vec4(0.,0.,0.,1.);tW.y+='+(gnd?'terrH(tW.xz)':'terrY(tW.xz,1.,0.)')+';vec4 mvPosition=viewMatrix*tW;');
   if(sk==='1.'&&hasP){vs='varying vec2 vTerrW;\n'+vs;let fs=sh.fragmentShader;
-    const SK='\nif(vTerrW.x>=0.&&vTerrW.y<vTerrW.x+.055){diffuseColor.a=1.;diffuseColor.rgb=vec3(.46,.44,.41)*vec3(.9+.1*fract(vTerrW.y*37.));}\n';
+    const SK='\nif(vTerrW.y<vTerrW.x+.0608){diffuseColor.a=1.;diffuseColor.rgb=vec3(.46,.44,.41)*vec3(.9+.1*fract(vTerrW.y*37.));}\n';
     fs='varying vec2 vTerrW;\n'+(fs.includes('#include <alphamap_fragment>')?fs.replace('#include <alphamap_fragment>','#include <alphamap_fragment>'+SK):fs.replace('#include <alphatest_fragment>',SK+'#include <alphatest_fragment>'));sh.fragmentShader=fs;}
   if(mat&&mat.userData&&mat.userData.terrN)vs=vs.replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\n{vec2 tp=(modelMatrix*vec4(position,1.)).xz;float hx=terrH(tp+vec2(.3,0.))-terrH(tp-vec2(.3,0.)),hz=terrH(tp+vec2(0.,.3))-terrH(tp-vec2(0.,.3));objectNormal=normalize(vec3(-hx/.6,1.,-hz/.6));}');
   sh.vertexShader=TERR_GLSL+vs;}

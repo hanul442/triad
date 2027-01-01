@@ -110,19 +110,24 @@ function v3Doors(D,r,c,x0,x1,z0,z1,dmg){const ds=doorSides(r,c);if(!ds)return;co
       v3DQuad(D,[x+sg*.001,y0,dz+w],[x+sg*.001,y0,dz-w],[x+sg*.001,y0+h,dz-w],[x+sg*.001,y0+h,dz+w],dk,k);
       if(dmg<.4)v3DBox(D,Math.min(x,x+sg*.06),Math.max(x,x+sg*.06),y0+h+.02,y0+h+.032,dz-w-.03,dz+w+.03,cn,k);
       v3DBox(D,Math.min(x,x+sg*.05),Math.max(x,x+sg*.05),0,y0+.012,dz-w-.02,dz+w+.02,cn,k);}}}
+function v3InnerMat(){if(V3.M.inner)return V3.M.inner;const m=V3.M.inner=new V3.T.MeshStandardMaterial({vertexColors:true,roughness:.95,side:V3.T.DoubleSide});m.userData.foot=1;m.customProgramCacheKey=()=>'innF';return m;}
 function v3FloorMesh(g,D,L){const T=V3.T;
   if(D.P.length){const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(D.P,3));geo.setAttribute('color',new T.Float32BufferAttribute(D.C,3));geo.computeVertexNormals();
-    const m=new T.Mesh(geo,V3.M.inner||(V3.M.inner=new T.MeshStandardMaterial({vertexColors:true,roughness:.95,side:T.DoubleSide})));m.castShadow=m.receiveShadow=true;m.userData.tri=D.K;g.add(m);}
+    const m=new T.Mesh(geo,v3InnerMat());m.castShadow=m.receiveShadow=true;m.userData.tri=D.K;g.add(m);}
   if(L.length){const lg=new T.BufferGeometry();lg.setAttribute('position',new T.Float32BufferAttribute(L,3));
     g.add(new T.LineSegments(lg,V3.M.ghost||(V3.M.ghost=new T.LineBasicMaterial({color:'#e8e2d4',transparent:true,opacity:.28,depthWrite:false}))));}}
+/* 지금 층. 부대가 새 칸에 막 들어서면 규칙(05e flTick)이 층을 다시 적기 전까지 잠깐 옛 칸의 기록이 남는다.
+   예전에는 그 사이 옥상으로 읽어서 병사들이 지붕까지 솟았다가 내려왔다. 이제 flTick이 적을 값을 그대로 미리 쓴다. */
+function v3FlNow(u,x){if(u.fl==null)return topFl(x);if(u.flK===key(u.r,u.c))return u.fl;
+  const was=u.flK!=null&&inb(kr(u.flK),kc(u.flK))?G.map[kr(u.flK)][kc(u.flK)]:null;return was&&isB(was)&&sameBlk(was,x)?Math.min(u.fl,topFl(x)):0;}
 /* 건물 안 보병의 높이: 지금 층 바닥 */
-function v3InY(u){const x=cell(u.r,u.c);if(UT[u.type].cls!=='inf'||x.t!=='bldg')return null;const f=u.fl!=null&&u.flK===key(u.r,u.c)?u.fl:topFl(x);return .06+Math.min(f,bldgH(x))*FLOOR_H+.005;}
+function v3InY(u){const x=cell(u.r,u.c);if(UT[u.type].cls!=='inf'||x.t!=='bldg')return null;const f=v3FlNow(u,x);return .06+Math.min(f,bldgH(x))*FLOOR_H+.005;}
 /* 건물 안 병사 한 명이 갈 자리 {x,z,y(부대 바닥 기준 높이)}. null이면 평소 대형.
    계단으로 가는 중: 한 줄로 뒤따른다(trail). 계단 위: 한 줄로 계단을 타고(앞사람부터) 오르내린다.
    멈춰 있으면 쏘는 쪽 창가(옥상이면 난간)에 붙는다. */
 function v3InSoldier(uu,s,i,dt){if(!inb(uu.r,uu.c))return null;const x=cell(uu.r,uu.c);   // 지도 크기가 바뀐 직후 남은 이전 판 부대
   if(UT[uu.type].cls!=='inf'||x.t!=='bldg')return null;
-  const k=key(uu.r,uu.c);const ufl=uu.fl!=null&&uu.flK===k?uu.fl:roofFl(x);const st=v3Stair(uu.r,uu.c);const moving=uu.path&&uu.path.length;
+  const k=key(uu.r,uu.c);const ufl=v3FlNow(uu,x);const st=v3Stair(uu.r,uu.c);const moving=uu.path&&uu.path.length;
   if(uu.climb&&!uu.onSt)return {trail:1,y:0};
   if(uu.climb){const dir=uu.flDir||1;const sf=Math.max(0,Math.min(roofFl(x),ufl-dir*i*.16));const fr=sf-Math.floor(sf),even=Math.floor(sf)%2===0;const p=even?fr:1-fr;
     return {x:st.sx+st.ax*STAIR_L*p,z:st.sz+(i%2?.025:-.025),y:(sf-ufl)*FLOOR_H,stair:1};}

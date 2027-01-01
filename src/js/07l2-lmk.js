@@ -79,10 +79,23 @@ const LMK_SIGN={hospital:['#ffffff','#c8322c'],rescue:['#ffffff','#c8322c'],poli
   milhq:['#3a3f2a','#e6e0c0'],port:['#123a5a','#ffffff'],warehouse:['#d86a1a','#ffffff'],stadium:['#0f2a4a','#ffffff'],chalet:['#4e3a28','#f2e2c0'],checkpoint:['#c8322c','#ffffff']};
 
 /* 원형 하나를 재질별로 합친다(그리기 호출 수십 → 열 남짓). userData.keep(깜박이 등·회전체·선)은 그대로 둔다 */
+/* 건물에 붙인 장식을 땅과 건물에 맞춘다. 셰이더는 정점이 건물 칸 안이면 기단 높이를, 밖이면 그 자리 땅 높이를 더한다.
+   - 밑동(바닥 높이에서 끝나는 면)은 땅속까지 내려 틈을 없앤다.
+   - 건물에 걸친 부재(차양·처마·벽판)에서 칸 밖으로 나온 정점은 기단과 땅의 차이만큼 미리 올려, 비탈에서도 휘지 않고 곧게 둔다.
+   - 차양을 받치는 가는 기둥은 밑은 땅에, 위는 차양에 닿게 늘인다. 앞마당의 차·깃대는 땅을 그대로 따른다. */
+function lmGround(ge,g){const A=ge.attributes.position.array,ox=g.position.x,oz=g.position.z,o=g.userData.gb,pad=v3TY(o.c+.5,o.r+.5);
+  let lo=1e9,hi=-1e9,x0=1e9,x1=-1e9,z0=1e9,z1=-1e9,inb1=false;const isIn=(x,z)=>{const t=tileAt(x,z);return !!t&&t.t==='bldg';};
+  for(let i=0;i<A.length;i+=3){const x=A[i],y=A[i+1],z=A[i+2];if(y<lo)lo=y;if(y>hi)hi=y;if(x<x0)x0=x;if(x>x1)x1=x;if(z<z0)z0=z;if(z>z1)z1=z;if(!inb1&&(isIn(x+ox,z+oz)||isIn(x+ox+.12,z+oz)||isIn(x+ox-.12,z+oz)||isIn(x+ox,z+oz+.12)||isIn(x+ox,z+oz-.12)))inb1=true;}   // 벽에서 0.12칸 안이면 벽에 붙인 판
+  const foot=lo<=.066&&lo>-.02,post=!inb1&&foot&&hi>.18&&x1-x0<.09&&z1-z0<.09&&hi<.6,high=!inb1&&lo>.2&&hi-lo<.25;
+  if(!inb1&&!post&&!high)return;
+  for(let i=0;i<A.length;i+=3){const X=A[i]+ox,Z=A[i+2]+oz,y=A[i+1],el=G.elv?elAt(X,Z)*FLOOR_H:0,tin=isIn(X,Z);
+    if(foot&&y<=lo+.004){A[i+1]=tin?Math.min(0,el-v3TY(X,Z))-.05:-.05;}
+    else if(!tin)A[i+1]=y+Math.max(0,pad-el);}}
 function lmMerge(g){const T=V3.T;const ty=typeof v3TY==='function'&&G&&G.elv?v3TY(g.position.x,g.position.z):0;g.updateMatrixWorld(true);const inv=new T.Matrix4().copy(g.matrixWorld).invert();const by=new Map(),keep=[];
   g.traverse(o=>{if(o===g)return;if(o.userData.keep){keep.push(o);return;}if(!o.isMesh)return;let p=o.parent;while(p&&p!==g){if(p.userData.keep)return;p=p.parent;}
     const m=new T.Matrix4().multiplyMatrices(inv,o.matrixWorld);const ge=(o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone());ge.applyMatrix4(m);
     if(m.determinant()<0){const P=ge.attributes.position.array,Nn=ge.attributes.normal&&ge.attributes.normal.array;for(let i=0;i<P.length;i+=9)for(let j=0;j<3;j++){const t=P[i+3+j];P[i+3+j]=P[i+6+j];P[i+6+j]=t;if(Nn){const u=Nn[i+3+j];Nn[i+3+j]=Nn[i+6+j];Nn[i+6+j]=u;}}}
+    if(g.userData.gb)lmGround(ge,g);
     o.geometry.dispose();const a=by.get(o.material);if(a)a.push(ge);else by.set(o.material,[ge]);});
   const kept=keep.map(o=>{o.updateMatrixWorld(true);const m=new T.Matrix4().multiplyMatrices(inv,o.matrixWorld);return [o,m];});
   for(const c of [...g.children])g.remove(c);
@@ -101,7 +114,7 @@ function lmCtx(o){const T=V3.T,M=lm2Mats();const x=G.map[o.r][o.c];const bl=x.t=
   const top=bl?.06+bldgH(x)*FLOOR_H:0;const lite=typeof LITE!=='undefined'&&LITE.on;
   const LX=(fr?D:W)/2,LZ=(fr?W:D)/2;
   const c={T,M,o,x,bl,fp,W,D,g,F,P:F,top,b:top,lite,LX,LZ,fa,blink:[],spin:[],plume:[],H:top,R:mulberry((o.r*131+o.c*7+(G.seed|0))>>>0)};
-  const hi=y=>{if(y>c.H)c.H=y;};
+  if(bl)g.userData.gb=o;const hi=y=>{if(y>c.H)c.H=y;};
   c.add=(geo,mat,px,py,pz,par,rx,ry,rz)=>{const q=new T.Mesh(geo,mat);q.position.set(px,py,pz);if(rx||ry||rz)q.rotation.set(rx||0,ry||0,rz||0);(par||c.P).add(q);if(!par||par===F)hi(py);return q;};
   c.box=(w,h,d,mat,px,py,pz,par,ry)=>{const q=c.add(new T.BoxGeometry(w,h,d),mat,px,py+h/2,pz,par,0,ry||0,0);if(!par||par===F)hi(py+h);return q;};   // py = 밑면
   c.cyl=(r1,r2,h,mat,px,py,pz,seg,par)=>{const q=c.add(new T.CylinderGeometry(r1,r2,h,seg||12),mat,px,py+h/2,pz,par);if(!par||par===F)hi(py+h);return q;};

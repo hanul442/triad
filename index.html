@@ -17628,7 +17628,7 @@ function v3Init(){const T=V3.T;const cv=$('#v3d');if(typeof v3TerrInstall==='fun
 function v3FowMat(mat){mat.onBeforeCompile=sh=>{if(typeof v3TerrHook==='function')v3TerrHook(sh,mat);sh.uniforms.fowMap=V3.fowU.map;sh.uniforms.fowN=V3.fowU.n;
     sh.vertexShader='varying vec2 vFowW;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvec4 fowP=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nfowP=instanceMatrix*fowP;\n#endif\nvFowW=(modelMatrix*fowP).xz;');
     sh.fragmentShader='uniform sampler2D fowMap;uniform float fowN;varying vec2 vFowW;\n'+sh.fragmentShader.replace('#include <fog_fragment>','{float fv=texture2D(fowMap,vFowW/fowN).r;vec3 gy=vec3(dot(gl_FragColor.rgb,vec3(.3,.59,.11)));gl_FragColor.rgb=mix(gy*vec3(.5,.54,.6),gl_FragColor.rgb,fv);}\n#include <fog_fragment>');};
-  mat.customProgramCacheKey=()=>'fow'+(mat.userData.terrN?'N':'')+(typeof v3Skirt==='function'&&v3Skirt(mat)?'S':'');}
+  mat.customProgramCacheKey=()=>'fow'+(mat.userData.terrN?'N':'')+(typeof v3Skirt==='function'&&v3Skirt(mat)?'S':'')+(mat.userData.foot?'F':'');}
 // 안개 텍스처: 한 칸을 FOW_R×FOW_R 점으로 (04b-sight의 잘게 나눈 시야). 선형 보간으로 경계가 부드럽다.
 function v3FowUpd(vs){if(!V3.fowD)return;const d=V3.fowD,M=N*FOW_R;if(d.length!==M*M*4)return;const f=vs&&vs.fine;
   if(V3.fowSrc===f&&f)return;V3.fowSrc=f;for(let i=0;i<M*M;i++)d[i*4]=!f||f[i]?255:0;V3.fowT.needsUpdate=true;}
@@ -17817,7 +17817,8 @@ function v3BuildCity(){const T=V3.T,g=V3.G.city;v3Clear(g);const WS=Array.from({
         const dl=(ax,az)=>{const d=Math.hypot(ax-px,az-pz)||1,t=Math.min(L,d*.9)/d;return [px+(ax-px)*t,pz+(az-pz)*t];};P.push(dl(qx,qz),dl(nx,nz));});c4=P;rim=null;}
     const n4=c4.length;
     for(let s=0;s<n4;s++){const [ax,az]=c4[(s+1)%n4],[bx,bz]=c4[s];const len=Math.hypot(ax-bx,az-bz);const U=len/.21/8,V=h/FLOOR_H/8;const uu=u0+(Math.abs(az-bz)>Math.abs(ax-bx)?bz:bx)/.21/8;
-      const Q=WS[wS];Q.P.push(ax,y0,az,bx,y0,bz,bx,y1,bz, ax,y0,az,bx,y1,bz,ax,y1,az);Q.U.push(uu,v0,uu+U,v0,uu+U,v0+V, uu,v0,uu+U,v0+V,uu,v0+V);
+      const Q=WS[wS];if(y0===.06){const yb=y0+.0012;Q.P.push(ax,y0,az,bx,y0,bz,bx,yb,bz, ax,y0,az,bx,yb,bz,ax,yb,az);for(let v=0;v<6;v++){Q.U.push(uu+(v===1||v===2||v===4?U:0),v0-(v===2||v===4||v===5?0:.15/FLOOR_H/8));Q.C.push(shade.r,shade.g,shade.b);}Q.t.push(k,k);}   // 기초: 벽 밑에서 땅속까지(밑변은 07g 셰이더가 그 자리 땅 밑으로 내린다). 벽 무늬는 늘어나지 않는다
+      const yw=y0===.06?y0+.0012:y0;Q.P.push(ax,yw,az,bx,yw,bz,bx,y1,bz, ax,yw,az,bx,y1,bz,ax,y1,az);Q.U.push(uu,v0,uu+U,v0,uu+U,v0+V, uu,v0,uu+U,v0+V,uu,v0+V);
       for(let v=0;v<6;v++)Q.C.push(shade.r,shade.g,shade.b);Q.t.push(k,k);}
     const rcol=new T.Color('#b9b7b2').lerp(shade,.35).multiplyScalar(1-(1-shade.g)*.4);
     if(!open){if(n4===4)quad([x0,y1,z0],[x0,y1,z1],[x1,y1,z1],[x1,y1,z0],rcol,k);
@@ -18510,19 +18511,24 @@ function v3Doors(D,r,c,x0,x1,z0,z1,dmg){const ds=doorSides(r,c);if(!ds)return;co
       v3DQuad(D,[x+sg*.001,y0,dz+w],[x+sg*.001,y0,dz-w],[x+sg*.001,y0+h,dz-w],[x+sg*.001,y0+h,dz+w],dk,k);
       if(dmg<.4)v3DBox(D,Math.min(x,x+sg*.06),Math.max(x,x+sg*.06),y0+h+.02,y0+h+.032,dz-w-.03,dz+w+.03,cn,k);
       v3DBox(D,Math.min(x,x+sg*.05),Math.max(x,x+sg*.05),0,y0+.012,dz-w-.02,dz+w+.02,cn,k);}}}
+function v3InnerMat(){if(V3.M.inner)return V3.M.inner;const m=V3.M.inner=new V3.T.MeshStandardMaterial({vertexColors:true,roughness:.95,side:V3.T.DoubleSide});m.userData.foot=1;m.customProgramCacheKey=()=>'innF';return m;}
 function v3FloorMesh(g,D,L){const T=V3.T;
   if(D.P.length){const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(D.P,3));geo.setAttribute('color',new T.Float32BufferAttribute(D.C,3));geo.computeVertexNormals();
-    const m=new T.Mesh(geo,V3.M.inner||(V3.M.inner=new T.MeshStandardMaterial({vertexColors:true,roughness:.95,side:T.DoubleSide})));m.castShadow=m.receiveShadow=true;m.userData.tri=D.K;g.add(m);}
+    const m=new T.Mesh(geo,v3InnerMat());m.castShadow=m.receiveShadow=true;m.userData.tri=D.K;g.add(m);}
   if(L.length){const lg=new T.BufferGeometry();lg.setAttribute('position',new T.Float32BufferAttribute(L,3));
     g.add(new T.LineSegments(lg,V3.M.ghost||(V3.M.ghost=new T.LineBasicMaterial({color:'#e8e2d4',transparent:true,opacity:.28,depthWrite:false}))));}}
+/* 지금 층. 부대가 새 칸에 막 들어서면 규칙(05e flTick)이 층을 다시 적기 전까지 잠깐 옛 칸의 기록이 남는다.
+   예전에는 그 사이 옥상으로 읽어서 병사들이 지붕까지 솟았다가 내려왔다. 이제 flTick이 적을 값을 그대로 미리 쓴다. */
+function v3FlNow(u,x){if(u.fl==null)return topFl(x);if(u.flK===key(u.r,u.c))return u.fl;
+  const was=u.flK!=null&&inb(kr(u.flK),kc(u.flK))?G.map[kr(u.flK)][kc(u.flK)]:null;return was&&isB(was)&&sameBlk(was,x)?Math.min(u.fl,topFl(x)):0;}
 /* 건물 안 보병의 높이: 지금 층 바닥 */
-function v3InY(u){const x=cell(u.r,u.c);if(UT[u.type].cls!=='inf'||x.t!=='bldg')return null;const f=u.fl!=null&&u.flK===key(u.r,u.c)?u.fl:topFl(x);return .06+Math.min(f,bldgH(x))*FLOOR_H+.005;}
+function v3InY(u){const x=cell(u.r,u.c);if(UT[u.type].cls!=='inf'||x.t!=='bldg')return null;const f=v3FlNow(u,x);return .06+Math.min(f,bldgH(x))*FLOOR_H+.005;}
 /* 건물 안 병사 한 명이 갈 자리 {x,z,y(부대 바닥 기준 높이)}. null이면 평소 대형.
    계단으로 가는 중: 한 줄로 뒤따른다(trail). 계단 위: 한 줄로 계단을 타고(앞사람부터) 오르내린다.
    멈춰 있으면 쏘는 쪽 창가(옥상이면 난간)에 붙는다. */
 function v3InSoldier(uu,s,i,dt){if(!inb(uu.r,uu.c))return null;const x=cell(uu.r,uu.c);   // 지도 크기가 바뀐 직후 남은 이전 판 부대
   if(UT[uu.type].cls!=='inf'||x.t!=='bldg')return null;
-  const k=key(uu.r,uu.c);const ufl=uu.fl!=null&&uu.flK===k?uu.fl:roofFl(x);const st=v3Stair(uu.r,uu.c);const moving=uu.path&&uu.path.length;
+  const k=key(uu.r,uu.c);const ufl=v3FlNow(uu,x);const st=v3Stair(uu.r,uu.c);const moving=uu.path&&uu.path.length;
   if(uu.climb&&!uu.onSt)return {trail:1,y:0};
   if(uu.climb){const dir=uu.flDir||1;const sf=Math.max(0,Math.min(roofFl(x),ufl-dir*i*.16));const fr=sf-Math.floor(sf),even=Math.floor(sf)%2===0;const p=even?fr:1-fr;
     return {x:st.sx+st.ax*STAIR_L*p,z:st.sz+(i%2?.025:-.025),y:(sf-ufl)*FLOOR_H,stair:1};}
@@ -18857,7 +18863,7 @@ const TERR3={u:{map:{value:null},p:{value:null},pad:{value:null}},on:false,padA:
 const v3TY=(x,z)=>{if(!G||!G.elv)return 0;const A=TERR3.padA;if(A&&A.length===N*N){const r=Math.floor(z),c=Math.floor(x);if(r>=0&&c>=0&&r<N&&c<N&&A[r*N+c]>=0)return A[r*N+c];}return elAt(x,z)*FLOOR_H;};
 const TERR_GLSL='uniform sampler2D terrHM;uniform vec4 terrHP;uniform sampler2D terrPM;\nfloat terrH(vec2 p){if(terrHP.x<=0.)return 0.;vec4 t=texture2D(terrHM,(p+.5)/terrHP.y);return (t.r+t.g/256.)*terrHP.x;}\n'   // 높이 16비트(r 위·g 아래): 알프스처럼 높은 지형도 계단 없이
   +'float terrPad(vec2 p){if(terrHP.x<=0.||terrHP.z<.5)return -1.;vec4 t=texture2D(terrPM,p/terrHP.z);return t.a<.5?-1.:(t.r+t.g/256.)*terrHP.x;}\n'
-  +'float terrY(vec2 p,float y,float sk){float pd=terrPad(p);if(pd<0.)return terrH(p);if(sk>.5&&y<.061)return min(pd,terrH(p))-.09;return pd;}\n';
+  +'float terrY(vec2 p,float y,float sk){float pd=terrPad(p);bool ft=sk>1.5?(abs(y-.06)<.0006||abs(y)<.0006):(sk>.5&&y<.0605);if(pd<0.)return terrH(p)-(ft?.09:0.);if(ft)return min(pd,terrH(p))-.09;return pd;}\n';
 /* ---------- 건물 기단 (2026-12 마스터 명세 M0-6) ----------
    예전에는 모든 정점을 그 자리 땅 높이만큼 올려서, 비탈 위 건물은 벽·지붕이 땅 모양대로 휘었다(찌그러짐·한쪽 공중부양).
    이제 건물 칸(같은 블록끼리 한 높이)은 블록 네 귀퉁이 중 가장 높은 땅 높이(기단)에 통째로 선다. 건물 칸 안의 바닥·문·병사·
@@ -18880,13 +18886,14 @@ function v3TerrHook(sh,mat){const T=V3.T;if(!T)return;let vs=sh.vertexShader;
   if(!TERR3.u.p.value)TERR3.u.p.value=new T.Vector4(0,1,0,0);
   if(!TERR3.u.pad.value){const d=new T.DataTexture(new Uint8Array(4),1,1);d.needsUpdate=true;TERR3.u.pad.value=d;}
   sh.uniforms.terrHM=TERR3.u.map;sh.uniforms.terrHP=TERR3.u.p;sh.uniforms.terrPM=TERR3.u.pad;
-  const gnd=!!(mat&&mat.userData&&mat.userData.terrN),sk=v3Skirt(mat)?'1.':'0.';
+  const gnd=!!(mat&&mat.userData&&mat.userData.terrN),sk=v3Skirt(mat)?'1.':mat&&mat.userData&&mat.userData.foot?'2.':'0.';   // 2: 벽 앞 장식(가게 앞·문 계단). 밑면만 땅까지 내린다
   const H=v=>gnd?`terrH(${v}.xz)`:`terrY(${v}.xz,${v}.y,${sk})`;   // 땅 판은 기단 없이, 나머지는 건물 칸이면 기단 높이
-  if(hasP)vs=vs.replace('#include <project_vertex>','vec4 mvPosition=vec4(transformed,1.);\n#ifdef USE_BATCHING\nmvPosition=batchingMatrix*mvPosition;\n#endif\n#ifdef USE_INSTANCING\nmvPosition=instanceMatrix*mvPosition;\n#endif\nmvPosition=modelMatrix*mvPosition;'+(sk==='1.'?'vTerrW=vec2(terrPad(mvPosition.xz),0.);':'')+'mvPosition.y+='+H('mvPosition')+';'+(sk==='1.'?'vTerrW.y=mvPosition.y;':'')+'mvPosition=viewMatrix*mvPosition;gl_Position=projectionMatrix*mvPosition;');
-  vs=vs.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\n#if defined( USE_ENVMAP ) || defined( DISTANCE ) || defined ( USE_SHADOWMAP ) || defined ( USE_TRANSMISSION ) || NUM_SPOT_LIGHT_COORDS > 0\nworldPosition.y+='+H('worldPosition')+';\n#endif');
+  const TD0='float tD=-1.;\n#ifdef USE_INSTANCING\nif(instanceMatrix[3][3]>1.5)tD=instanceMatrix[3][3]-2.;\n#endif\n',HD=v=>`(tD>=0.?terrH(${v}.xz)+tD:${H(v)})`;   // 병사(07z-inst instPad): 사람마다 정한 기단 높이
+  if(hasP)vs=vs.replace('#include <project_vertex>','vec4 mvPosition=vec4(transformed,1.);\n#ifdef USE_BATCHING\nmvPosition=batchingMatrix*mvPosition;\n#endif\n#ifdef USE_INSTANCING\nmvPosition=instanceMatrix*mvPosition;\n#endif\n'+TD0+'mvPosition.w=1.;mvPosition=modelMatrix*mvPosition;'+(sk==='1.'?'vTerrW=vec2(max(0.,terrPad(mvPosition.xz)),0.);':'')+'mvPosition.y+='+HD('mvPosition')+';'+(sk==='1.'?'vTerrW.y=mvPosition.y;':'')+'mvPosition=viewMatrix*mvPosition;gl_Position=projectionMatrix*mvPosition;');
+  vs=vs.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\n#if defined( USE_ENVMAP ) || defined( DISTANCE ) || defined ( USE_SHADOWMAP ) || defined ( USE_TRANSMISSION ) || NUM_SPOT_LIGHT_COORDS > 0\n'+(hasP?'':TD0)+'worldPosition.w=1.;worldPosition.y+='+HD('worldPosition')+';\n#endif');
   if(hasS)vs=vs.replace(TERR_SPRITE,'vec4 tW=modelMatrix*vec4(0.,0.,0.,1.);tW.y+='+(gnd?'terrH(tW.xz)':'terrY(tW.xz,1.,0.)')+';vec4 mvPosition=viewMatrix*tW;');
   if(sk==='1.'&&hasP){vs='varying vec2 vTerrW;\n'+vs;let fs=sh.fragmentShader;
-    const SK='\nif(vTerrW.x>=0.&&vTerrW.y<vTerrW.x+.055){diffuseColor.a=1.;diffuseColor.rgb=vec3(.46,.44,.41)*vec3(.9+.1*fract(vTerrW.y*37.));}\n';
+    const SK='\nif(vTerrW.y<vTerrW.x+.0608){diffuseColor.a=1.;diffuseColor.rgb=vec3(.46,.44,.41)*vec3(.9+.1*fract(vTerrW.y*37.));}\n';
     fs='varying vec2 vTerrW;\n'+(fs.includes('#include <alphamap_fragment>')?fs.replace('#include <alphamap_fragment>','#include <alphamap_fragment>'+SK):fs.replace('#include <alphatest_fragment>',SK+'#include <alphatest_fragment>'));sh.fragmentShader=fs;}
   if(mat&&mat.userData&&mat.userData.terrN)vs=vs.replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\n{vec2 tp=(modelMatrix*vec4(position,1.)).xz;float hx=terrH(tp+vec2(.3,0.))-terrH(tp-vec2(.3,0.)),hz=terrH(tp+vec2(0.,.3))-terrH(tp-vec2(0.,.3));objectNormal=normalize(vec3(-hx/.6,1.,-hz/.6));}');
   sh.vertexShader=TERR_GLSL+vs;}
@@ -20141,10 +20148,23 @@ const LMK_SIGN={hospital:['#ffffff','#c8322c'],rescue:['#ffffff','#c8322c'],poli
   milhq:['#3a3f2a','#e6e0c0'],port:['#123a5a','#ffffff'],warehouse:['#d86a1a','#ffffff'],stadium:['#0f2a4a','#ffffff'],chalet:['#4e3a28','#f2e2c0'],checkpoint:['#c8322c','#ffffff']};
 
 /* 원형 하나를 재질별로 합친다(그리기 호출 수십 → 열 남짓). userData.keep(깜박이 등·회전체·선)은 그대로 둔다 */
+/* 건물에 붙인 장식을 땅과 건물에 맞춘다. 셰이더는 정점이 건물 칸 안이면 기단 높이를, 밖이면 그 자리 땅 높이를 더한다.
+   - 밑동(바닥 높이에서 끝나는 면)은 땅속까지 내려 틈을 없앤다.
+   - 건물에 걸친 부재(차양·처마·벽판)에서 칸 밖으로 나온 정점은 기단과 땅의 차이만큼 미리 올려, 비탈에서도 휘지 않고 곧게 둔다.
+   - 차양을 받치는 가는 기둥은 밑은 땅에, 위는 차양에 닿게 늘인다. 앞마당의 차·깃대는 땅을 그대로 따른다. */
+function lmGround(ge,g){const A=ge.attributes.position.array,ox=g.position.x,oz=g.position.z,o=g.userData.gb,pad=v3TY(o.c+.5,o.r+.5);
+  let lo=1e9,hi=-1e9,x0=1e9,x1=-1e9,z0=1e9,z1=-1e9,inb1=false;const isIn=(x,z)=>{const t=tileAt(x,z);return !!t&&t.t==='bldg';};
+  for(let i=0;i<A.length;i+=3){const x=A[i],y=A[i+1],z=A[i+2];if(y<lo)lo=y;if(y>hi)hi=y;if(x<x0)x0=x;if(x>x1)x1=x;if(z<z0)z0=z;if(z>z1)z1=z;if(!inb1&&(isIn(x+ox,z+oz)||isIn(x+ox+.12,z+oz)||isIn(x+ox-.12,z+oz)||isIn(x+ox,z+oz+.12)||isIn(x+ox,z+oz-.12)))inb1=true;}   // 벽에서 0.12칸 안이면 벽에 붙인 판
+  const foot=lo<=.066&&lo>-.02,post=!inb1&&foot&&hi>.18&&x1-x0<.09&&z1-z0<.09&&hi<.6,high=!inb1&&lo>.2&&hi-lo<.25;
+  if(!inb1&&!post&&!high)return;
+  for(let i=0;i<A.length;i+=3){const X=A[i]+ox,Z=A[i+2]+oz,y=A[i+1],el=G.elv?elAt(X,Z)*FLOOR_H:0,tin=isIn(X,Z);
+    if(foot&&y<=lo+.004){A[i+1]=tin?Math.min(0,el-v3TY(X,Z))-.05:-.05;}
+    else if(!tin)A[i+1]=y+Math.max(0,pad-el);}}
 function lmMerge(g){const T=V3.T;const ty=typeof v3TY==='function'&&G&&G.elv?v3TY(g.position.x,g.position.z):0;g.updateMatrixWorld(true);const inv=new T.Matrix4().copy(g.matrixWorld).invert();const by=new Map(),keep=[];
   g.traverse(o=>{if(o===g)return;if(o.userData.keep){keep.push(o);return;}if(!o.isMesh)return;let p=o.parent;while(p&&p!==g){if(p.userData.keep)return;p=p.parent;}
     const m=new T.Matrix4().multiplyMatrices(inv,o.matrixWorld);const ge=(o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone());ge.applyMatrix4(m);
     if(m.determinant()<0){const P=ge.attributes.position.array,Nn=ge.attributes.normal&&ge.attributes.normal.array;for(let i=0;i<P.length;i+=9)for(let j=0;j<3;j++){const t=P[i+3+j];P[i+3+j]=P[i+6+j];P[i+6+j]=t;if(Nn){const u=Nn[i+3+j];Nn[i+3+j]=Nn[i+6+j];Nn[i+6+j]=u;}}}
+    if(g.userData.gb)lmGround(ge,g);
     o.geometry.dispose();const a=by.get(o.material);if(a)a.push(ge);else by.set(o.material,[ge]);});
   const kept=keep.map(o=>{o.updateMatrixWorld(true);const m=new T.Matrix4().multiplyMatrices(inv,o.matrixWorld);return [o,m];});
   for(const c of [...g.children])g.remove(c);
@@ -20163,7 +20183,7 @@ function lmCtx(o){const T=V3.T,M=lm2Mats();const x=G.map[o.r][o.c];const bl=x.t=
   const top=bl?.06+bldgH(x)*FLOOR_H:0;const lite=typeof LITE!=='undefined'&&LITE.on;
   const LX=(fr?D:W)/2,LZ=(fr?W:D)/2;
   const c={T,M,o,x,bl,fp,W,D,g,F,P:F,top,b:top,lite,LX,LZ,fa,blink:[],spin:[],plume:[],H:top,R:mulberry((o.r*131+o.c*7+(G.seed|0))>>>0)};
-  const hi=y=>{if(y>c.H)c.H=y;};
+  if(bl)g.userData.gb=o;const hi=y=>{if(y>c.H)c.H=y;};
   c.add=(geo,mat,px,py,pz,par,rx,ry,rz)=>{const q=new T.Mesh(geo,mat);q.position.set(px,py,pz);if(rx||ry||rz)q.rotation.set(rx||0,ry||0,rz||0);(par||c.P).add(q);if(!par||par===F)hi(py);return q;};
   c.box=(w,h,d,mat,px,py,pz,par,ry)=>{const q=c.add(new T.BoxGeometry(w,h,d),mat,px,py+h/2,pz,par,0,ry||0,0);if(!par||par===F)hi(py+h);return q;};   // py = 밑면
   c.cyl=(r1,r2,h,mat,px,py,pz,seg,par)=>{const q=c.add(new T.CylinderGeometry(r1,r2,h,seg||12),mat,px,py+h/2,pz,par);if(!par||par===F)hi(py+h);return q;};
@@ -22420,11 +22440,18 @@ if(typeof document!=='undefined'){
    05f-men.js가 정한 병사 위치(u._men)를 그대로 따라 그린다. 자세: 서기 / 무릎쏴(쏘거나 재장전·엄호 중) / 엎드림(제압·옆 사람 피격).
    건물 안 계단을 오르내리는 중이면 07f-floors(v3InSoldier)의 계단 위치와 높이를 쓴다.
    분대가 쏠 때는 실제로 쏜 병사들에게서 예광탄이 하나씩 조금씩 엇갈려 나간다. */
+const MFY={v:1.1};   // 병사 발밑 높이가 1초에 바뀌는 한도(칸). 한 층(.32)을 0.3초에
+/* 병사 자리가 분대와 같은 건물 안인가 */
+function v3ManIn(x,z,uu){const t=tileAt(x,z);if(!t||t.t!=='bldg')return false;const h=cell(uu.r,uu.c);return h===t||h.t==='bldg'&&sameBlk(h,t);}
+/* 건물 밖(또는 분대가 아직 들어오지 않은 건물의 1층) 바닥 */
+function v3FootY(x,z){const r=Math.floor(z),c=Math.floor(x);if(!inb(r,c))return .005;let y=v3G(r,c)+.005;if(G.map[r][c].t!=='bldg'&&typeof gdDeck==='function')try{y+=Math.max(gdDeck(r,c),gdRamp(x,z));}catch(e){}return y;}
+/* 건물 기단이 그 자리 땅보다 얼마나 높은가(비탈에 선 건물 안). 밖은 0 */
+function v3PadD(x,z){if(!G||!G.elv)return 0;return Math.max(0,v3TY(x,z)-elAt(x,z)*FLOOR_H);}
 function v3MenAnim(o,uu,dt,now,fa){const M=uu._men,S=o.userData.sold;const ox=o.position.x,oz=o.position.z;const k=1-Math.exp(-dt*10);const t=G.time||0;
   const moving=!!(uu.path&&uu.path.length);
   S.forEach((s,i)=>{const m=M[i];if(!m||!s.m.visible)return;let gx=m.x,gz=m.z,y=0;
     const ins=typeof v3InSoldier==='function'?v3InSoldier(uu,s,i,dt):null;
-    if(ins){y=ins.y||0;if(ins.stair&&ins.x!=null){gx=ins.x;gz=ins.z;}}
+    if(ins){y=ins.y||0;if(ins.stair&&ins.x!=null&&v3ManIn(m.x,m.z,uu)){gx=ins.x;gz=ins.z;}}   // 아직 건물 밖인 병사는 계단 자리로 끌려가지 않는다
     const pk=ins&&!ins.stair&&!moving&&typeof v3WinPeek==='function'?v3WinPeek(uu,m,t):null;if(pk){gx=pk.x;gz=pk.z;y+=pk.y;}   // 창가 병사: 쏠 때 창 밖으로 몸을 내민다
     const dx=gx-s.wx,dz=gz-s.wz,d=Math.hypot(dx,dz);
     const x0=s.wx,z0=s.wz;if(d>.8||!(dt<.5)){s.wx=gx;s.wz=gz;s.vx=s.vz=0;}
@@ -22446,7 +22473,10 @@ function v3MenAnim(o,uu,dt,now,fa){const M=uu._men,S=o.userData.sold;const ox=o.
       if(s.pwt>.14||pz==='crawl'||pz==='crawl2'||U.pose==='crawl'||U.pose==='crawl2')v3FigPose(fig,pz);}else s.pw=pz;}
     else{const tilt=prone?-1.42:0;fig.rotation.z+=(tilt-fig.rotation.z)*Math.min(1,dt*7);const sy=kneel?.72:1;fig.scale.y+=(sy-fig.scale.y)*Math.min(1,dt*7);}
     const standing=!fig.userData.pose||{move:1,aim:1,signal:1,carry:1,point:1,leanL:1,leanR:1}[fig.userData.pose];
-    if(pk){s.py=(s.py??y)+(y-(s.py??y))*k;y=s.py;}else s.py=y;   // 창턱으로 오르내림은 부드럽게
+    // 발밑: 분대장 층이 아니라 그 병사가 실제로 서 있는 칸의 높이. 층·문턱·기단 차이는 걸어 오르는 빠르기로만 바뀐다(튀어 오르지 않게)
+    const fy=v3ManIn(s.wx,s.wz,uu)?v3InY(uu)+y:v3FootY(s.wx,s.wz),pd=v3PadD(s.wx,s.wz);const rt=MFY.v*dt*Math.max(1,G.spd||1);
+    if(s.ay==null||d>.8){s.ay=fy;s.pd=pd;}else{const st=(a,b)=>a+Math.max(-rt,Math.min(rt,b-a));s.ay=pk?s.ay+(fy-s.ay)*k:st(s.ay,fy);s.pd=st(s.pd||0,pd);}
+    y=s.ay-o.position.y;fig.userData.pd=s.pd;
     fig.position.set(s.wx-ox,y+(prone&&typeof v3FigPose!=='function'?.012:0)-(typeof trenchAt==='function'&&trenchAt(s.wx,s.wz)?.9*MU:0),s.wz-oz);/* 참호 안 병사는 허리까지 잠긴다 */
     const gait=prone?.25:1,sw=Math.min(1,s.spd/.35)*Math.sin(now/(prone?160:70)+s.ph)*.7*gait;
     if(!rig&&fig.userData.legL&&standing){fig.userData.legL.rotation.z=sw;fig.userData.legR.rotation.z=-sw;}});}
@@ -22922,7 +22952,7 @@ function cxMats(){if(CX.m)return CX.m;const T=V3.T;
     deb:new T.MeshStandardMaterial({color:'#ffffff',roughness:1,flatShading:true}),
     wire:new T.LineBasicMaterial({color:'#1b1a19',transparent:true,opacity:.85}),
   };
-  for(const k of ['paint','iron','glass','deb'])v3FowMat(m[k]);
+  for(const k of ['paint','iron','glass','deb'])v3FowMat(m[k]);for(const k of ['paint','iron','glass'])m[k].userData.foot=1;   // 가게 앞·기둥·걸레받이 밑면은 땅까지(07g)
   // 그을음: 아래가 짙고 위로 옅어지는 불규칙한 띠
   const R=mulberry(77);
   const soot=v3Tex(64,128,(g,w,h)=>{g.clearRect(0,0,w,h);for(let i=0;i<26;i++){const x=10+R()*44,ww=6+R()*16,top=R()*60;const gr=g.createLinearGradient(0,h,0,top);
@@ -24080,6 +24110,9 @@ function instEnsure(g,need){if(g.im&&g.cap>=need)return;const T=V3.T;let cap=Mat
   if(g.im){INST.root.remove(g.im);g.im.dispose();}
   const im=new T.InstancedMesh(g.geo,g.mat,cap);im.castShadow=g.cs;im.receiveShadow=g.rs;im.frustumCulled=false;im.instanceMatrix.setUsage(T.DynamicDrawUsage);
   im.userData.keepGeo=1;im.userData.keepMat=1;im.raycast=()=>{};INST.root.add(im);g.im=im;g.cap=cap;}
+/* 병사 한 명의 행렬. 마지막 원소(늘 1)에 2+기단 높이를 실어 보낸다 → 07g v3TerrHook.
+   정점마다 건물 칸인지 따지면 벽에 붙어 선 병사는 팔다리만 기단 높이로 끌려 올라가 길게 늘어난다 */
+function instPad(f,M){const A=M.elements,w=A[15];let o=f,pd=null;while(o&&pd==null){pd=o.userData.pd;o=o.parent;}if(pd==null)pd=typeof v3PadD==='function'?v3PadD(A[12],A[14]):0;A[15]=2+pd;return w;}
 /* 매 프레임: 보이는 병사 덩어리의 월드 행렬을 묶음에 채운다 */
 function instGather(scene,cam){const T=V3.T;if(!INST.root){INST.root=new T.Group();INST.root.name='inst';INST.root.matrixAutoUpdate=false;}
   if(INST.root.parent!==scene)scene.add(INST.root);
@@ -24093,7 +24126,7 @@ function instGather(scene,cam){const T=V3.T;if(!INST.root){INST.root=new T.Group
     if(!vis||m.userData.rh)continue;sp.center.setFromMatrixPosition(m.matrixWorld);if(!fr.intersectsSphere(sp))continue;
     const g=instGroup(m);g.n++;list.push(m);}
   for(const g of INST.grp.values()){if(g.n)instEnsure(g,g.n);g.used=g.n;g.n=0;}
-  for(const m of list){const g=instGroup(m);g.im.setMatrixAt(g.n++,m.matrixWorld);}
+  for(const m of list){const g=instGroup(m),w=instPad(m,m.matrixWorld);g.im.setMatrixAt(g.n++,m.matrixWorld);m.matrixWorld.elements[15]=w;}
   for(const [k,g] of INST.grp){if(!g.im){if(!g.used)INST.grp.delete(k);continue;}g.im.count=g.used;g.im.visible=g.used>0;if(g.used)g.im.instanceMatrix.needsUpdate=true;}}
 if(typeof startView==='function'){const f=startView;startView=async function(){const r=await f.apply(this,arguments);
   try{const R=V3.ren;if(INST.on&&R&&!R._inst){R._inst=1;const r0=R.render.bind(R);
@@ -24132,7 +24165,7 @@ function rigGather(scene){const T=V3.T;if(!RIGD.root){RIGD.root=new T.Group();RI
     if(g.dead&&!g.done){if(g.yw!=null){f.rotation.y=g.yw-(f.parent?f.parent.rotation.y:0);g.yw=null;f.updateMatrixWorld(true);}rigFall(g,G&&G.paused?0:Math.min(.1,(now-g.last)/1000)*Math.max(1,G&&G.spd||1));g.last=now;}
     if(!vis)continue;sp.center.setFromMatrixPosition(f.matrixWorld);if(!fr.intersectsSphere(sp))continue;
     const gr=rigGroup(g.R,near,g.dead?1:0);gr.L.push(f);n++;}
-  if(n){rigTexFit(n);const d=RIGD.tex.image.data,W=RIG.NB*12;let row=0;for(const g of RIGD.grp.values()){if(!g.L.length)continue;rigEnsure(g,g.L.length);let i=0;for(const f of g.L){d.set(f.userData.rig.B,row*W);g.sl.array[i]=row++;g.im.setMatrixAt(i++,f.matrixWorld);}g.sl.needsUpdate=true;g.im.instanceMatrix.needsUpdate=true;}RIGD.tex.needsUpdate=true;}
+  if(n){rigTexFit(n);const d=RIGD.tex.image.data,W=RIG.NB*12;let row=0;for(const g of RIGD.grp.values()){if(!g.L.length)continue;rigEnsure(g,g.L.length);let i=0;for(const f of g.L){d.set(f.userData.rig.B,row*W);g.sl.array[i]=row++;const w=instPad(f,f.matrixWorld);g.im.setMatrixAt(i++,f.matrixWorld);f.matrixWorld.elements[15]=w;}g.sl.needsUpdate=true;g.im.instanceMatrix.needsUpdate=true;}RIGD.tex.needsUpdate=true;}
   for(const g of RIGD.grp.values())if(g.im){g.im.count=g.L.length;g.im.visible=g.L.length>0;}}
 {const _g=instGather;instGather=function(scene,cam){const r=_g.apply(this,arguments);try{rigGather(scene);}catch(e){RIG.off=true;console.error('rig',e);for(const f of [...RIG.set])if(f.userData.tor)rigDrop(f);if(RIGD.root)RIGD.root.visible=false;}return r;};}
 
