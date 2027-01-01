@@ -211,7 +211,7 @@ function aspCook(n,f){const [R,K]=BASE.aspBoom;G.cook=G.cook||[];
 function baseRemember(){if(!G.base)return;for(const n in G.base)for(const k in G.base[n]){const f=baseF(+n,k);if(f)G.base[n][k]._last={x:f.x,z:f.z,_by:f._by};}}
 /* ---------- 적이 붙어 부수기(폭약) ---------- */
 function baseRaid(dt){for(const f of G.forts||[]){if(!f.base)continue;let k=0,by=null;
-    for(const u of G.units){if(u.nat===f.nat||UT[u.type].fly||u.pax||u.inV)continue;if(Math.abs(u.x-f.x)>BASE.raidR||Math.abs(u.z-f.z)>BASE.raidR)continue;
+    for(const u of G.units){if(u.nat===f.nat||UT[u.type].fly||u.pax||u.inV||u.sap)continue;if(Math.abs(u.x-f.x)>BASE.raidR||Math.abs(u.z-f.z)>BASE.raidR)continue;
       if(Math.hypot(u.x-f.x,u.z-f.z)>BASE.raidR||!hostile(u.nat,f.nat))continue;const t=UT[u.type];if(!(t.atk&&(t.atk.inf||t.atk.veh)))continue;
       k+=u.type==='eng'?BASE.raidK.eng:t.cls==='veh'?BASE.raidK.veh:BASE.raidK.inf;by=u;}
     if(!k)continue;if(G.units.some(u=>u.nat===f.nat&&!UT[u.type].fly&&UT[u.type].atk&&(UT[u.type].atk.inf>0)&&Math.hypot(u.x-f.x,u.z-f.z)<BASE.guardR))continue;

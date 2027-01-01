@@ -90,7 +90,7 @@ function v3CutTile(D,L,r,c,x,x0,x1,z0,z1,lvl,hFull,shade){const T=V3.T,k=key(r,c
     v3DQuad(D,[ax,yt,az],[bx,yt,bz],[bx+nx*t,yt,bz+nz*t],[ax+nx*t,yt,az+nz*t],cutC,k);};
   inner(x0,z0,x1,z0,0,1);inner(x1,z1,x0,z1,0,-1);inner(x0,z1,x0,z0,1,0);inner(x1,z0,x1,z1,-1,0);
   // 창 자리: 벽 단면 위에 짧은 기둥(창틀)
-  const pc=new T.Color('#8e877b');for(const [ax,az,bx,bz,nx,nz] of [[x0,z0,x1,z0,0,1],[x0,z1,x1,z1,0,-1],[x0,z0,x0,z1,1,0],[x1,z0,x1,z1,-1,0]]){const len=Math.hypot(bx-ax,bz-az),n=Math.max(2,Math.round(len/.21));
+  const pc=new T.Color('#8e877b');if(!(typeof INS!=='undefined'&&INS.full))for(const [ax,az,bx,bz,nx,nz] of [[x0,z0,x1,z0,0,1],[x0,z1,x1,z1,0,-1],[x0,z0,x0,z1,1,0],[x1,z0,x1,z1,-1,0]]){const len=Math.hypot(bx-ax,bz-az),n=Math.max(2,Math.round(len/.21));
     for(let i=0;i<=n;i++){const f=i/n,px=ax+(bx-ax)*f,pz=az+(bz-az)*f;v3DBox(D,px-.01+nx*.0,px+.01+nx*t,yt,yt+.02,pz-.01,pz+.01+nz*t,pc,k);}}
   // 잘린 위쪽: 옅은 윤곽선
   const top=.06+hFull;if(top>yt+.02){for(const [a,b] of [[x0,z0],[x1,z0],[x1,z1],[x0,z1]])L.push(a,yt,b,a,top,b);

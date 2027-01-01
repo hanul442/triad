@@ -100,7 +100,7 @@ test('A4: 대전차 미사일이 날아가면 미사일 뒤를 따라가다, 맞
 
 test('A5: 큰 폭발 직후 근처 병사를 낮은 앵글로 한 번 잡는다', () => {
   const { T, f, DIR, a, b, tick, G } = setup(36);
-  tick(16); tick(500);
+  tick(16); for (let i = 0; i < 7; i++) tick(500);   // 막 바꾼 화면은 4초까지 그대로 둔다
   const C = DIR.cam;
   a.x = C.x + 1; a.z = C.z; a.r = Math.floor(a.z); a.c = Math.floor(a.x);
   f('dirEv')(C.x, C.z, 3.5, 'boom');

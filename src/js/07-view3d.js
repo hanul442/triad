@@ -601,7 +601,7 @@ function v3Frame(now){if(!V3.on)return;requestAnimationFrame(typeof fastRaf==='f
   const k=1-Math.exp(-dt*7);s.x+=(s.gx-s.x)*k;s.z+=(s.gz-s.z)*k;s.d+=(s.gd-s.d)*k;s.yaw+=(s.gyaw-s.yaw)*k;
   const pe=s.pitch<0?s.pitch:typeof v3TiltOff==='function'?Math.max(.2,s.pitch-v3TiltOff(s)):s.pitch;   // 가까이 확대하면 살짝 낮게(08v5)
   const cp=Math.cos(pe);let sx=0,sz=0,sy=0;const kk=typeof v3Kick==='function'?v3Kick(dt):null;if(kk){sx+=kk.x;sy+=kk.y;sz+=kk.z;}   // 폭발 쪽에서 밀리는 흔들림
-  if(V3.shake>0){sx=(Math.random()-.5)*V3.shake;sz=(Math.random()-.5)*V3.shake;V3.shake*=Math.exp(-dt*9);if(V3.shake<.003)V3.shake=0;}
+  if(V3.shake>0){const a=Math.min(V3.shake,.012+s.d*.006),q=now/1000;sx=prSh(q,1)*a;sz=prSh(q,2)*a;V3.shake*=Math.exp(-dt*9);if(V3.shake<.003)V3.shake=0;}
   const ly=s.ly||0;V3.cam.position.set(s.x+Math.sin(s.yaw)*cp*s.d+sx,ly+Math.sin(pe)*s.d+sy,s.z+Math.cos(s.yaw)*cp*s.d+sz);   // ly: 바라보는 높이(관전 감독이 언덕·건물 위 피사체를 볼 때)
   if(G&&G.elv&&typeof v3TY==='function'){const p=V3.cam.position,gy=v3TY(p.x,p.z)+.3;if(p.y<gy)p.y=gy;}   // 낮게 내려 봐도 언덕 속으로 들어가지 않게
   V3.cam.lookAt(s.x,ly,s.z);

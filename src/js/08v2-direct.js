@@ -13,7 +13,7 @@ const DIR_SHOT={   // 최소·최대 길이(ms), 기본 기울기, 거리
   est:{min:5500,max:9000,p:.78,d:16},heli:{min:10000,max:18000,p:.6,d:13},over:{min:8000,max:14000,p:.2},
   follow:{min:10000,max:18000,p:.3,d:5.5},low:{min:8000,max:12000,p:.11},obj:{min:9000,max:14000,p:.5,d:10},
   front:{min:10000,max:20000,p:.85},ext:{min:0,max:1e9,p:.45}};
-const DIR_W={fire:.35,fireV:1.2,duel:2,kill:2.5,killV:7,strike:4,boom:1.5,boomB:3.5,breach:3,land:3.5,ms:6,cap:9,assault:2.5};
+const DIR_W={fire:.35,fireV:1.2,duel:2,kill:2.5,killV:7,strike:4,boom:1.5,boomB:3.5,breach:4.5,land:3.5,ms:6,cap:9,assault:5,sap:8,base:8};
 const DIR_R=4.5,DIR_BIG=7;
 const DIR={ev:[],shot:null,cam:null,story:null,hist:[],here:0,own:null,g:null,fol:null,skip:null,bak:null,prev:new Map(),cap:null,chk:0,on:false};
 const dirNow=()=>typeof performance!=='undefined'?performance.now():Date.now();
@@ -33,7 +33,10 @@ const dirFly=u=>!!u&&UT[u.type]&&!!UT[u.type].fly;
   W('v3FxBoom',(x,z,h,onB,s)=>{const b=(s&&s.pw||1)>1.2;dirEv(x,z,b?DIR_W.boomB:DIR_W.boom,'boom');});
   W('v3FxBreach',(a,P)=>{if(P&&P.x!=null)dirEv(P.x,P.z,DIR_W.breach,'breach',{u:a&&a.id});});
   W('v3FxLand',u=>{if(u)dirEv(u.x,u.z,G.camp&&typeof CAMP!=='undefined'&&CAMP[G.camp.id]&&CAMP[G.camp.id].land?DIR_W.land:1.2,'land',{u:u.id});});   // 상륙 작전은 크게, 평소 헬기 증원은 작게
-  W('v3MsBoom',(x,z)=>dirEv(x,z,DIR_W.ms,'boom'));}
+  W('v3MsBoom',(x,z)=>dirEv(x,z,DIR_W.ms,'boom'));
+  // 공병이 적 시설을 폭파하거나 기지 시설(포병 진지·지휘소·탄약고…)이 부서지는 일은 드물고 전투를 바꾼다: 꼭 보여 준다
+  W('baseLost',(n,k,S)=>{const f=S&&S._last;if(f)dirEv(f.x,f.z,DIR_W.base,'base',{n,bk:k});});}
+if(typeof FXH==='object'){const _p=FXH.sapPlant;FXH.sapPlant=function(f,u){try{dirEv(f.x,f.z,DIR_W.sap,'sap',{u:u&&u.id,fid:f.id,bk:f.k,n:u&&u.nat});}catch(e){}if(_p)return _p.apply(this,arguments);};}
 
 /* 거점: 소유가 바뀌면 점령 사건, 점령이 진행 중이면 공방(계속 이어지는 이야기) */
 function dirWatch(now){if(DIR.g!==G)dirReset();if(!G||!G.objs)return;const own=G.objs.map(o=>G.map[o.r][o.c].owner??null);
@@ -170,6 +173,7 @@ function dirShot(st,now,cut){if(st.k==='front'&&DIR.shot&&DIR.shot.k==='front'){
   if(fresh||st.k==='cap')dirCaption(st,u,t);
   return sh;}
 
+function dirBigEv(now,cur){let b=null;for(const e of DIR.ev)if(e.w>=DIR_BIG&&!e.used&&now-e.t<12000&&(!cur||Math.hypot(e.x-cur.x,e.z-cur.z)>DIR_R)&&(!b||e.w>b.w)&&dirSeeAt(e.x,e.z))b=e;return b;}
 /* ---------- 매 프레임 ---------- */
 function dirFrame(now){const s=V3.cs;if(!DIR.on){DIR.on=true;DIR.bak={pitch:s.pitch};DIR.cam=null;DIR.shot=null;DIR.story=null;}
   const rdt=Math.min(.25,Math.max(0,(now-(DIR.lt||now))/1000));DIR.lt=now;
@@ -184,10 +188,11 @@ function dirFrame(now){const s=V3.cs;if(!DIR.on){DIR.on=true;DIR.bak={pitch:s.pi
     const ss=dirStories(now);const best=ss[0]||null;
     const cur=sh&&DIR.story;const curS=cur?(ss.find(o=>Math.hypot(o.x-cur.x,o.z-cur.z)<DIR_R)||{s:0}).s:0;
     // 바로 끊을 큰 사건: 다른 곳의 격파·점령(5초는 보여 주고)
-    const big=DIR.ev.find(e=>e.w>=DIR_BIG&&now-e.t<7000&&(!cur||Math.hypot(e.x-cur.x,e.z-cur.z)>DIR_R)&&!e.used&&dirSeeAt(e.x,e.z));
+    // 여러 개면 가장 큰 것부터. 지금 샷을 지키느라 못 본 일은 12초까지 기억했다가 본다(전에는 7초라 잊었다)
+    const big=dirBigEv(now,cur);
     let next=null;
     if(!sh)next=best||dirQuiet();
-    else if(big&&age>5000){big.used=1;next=ss.find(o=>Math.hypot(o.x-big.x,o.z-big.z)<DIR_R)||{x:big.x,z:big.z,s:big.w,k:big.k,kw:{},src:big};}
+    else if(big&&age>(sh.sap?1e9:5000)){big.used=1;next=ss.find(o=>Math.hypot(o.x-big.x,o.z-big.z)<DIR_R)||{x:big.x,z:big.z,s:big.w,k:big.k,kw:{},src:big};}
     else if(sh.k==='front'&&age>4000&&best&&best.s>1.5)next=best;   // 전선은 채우는 샷: 교전이 붙으면 바로 간다
     else if(lost&&age>4000)next=best&&Math.hypot(best.x-sh.x,best.z-sh.z)<DIR_R?best:(best||dirQuiet());
     else if(age>=D.min){
@@ -196,7 +201,9 @@ function dirFrame(now){const s=V3.cs;if(!DIR.on){DIR.on=true;DIR.bak={pitch:s.pi
       else if(age>=D.max){const far=ss.find(o=>Math.hypot(o.x-cur.x,o.z-cur.z)>DIR_R);next=curS>0&&DIR.here<3?ss.find(o=>Math.hypot(o.x-cur.x,o.z-cur.z)<DIR_R)||best:(far||best||dirQuiet());}   // 같은 곳 다른 샷, 오래 머물렀으면 다른 곳
       else if(sh.k==='front'&&best&&best.s>1)next=best;}
     if(next&&next.k==='front'&&sh&&sh.k==='front'){sh.t0=now;sh.f=next.front;next=null;}
-    if(next)sh=dirShot(next,now);}
+    if(next){sh=dirShot(next,now);const c=sh&&(G.sapC||[]).find(c=>Math.hypot(c.x-sh.x,c.z-sh.z)<2);if(c)sh.sap=c.id;}}
+  // 폭약을 단 시설을 보고 있으면 터질 때까지(그리고 잠깐 더) 기다린다
+  if(sh&&sh.sap){if((G.sapC||[]).some(c=>c.id===sh.sap))sh.t0=Math.max(sh.t0,now-2500);else sh.sap=0;}
   if(!sh)return;
   const P0=dirPose(sh,now);if(!P0){DIR.shot=null;return;}
   // 차량 추격은 진행 방향을 천천히 따라 돈다
@@ -206,7 +213,7 @@ function dirFrame(now){const s=V3.cs;if(!DIR.on){DIR.on=true;DIR.bak={pitch:s.pi
   // 0.4초마다 가림을 다시 보고, 막히면 방향·높이를 고친다
   let P={...P0,yaw:P0.yaw+sh.yo,pitch:Math.min(1.3,P0.pitch+sh.po),d:P0.d*(sh.dk||1)};
   if(now-(sh.ck||0)>400){sh.ck=now;const nr=dirNear(sh);const blk=dirBlock(P)>0||dirRayCam(P,nr)>0;if(blk)sh.bt=sh.bt||now;else sh.bt=0;
-    if(blk&&now-sh.bt>=800&&now-(sh.oc||0)>3000){sh.oc=now;const Q=dirClear(P0,nr);let dq=Q.yaw-(DIR.cam?DIR.cam.yaw:P.yaw);dq=Math.atan2(Math.sin(dq),Math.cos(dq));sh.yo=Q.yaw-P0.yaw;sh.po=Q.pitch-P0.pitch;sh.dk=Q.d/P0.d;P=Q;if(Math.abs(dq)>.4&&DIR.cam)DIR.cam={...Q};}   // 크게 돌아야 하면 빙 돌지 않고 컷
+    if(blk&&now-sh.bt>=1100&&now-(sh.oc||0)>5500){sh.oc=now;const Q=dirClear(P0,nr);let dq=Q.yaw-(DIR.cam?DIR.cam.yaw:P.yaw);dq=Math.atan2(Math.sin(dq),Math.cos(dq));sh.yo=Q.yaw-P0.yaw;sh.po=Q.pitch-P0.pitch;sh.dk=Q.d/P0.d;P=Q;if(Math.abs(dq)>.4&&DIR.cam)DIR.cam={...Q};}   // 크게 돌아야 하면 빙 돌지 않고 컷
     else if(sh.po>0||(sh.dk||1)<1){const Q={...P,pitch:P0.pitch+Math.max(0,sh.po-.13),d:P0.d*Math.min(1,(sh.dk||1)+.15)};if(dirBlock(Q)===0&&dirRay(Q,nr)===0){sh.po=Q.pitch-P0.pitch;sh.dk=Q.d/P0.d;}}}   // 낮춰도 실제로 트일 때만
   // 부드럽게 따라간다(샷 안의 움직임). 컷은 dirShot에서 cam을 바로 바꿨다
   const c=DIR.cam||(DIR.cam={...P});const kp=1-Math.exp(-rdt*(sh.k==='follow'?2.6:1.8)),ka=1-Math.exp(-rdt*1.6),ky=1-Math.exp(-rdt*.9);
@@ -253,6 +260,8 @@ function dirCapText(st,u,t){const nm=i=>G.objs&&G.objs[i]?G.objs[i].name:'거점
     case 'strike':return ['포격',vs||'포탄 낙하'];
     case 'boom':return ['폭발',vs||'포탄 낙하'];
     case 'breach':return ['건물 돌입',vs];
+    case 'sap':return ['공병 폭파',`${o.n!=null?dirNat(o.n)+' 공병 · ':''}적 ${FORT[o.bk]?FORT[o.bk].n:'시설'}에 폭약 설치`];
+    case 'base':return ['시설 파괴',`${o.n!=null?dirNat(o.n)+' ':''}${FORT[o.bk]?FORT[o.bk].n:'시설'}`];
     case 'land':return ['상륙·강습',vs];
     case 'air':return ['공습','폭격기 접근 중'];
     case 'out':return ['세력 탈락','마지막 부대가 쓰러진 자리'];

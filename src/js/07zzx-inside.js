@@ -41,9 +41,12 @@ function insTile(D,r,c,x,b,lv,sh,q){const T=V3.T,k=key(r,c);v3CutTile(D,[],r,c,x
     else{const [W,Z]=w(1.7*m,.75*m);box(px,pz,W,.4*m,Z,'#4d5a4b');box(px-nx*.28*m,pz-nz*.28*m,al?.2*m:W,.45*m,al?Z:.2*m,'#435042',.4*m);}}
   const mx=(b[0]+b[1])/2+(R(50)-.5)*.3,mz=(b[2]+b[3])/2+(R(51)-.5)*.3;if(free(mx,mz,.12)){box(mx,mz,2.4*m,.02*m,1.7*m,['#6b3d34','#39495c','#6d6246'][Math.floor(R(52)*3)],.005*m);
     if(R(53)<.6){box(mx,mz,1.2*m,.05*m,.8*m,'#7c6040',.68*m);for(const [a,d] of [[-.5,-.3],[.5,-.3],[-.5,.3],[.5,.3]])box(mx+a*m,mz+d*m,.06*m,.68*m,.06*m,'#4c3a27');}}}
-function insFrame(){if(!INS.on||!G||!V3.on||V3.press){if(INS.g||INS.y.value)insDrop();return;}const now=performance.now();if(now-INS.t<200)return;INS.t=now;
+function insFrame(){if(V3.press&&G&&V3.on&&typeof PR!=='undefined'&&PR.in)return insPress();if(!INS.on||!G||!V3.on||V3.press){if(INS.g||INS.y.value)insDrop();return;}const now=performance.now();if(now-INS.t<200)return;INS.t=now;
   const p=insPick();if(!p)return insDrop();const x=G.map[p.r][p.c],sig=[G.seed,p.r,p.c,p.lv,Math.round(x.bhp/x.bmax*6)].join();if(sig===INS.sig)return;insDrop();INS.sig=sig;
   try{insBuild(p);}catch(e){INS.on=0;insDrop();console.error('inside',e);}}
+/* 기자가 방 안에 있을 때: 지붕은 걷지 않고(천장·창이 그대로) 방·가구만 깐다. 층 바닥판 바로 위에 놓는다 */
+function insPress(){const now=performance.now();if(now-INS.t<200)return;INS.t=now;const p=PR.in,x=G.map[p.r][p.c];if(x.t!=='bldg'){insDrop();return;}const sig=['P',G.seed,p.r,p.c,p.lv,Math.round(x.bhp/x.bmax*6)].join();if(sig===INS.sig)return;insDrop();INS.sig=sig;
+  try{INS.full=1;try{insBuild(p);}finally{INS.full=0;}if(INS.g){INS.g.position.y=.0085;const m=V3.M.inner;if(!V3.M.innerP){const q=V3.M.innerP=new V3.T.MeshStandardMaterial({vertexColors:true,roughness:.95,side:V3.T.DoubleSide,emissive:'#5a5145',emissiveIntensity:.5});q.customProgramCacheKey=()=>'innP';v3FowMat(q);}INS.g.traverse(o=>{if(o.material===m)o.material=V3.M.innerP;});}INS.y.value=INS.y0.value=0;}catch(e){insDrop();INS.sig=sig;console.error('inside',e);}}
 {const _v=v3Frame;v3Frame=function(){insFrame();insHide(!!INS.g);return _v.apply(this,arguments);};}
 function insToggle(v){INS.on=v==null?!INS.on:!!v;INS.t=0;if(INS.on&&typeof toast==='function'&&!insPick())toast('화면 가까이에 병사가 든 건물이 없습니다. 건물 쪽으로 옮기면 지붕이 걷힙니다');if(typeof renderActbar==='function')renderActbar();}
 if(typeof document!=='undefined'&&document.addEventListener){

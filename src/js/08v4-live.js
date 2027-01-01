@@ -88,10 +88,10 @@ function lvNheli(sh,now,u,t){const D=DIR_SHOT.nheli,age=(now-sh.t0)/1000;const U
 /* ---------- 종군기자 현장 연결 ---------- */
 /* 기자 카메라가 따라갈 수 있는 부대는 같은 세력 부대로 한정한다(한 부대와 동행) */
 if(typeof prUnits==='function'){const _pu=prUnits;prUnits=function(){const a=_pu.apply(this,arguments);if(!LIVE.corr||LIVE.nat==null)return a;const b=a.filter(u=>u.nat===LIVE.nat);return b.length?b:a;};}
-/* 지금 동행할 만한 보병: 무기를 들고 건물 밖에 있으며 교전 중(표적이 보임·방금 쏨·곁에서 사건)인 부대 */
+/* 지금 동행할 만한 보병: 무기를 들고 교전 중(표적이 보임·방금 쏨·곁에서 사건)인 부대 */
 function lvPick(){if(!G)return null;let best=null,bs=0;const t=G.time||0,now=dirNow();
-  for(const u of G.units){const T=UT[u.type];if(!T||T.fly||T.cls!=='inf'||!dirArmed(u)||!specVisible(u)||dirInB(u))continue;if(typeof V3!=='undefined'&&V3.uo&&!V3.uo.has(u.id))continue;
-    let s=0;if(t-(u.firedT??-99)<5)s+=2;
+  for(const u of G.units){const T=UT[u.type];if(!T||T.fly||T.cls!=='inf'||!dirArmed(u)||!specVisible(u))continue;if(typeof V3!=='undefined'&&V3.uo&&!V3.uo.has(u.id))continue;
+    let s=dirInB(u)?-.5:0;if(t-(u.firedT??-99)<5)s+=2;
     if(u.tgt!=null){const e=G.units.find(o=>o.id===u.tgt);if(e&&specVisible(e)&&Math.hypot(e.x-u.x,e.z-u.z)<14)s+=3;}
     for(const e of DIR.ev)if(now-e.t<6000&&Math.hypot(e.x-u.x,e.z-u.z)<4)s+=e.w*.25;
     if(LIVE.nat!=null&&u.nat===LIVE.nat)s+=.8;   // 같은 세력 쪽에 계속 있는다
@@ -121,7 +121,7 @@ function lvCtl(now){
     UI.specHotT=now;   // 기자가 알아서 다른 부대로 옮기지 않게(07r이 죽은 대상은 알아서 바꾼다)
     const u=PR.sub,hot=u&&G.units.includes(u)&&(u.tgt!=null||(G.time||0)-(u.firedT??-99)<6);
     LIVE.calm=hot?0:(LIVE.calm||now);
-    if(now>LIVE.end||(LIVE.calm&&now-LIVE.calm>6000&&now-LIVE.t0>8000)||G.over)lvCorrEnd(now);
+    if(now>LIVE.end||now-LIVE.t0>7000&&lvMode()!=='field'&&dirBigEv(now,{x:PR.rx,z:PR.rz})||(LIVE.calm&&now-LIVE.calm>6000&&now-LIVE.t0>8000)||G.over)lvCorrEnd(now);
     else lvHud(true);
     return;}
   if(mode==='tele'||mode==='sky'||G.paused||G.over||now<LIVE.next||!dirOn())return;
@@ -131,8 +131,8 @@ function lvCtl(now){
 /* 기자 카메라 위에 현장 연출: 걸음 흔들림, 총탄·폭발에 움찔 */
 if(typeof prFrame==='function'){const _pf=prFrame;prFrame=function(now,rdt){const r=_pf.apply(this,arguments);
   if(LIVE.corr&&PR.on&&V3.cam){const cam=V3.cam,t=now/1000,u=PR.sub;const mv=u&&G.units.includes(u)&&u.path&&u.path.length?1:.25;
-    cam.rotateX((Math.sin(t*9.2)*.0055+Math.sin(t*4.6)*.004)*mv);cam.rotateZ(Math.sin(t*3.1)*.004*mv);
-    const fl=Math.max(0,1-(performance.now()-LIVE.fl)/700);if(fl>0){cam.rotateX(-.05*fl+(Math.random()-.5)*.03*fl);cam.rotateZ((Math.random()-.5)*.05*fl);}}   // 움찔
+    cam.rotateX((Math.sin(t*7.4)*.002+Math.sin(t*3.7)*.002)*mv);cam.rotateZ(Math.sin(t*3.1)*.002*mv);
+    const fl=Math.max(0,1-(performance.now()-LIVE.fl)/700);if(fl>0){cam.rotateX(-.018*fl*fl+prSh(t,7)*.008*fl);cam.rotateZ(prSh(t,8)*.01*fl);}}   // 움찔
   return r;};}
 if(typeof v3FxFire==='function'){const _ff=v3FxFire;v3FxFire=function(a,r,c,d){try{if(LIVE.corr&&PR.on&&a&&r!=null&&PR.sub){
     const sn=PR.sub.nat,now=performance.now();
