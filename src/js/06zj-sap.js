@@ -8,7 +8,7 @@
      손과 장비로 걷어 낸다(지은 시간의 절반). 2칸 안에 적이 보이면 멈춘다.
    - 구호소는 건드리지 않는다(의료 시설 보호).
    - AI: 본 적이 있는 시설만 노린다. 소총분대 하나가 같이 간다. 두 세력 규칙이 같다. 이 파일은 게임 주사위를 쓰지 않는다. */
-const SAP={off:0,plant:7,fuse:6,away:1.5,cost:1,rad:1.1,hurt:7,reach:.28,max:90,again:100,foeR:2,team:2,every:2.5,
+const SAP={off:0,min:4,plant:7,fuse:6,away:1.5,cost:1,rad:1.1,hurt:7,reach:.28,max:90,again:100,foeR:2,team:2,every:2.5,
   boom:{fbat:10,tel:10,asp:8,toc:8,farp:7,bunker:6,ammo:5,cpost:5},
   undo:{nest:4,fortb:4,op:3,jersey:3,hedgehog:3,wire:3,ditch:3,vpos:2.5,trench:2,sandbag:2,camo:1.5,scrape:1}};
 const sapKind=f=>!f?null:SAP.boom[f.k]?'boom':SAP.undo[f.k]?'undo':null;
@@ -64,7 +64,7 @@ function sapAI(n){sapKnow(n);sapBuy(n);const mine=G.units.filter(u=>u.nat===n);i
     if(e){const a=Math.atan2(best.u.z-best.f.z,best.u.x-best.f.x);for(const r of [1.7,2.2,1.3]){const x=best.f.x+Math.cos(a+.4)*r,z=best.f.z+Math.sin(a+.4)*r;if(!walkable(e,x,z))continue;e.dest=[x,z];e.path=pathPts(e,x,z);e.job='ug';e._ugT=t+40;break;}}}}
 /* 증원: 공병이 없으면 하나는 갖춘다. 폭파할 시설을 알고 있으면 먼저 부른다 */
 const sapWork=n=>(G.forts||[]).filter(f=>f.prog>=1&&sapKind(f)&&hostile(n,f.nat)&&(!G.fog||f.sk&&f.sk[n])&&(f.base||SAP.undo[f.k]>=2)).length;
-function sapBuy(n){const N2=G.nats[n],t=G.time||0;if(t<30||t<(N2._sapB||0)||UT.eng.cost>N2.cp)return;const mine=G.units.filter(u=>u.nat===n);if(mine.some(u=>u.type==='eng')||mine.length>=unitCap()||!sapWork(n)&&t<120)return;
+function sapBuy(n){const N2=G.nats[n],t=G.time||0;if(t<30||t<(N2._sapB||0)||UT.eng.cost>N2.cp)return;const mine=G.units.filter(u=>u.nat===n);if(mine.length<SAP.min||mine.some(u=>u.type==='eng')||mine.length>=unitCap()||!sapWork(n)&&t<120)return;
   const sp=deploySpots(n,'eng');if(!sp.length)return;const m=(N-1)/2;sp.sort((a,b)=>dist(kr(a),kc(a),m,m)-dist(kr(b),kc(b),m,m));if(buy(n,'eng',kr(sp[0]),kc(sp[0])))N2._sapB=t+SAP.again;}
 regHook('rtTick',45,'tick:06zj-sap',function(dt){if(SAP.off||!G||!G.units||G.over)return;try{const t=G.time||0;
   for(const u of G.units)if(u.sap)sapTick(u,dt);
