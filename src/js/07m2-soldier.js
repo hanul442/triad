@@ -43,11 +43,12 @@ function solCamoTex(k){V3.solTex=V3.solTex||{};if(V3.solTex[k]!==undefined)retur
 /* 위장복 부분(camo=1)만 무늬를 곱한다 */
 function solShader(m){m.onBeforeCompile=function(s,ren){const P=V3.T.Material.prototype.onBeforeCompile;if(P)P.call(this,s,ren);     // 지형 높이 훅(07g) 등 공통 훅을 먼저
   s.vertexShader='attribute float camo;\nvarying float vCamo;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvCamo=camo;');
-  s.fragmentShader='varying float vCamo;\n'+s.fragmentShader.replace('#include <map_fragment>','#ifdef USE_MAP\n diffuseColor.rgb*=mix(vec3(1.),texture2D(map,vMapUv).rgb,vCamo);\n#endif');};
+  const eb=typeof embTex==='function'?embTex(m.userData.embN||0):null;s.uniforms.embT={value:eb&&eb.badge};   // 진영 표식(07zzy-emblem): camo=2인 조각은 표식 그림을 입힌다
+  s.fragmentShader='varying float vCamo;uniform sampler2D embT;\n'+s.fragmentShader.replace('#include <map_fragment>','#ifdef USE_MAP\n if(vCamo>1.5){vec4 eb=texture2D(embT,vMapUv);if(eb.a<.5)discard;diffuseColor.rgb=eb.rgb;}else diffuseColor.rgb*=mix(vec3(1.),texture2D(map,vMapUv).rgb,min(vCamo,1.));\n#endif');};
   m.customProgramCacheKey=()=>'solcamo'+(V3.T.Material.prototype.customProgramCacheKey.call(m)||'');return m;}
 /* 세력마다 재질 하나(무늬만 다르다). 시신은 먼지 낀 어두운 색 */
 function solMat(n,dead){const id='sol'+(dead?'d':'')+n+(isRok(n)?'r':'');if(V3.matc.has(id))return V3.matc.get(id);const T=V3.T;
-  const m=solShader(new T.MeshStandardMaterial({vertexColors:true,roughness:.9,map:solCamoTex(isRok(n)?'rk':SOL_PAT[n%4]),color:dead?'#8f8a80':'#ffffff'}));
+  const m=solShader(new T.MeshStandardMaterial({vertexColors:true,roughness:.9,map:solCamoTex(isRok(n)?'rk':SOL_PAT[n%4]),color:dead?'#8f8a80':'#ffffff'}));m.userData.embN=n;
   V3.matc.set(id,m);return m;}
 
 /* ---------- 짓는 도구 ---------- */

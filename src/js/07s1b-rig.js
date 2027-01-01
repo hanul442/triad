@@ -42,7 +42,8 @@ function rigBuild(s,hi){const T=V3.T,P=[],I=new T.Matrix4(),n=hi?12:7,sub=hi?2:1
   for(const e of [-1,1]){const ua=e<0?RB.uaL:RB.uaR,z=.2*e;
     skin(rigLoft(rigRings([[1.515,-.012,z*.72,.03,.03],[1.495,-.012,z*.84,.056,.056],[1.45,-.01,z*.98,.066,.062],[1.38,-.01,z*1.02,.062,.055],[1.28,-.01,z,.055,.05],[1.2,-.01,z,.05,.047],[1.15,-.012,z,.049,.047],[1.09,-.008,z,.049,.046],[1.0,-.008,z,.042,.04],[.92,-.01,z,.036,.035],[.9,-.01,z,.039,.037]],sub),hi?10:6),'@',1,(x,y)=>y>1.3?[1,ua,1-rigSm(1.43,1.53,y)]:[ua,ua+1,1-rigSm(1.09,1.22,y)],(x,y)=>.86+.14*rigSm(0,.12,Math.abs(y-1.155)));
     skin(rigLoft([[.915,-.01,z,.03,.027],[.885,-.008,z,.034,.024],[.85,-.002,z,.043,.024],[.815,.006,z,.04,.023],[.785,.012,z,.03,.02],[.77,.014,z,.012,.01]],hi?10:6),s.glove,0,()=>[ua+1,ua+1,0]);
-    if(s.kind==='medic')skin(rigLoft([[1.27,-.01,z,.058,.053],[1.275,-.01,z,.063,.058],[1.34,-.01,z,.067,.06],[1.345,-.01,z,.06,.055]],hi?10:6),'#e9e6dc',0,()=>[ua,ua,0]);const H=kit(ua+1);H.box(I,.022,.06,.02,.04,.85,z-e*.01,s.glove,0,0,0,.5);H.done();const A=kit(ua);A.box(I,.1,.055,.02,-.01,1.37,z+e*.055,s.tape);A.done();}
+    if(s.kind==='medic')skin(rigLoft([[1.27,-.01,z,.058,.053],[1.275,-.01,z,.063,.058],[1.34,-.01,z,.067,.06],[1.345,-.01,z,.06,.055]],hi?10:6),'#e9e6dc',0,()=>[ua,ua,0]);const H=kit(ua+1);H.box(I,.022,.06,.02,.04,.85,z-e*.01,s.glove,0,0,0,.5);H.done();const A=kit(ua);A.box(I,.1,.03,.02,-.01,1.405,z+e*.055,s.tape);A.done();
+    rigEmb(P,.1,.1,-.01,1.335,z*1.02+e*.07,e>0?0:Math.PI,ua);}   // 어깨 진영 표식
   // 방탄조끼·주머니·허리띠
   const K=kit(RB.chest),pl=s.plate;
   if(s.rig==='plate'){skin(rigLoft(rigRings([[1.085,0,0,.11,.16],[1.09,.004,0,.137,.178],[1.2,.006,0,.146,.184],[1.32,.006,0,.15,.19],[1.4,.0,0,.138,.172],[1.43,-.004,0,.12,.14],[1.435,-.004,0,.09,.11]],sub),hi?16:9),pl,0,()=>[1,1,0]);
@@ -52,7 +53,7 @@ function rigBuild(s,hi){const T=V3.T,P=[],I=new T.Matrix4(),n=hi?12:7,sub=hi?2:1
     for(const e of [-1,1])K.box(I,.13,.14,.05,0,1.17,e*.185,pl);}
   else{for(const z of [-.11,-.037,.037,.11])K.box(I,.055,.14,.062,.135,1.18,z,pl);K.box(I,.03,.05,.3,.125,1.12,0,pl);for(const e of [-1,1]){K.box(I,.016,.3,.04,.11,1.31,e*.09,pl,0,0,0,.12);K.box(I,.016,.3,.04,-.115,1.31,e*.09,pl,0,0,0,-.1);K.box(I,.06,.03,.045,-.005,1.495,e*.09,pl);}}
   if(s.scarf)skin(rigLoft([[1.47,.0,0,.09,.11],[1.5,.005,0,.098,.105],[1.54,.01,0,.085,.085],[1.56,.01,0,.06,.06]],n),s.scarf,0,()=>[1,1,0]);
-  {const TF=new T.Matrix4().setPosition(0,RIG.pel,0),L=(x,y,z)=>solV(x,y+RIG.pel,z);solGear(K,TF,L,s);}K.done();
+  {const TF=new T.Matrix4().setPosition(0,RIG.pel,0),L=(x,y,z)=>solV(x,y+RIG.pel,z);solGear(K,TF,L,s);}K.done();if(s.kind!=='medic')rigEmb(P,.19,.19,s.pack==='small'?-.281:s.pack==='big'||s.kind==='dteam'||s.kind==='ew'?-.358:s.rig==='plate'?-.154:-.14,s.pack||s.kind==='ew'||s.kind==='dteam'?RIG.pel+.3:1.31,0,-Math.PI/2,RB.chest);   // 등 표식
   skin(rigLoft([[1.02,0,0,.108,.168],[1.025,0,0,.122,.182],[1.07,0,0,.12,.178],[1.075,0,0,.104,.16]],hi?16:9),'#35352e',0,()=>[0,1,.3]);
   const Kb=kit(0);Kb.box(I,.06,.11,.09,-.1,.99,-.12,s.mil?'#3a3a34':pl);Kb.box(I,.07,.13,.06,.0,.98,-.19,s.mil?'#3a3a34':pl);if(hi)Kb.cyl(I,.035,.035,.14,-.13,.98,.06,'#4a4d3c',0);Kb.done();
   // 머리
@@ -63,12 +64,14 @@ function rigBuild(s,hi){const T=V3.T,P=[],I=new T.Matrix4(),n=hi?12:7,sub=hi?2:1
   if(SOL_LAUNCH[s.kind]){const KT=kit(RB.tube);solTube(KT,I,s.kind,s);KT.done();}
   if(s.kind==='dteam'){const KC=kit(RB.ctl);KC.box(I,.12,.03,.2,0,0,0,'#2a2b28');KC.box(I,.008,.14,.008,.02,.08,.07,'#1e1e1c');KC.done();}
   return rigMerge(P,s);}
+/* 진영 표식 조각: 가운데(x,y,z), 바라보는 쪽 ry, 붙는 뼈 b */
+function rigEmb(P,w,h,x,y,z,ry,b){const g=new V3.T.PlaneGeometry(w,h);g.rotateY(ry);g.translate(x,y,z);P.push({g,c:'#ffffff',cam:0,emb:1,w:()=>[b,b,0]});}
 /* 합치기: 색·위장 좌표·뼈 번호와 무게 */
 function rigMerge(P,s){const T=V3.T;let nv=0,ni=0;for(const p of P){if(p.M)p.g.applyMatrix4(p.M);nv+=p.g.attributes.position.count;ni+=p.g.index?p.g.index.count:p.g.attributes.position.count;}
   const pos=new Float32Array(nv*3),nor=new Float32Array(nv*3),col=new Float32Array(nv*3),uv=new Float32Array(nv*2),cam=new Float32Array(nv),bn=new Float32Array(nv*3),ix=nv>65535?new Uint32Array(ni):new Uint16Array(ni),c=new T.Color();let o=0,q=0;
   for(const p of P){const g=p.g,a=g.attributes.position.array,b=g.attributes.normal.array,n=a.length/3,C=p.c==='@'||p.c==='&'?s.top:p.c==='#'?s.pants:p.c,cm=p.c==='@'||p.c==='&'?s.topC:p.c==='#'?s.pantsC:p.cam;c.set(C);
     for(let i=0;i<n;i++){const j=o+i,x=a[i*3],y=a[i*3+1],z=a[i*3+2],w=p.w(x,y,z),k=p.ao?p.ao(x,y,z):1;pos[j*3]=x*MU;pos[j*3+1]=y*MU;pos[j*3+2]=z*MU;nor[j*3]=b[i*3];nor[j*3+1]=b[i*3+1];nor[j*3+2]=b[i*3+2];
-      const hip=p.c==='&'&&y<1.05,hc=hip?(RIG._c||(RIG._c=new T.Color())).set(s.pants):c;col[j*3]=hc.r*k;col[j*3+1]=hc.g*k;col[j*3+2]=hc.b*k;cam[j]=hip?s.pantsC?1:0:cm?1:0;uv[j*2]=(x*.8+z)*1.7;uv[j*2+1]=(y+x*.45)*1.7;bn[j*3]=w[0];bn[j*3+1]=w[1];bn[j*3+2]=w[2];}
+      const hip=p.c==='&'&&y<1.05,hc=hip?(RIG._c||(RIG._c=new T.Color())).set(s.pants):c;col[j*3]=hc.r*k;col[j*3+1]=hc.g*k;col[j*3+2]=hc.b*k;cam[j]=hip?s.pantsC?1:0:cm?1:0;uv[j*2]=(x*.8+z)*1.7;uv[j*2+1]=(y+x*.45)*1.7;if(p.emb){cam[j]=2;uv[j*2]=g.attributes.uv.array[i*2];uv[j*2+1]=g.attributes.uv.array[i*2+1];}bn[j*3]=w[0];bn[j*3+1]=w[1];bn[j*3+2]=w[2];}
     if(g.index){const d=g.index.array;for(let i=0;i<d.length;i++)ix[q++]=d[i]+o;}else for(let i=0;i<n;i++)ix[q++]=o+i;o+=n;g.dispose();}
   const G2=new T.BufferGeometry();for(const [k,v,z] of [['position',pos,3],['normal',nor,3],['color',col,3],['uv',uv,2],['camo',cam,1],['rbn',bn,3]])G2.setAttribute(k,new T.BufferAttribute(v,z));G2.setIndex(new T.BufferAttribute(ix,1));G2.boundingSphere=new T.Sphere(new T.Vector3(0,.07,0),.3);return G2;}
 /* ---------- 움직임 ---------- */

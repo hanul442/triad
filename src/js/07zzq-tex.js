@@ -59,7 +59,7 @@ function txWall(m,l,sc,k,lr){if(!m||m.userData.txr||!m.onBeforeCompile)return;m.
       .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nif(txK>0.)normal=normalize(normal+(viewMatrix*vec4(txGN,0.)).xyz*.9);');};
   m.customProgramCacheKey=function(){return (k0?k0.call(this):'')+(txQ0()?'':key);};m.needsUpdate=true;}
 function txWalls(){const M=V3.M;if(!M)return;if(Array.isArray(M.walls))[[6,1.1,.8,1],[7,1.6,.25,1],[5,1.2,.75,1],[7,1.3,.6,1]].forEach((a,i)=>txWall(M.walls[i],...a));else txWall(M.wall,6,1.1,.8,1);
-  txWall(M.roof,6,1.2,.85,1);txWall(M.rubble,4,2.2,.95);txWall(M.conc,1,1.6,.85);if(typeof GRADE==='object'&&GRADE.mat)txWall(GRADE.mat.deb,4,3,.9);}
+  txWall(M.roof,6,1.2,.85,1);txWall(M.rubble,4,2.2,.95);txWall(M.conc,1,1.6,.85);if(typeof GRADE==='object'&&GRADE.pmat)txWall(GRADE.pmat.deb,4,3,.9);}
 
 /* 받기: 색과 요철 두 장. 층마다 잘라 쌓는다 */
 async function txLoad(){if(TXR.st||TXR.off||typeof fetch!=='function'||typeof createImageBitmap!=='function')return;TXR.st=1;const T=V3.T,S=TXR.S,L=TXR.L.length;

@@ -10,7 +10,7 @@ function rigPatch(m,depth){const f0=m.onBeforeCompile,k0=m.customProgramCacheKey
     // 천의 잔주름: 몸에 붙은 좌표로 결을 살짝 흔든다
     sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n#ifdef USE_MAP\n{vec2 q=vMapUv*vec2(9.,5.);float h=sin(q.y*3.1+sin(q.x*2.3+q.y)*1.7)*.5+sin(q.x*5.3-q.y*4.1+sin(q.y*3.7)*1.3)*.5;vec2 d=vec2(dFdx(h),dFdy(h));vec3 px=dFdx(-vViewPosition),py=dFdy(-vViewPosition),r1=cross(py,normal),r2=cross(normal,px);float dt=dot(px,r1);normal=normalize(abs(dt)*normal-.0011*(.35+vCamo)*sign(dt)*(d.x*r1+d.y*r2));}\n#endif');}};
   m.customProgramCacheKey=function(){return (k0?k0.call(this):'')+(depth?'rigd':'rig');};return m;}
-function rigMat(n,dead){const k=n+(isRok(n)?'r':'')+(dead?'d':'');let m=RIGD.mat.get(k);if(m)return m;const b=solMat(n,dead);m=solShader(new V3.T.MeshStandardMaterial({vertexColors:true,roughness:.88,map:b.map,color:b.color}));rigPatch(m,false);RIGD.mat.set(k,m);return m;}
+function rigMat(n,dead){const k=n+(isRok(n)?'r':'')+(dead?'d':'');let m=RIGD.mat.get(k);if(m)return m;const b=solMat(n,dead);m=solShader(new V3.T.MeshStandardMaterial({vertexColors:true,roughness:.88,map:b.map,color:b.color}));m.userData.embN=n;rigPatch(m,false);RIGD.mat.set(k,m);return m;}
 function rigDepth(){return RIGD.dm||(RIGD.dm=rigPatch(new V3.T.MeshDepthMaterial({depthPacking:V3.T.RGBADepthPacking}),true));}
 function rigGeo(R,hi){R.rg=R.rg||{};const k=hi?'hi':'lo';if(R.rg[k])return R.rg[k];return R.rg[k]=rigBuild(R.s,hi);}
 function rigGroup(R,hi,dead){const k=(R.rid||(R.rid=RIGD.n=(RIGD.n||0)+1))+(hi?'h':'l')+(dead?'d':'');let g=RIGD.grp.get(k);if(!g){g={R,hi,dead,im:null,cap:0,L:[]};RIGD.grp.set(k,g);}return g;}

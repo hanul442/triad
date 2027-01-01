@@ -87,12 +87,12 @@ function grFacade(){const T=V3.T,M=V3.M;if(!M||M.wall.userData.brick)return;
 
 /* ---------- 옥상 물탱크·길 위 잔해 ---------- */
 function grProps(){const T=V3.T,g=V3.G.city;if(!G||!g)return;
-  if(!GRADE.geo){const tank=new T.CylinderGeometry(.075,.075,.12,10);tank.translate(0,.17,0);const cap=new T.ConeGeometry(.082,.05,10);cap.translate(0,.255,0);
+  if(!GRADE.pmat){const tank=new T.CylinderGeometry(.075,.075,.12,10);tank.translate(0,.17,0);const cap=new T.ConeGeometry(.082,.05,10);cap.translate(0,.255,0);
     const legs=new T.BoxGeometry(.11,.11,.11);legs.translate(0,.055,0);
     GRADE.geo={tank,cap,legs,chunk:new T.BoxGeometry(1,1,1)};
     const wood=new T.MeshStandardMaterial({color:'#5a4a3c',roughness:1,flatShading:true}),iron=new T.MeshStandardMaterial({color:'#34312d',roughness:.8,metalness:.3,wireframe:true}),
       deb=new T.MeshStandardMaterial({color:'#ffffff',roughness:1,flatShading:true});
-    for(const m of [wood,iron,deb])if(typeof v3FowMat==='function')v3FowMat(m);GRADE.mat={wood,iron,deb};}
+    for(const m of [wood,iron,deb])if(typeof v3FowMat==='function')v3FowMat(m);GRADE.pmat={wood,iron,deb};}
   const tanks=[],deb=[];const col=new T.Color();
   for(let r=0;r<N;r++)for(let c=0;c<N;c++){const x=G.map[r][c];const k=key(r,c);const [cx,cz]=v3x(r,c);
     if(x.t==='bldg'&&x.f>=3&&x.f<8&&!x.lm&&x.ks!=='ware'&&x.ks!=='house'&&x.bhp/x.bmax>.6&&v3Hash(k,201)<.16){const a=v3Hash(k,202)<.5?-1:1,b=v3Hash(k,203)<.5?-1:1;
@@ -102,9 +102,9 @@ function grProps(){const T=V3.T,g=V3.G.city;if(!G||!g)return;
   const m4=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler(),p=new T.Vector3(),sc=new T.Vector3();
   const inst=(geo,mat,list,fill)=>{if(!list.length)return;const m=new T.InstancedMesh(geo,mat,list.length);list.forEach((a,i)=>{fill(a,i,m);m.setMatrixAt(i,m4);});
     m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;m.castShadow=true;m.receiveShadow=true;m.computeBoundingSphere();g.add(m);};
-  for(const [geo,mat] of [[GRADE.geo.tank,GRADE.mat.wood],[GRADE.geo.cap,GRADE.mat.wood],[GRADE.geo.legs,GRADE.mat.iron]])
+  for(const [geo,mat] of [[GRADE.geo.tank,GRADE.pmat.wood],[GRADE.geo.cap,GRADE.pmat.wood],[GRADE.geo.legs,GRADE.pmat.iron]])
     inst(geo,mat,tanks,a=>{m4.compose(p.set(a[0],a[1],a[2]),q.setFromEuler(e.set(0,a[3],0)),sc.set(1,1,1));});
-  inst(GRADE.geo.chunk,GRADE.mat.deb,deb,(a,i,m)=>{m4.compose(p.set(a[0],a[1],a[2]),q.setFromEuler(e.set(a[4]*.3,a[4],a[4]*.2)),sc.set(a[3]*1.6,a[3]*.6,a[3]));
+  inst(GRADE.geo.chunk,GRADE.pmat.deb,deb,(a,i,m)=>{m4.compose(p.set(a[0],a[1],a[2]),q.setFromEuler(e.set(a[4]*.3,a[4],a[4]*.2)),sc.set(a[3]*1.6,a[3]*.6,a[3]));
     col.set(a[5]<.3?'#4a4640':a[5]<.7?'#77716a':'#8d8478');m.setColorAt(i,col);});}
 
 if(typeof startView==='function'){const f=startView;startView=async function(){const r=await f.apply(this,arguments);try{if(V3.ren){grInit();grFacade();v3Size();}}catch(e){console.warn('grade',e);}return r;};}
