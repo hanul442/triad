@@ -185,7 +185,9 @@ function v3WinPeek(uu,m,t){const x=cell(uu.r,uu.c);if(x.t!=='bldg'||onRoof(uu)||
    아래층·땅이 비쳐 보이지 않게 한다. v3BuildCity가 끝날 때마다 다시 만든다. */
 function v3BuildSlabs(g){const T=V3.T;const L=[];
   for(let r=0;r<N;r++)for(let c=0;c<N;c++){const x=G.map[r][c];if(x.t!=='bldg')continue;const b=bldgBox(r,c);const top=bldgH(x);const k=key(r,c);
-    for(let f=0;f<x.f&&f<top-.05;f++)L.push([(b[0]+b[1])/2,.06+f*FLOOR_H+.004,(b[2]+b[3])/2,b[1]-b[0]-.012,b[3]-b[2]-.012,k]);}
+    const S=[[0,0]],ch=x._ch?v3Cham(r,c):null;if(ch&&ch.length)S.splice(0,1,[.4,0],[0,.4],[.2,.2]);   // 깎인 모서리 밖으로 판이 나오지 않게 세 장으로 나눈다
+    for(const [sx,sz] of S){const q=b.slice();if(ch)for(const [a,e] of ch){if(e<0)q[0]=b[0]+sx;else q[1]=b[1]-sx;if(a<0)q[2]=b[2]+sz;else q[3]=b[3]-sz;}if(q[1]-q[0]<.05||q[3]-q[2]<.05)continue;
+      for(let f=0;f<x.f&&f<top-.05;f++)L.push([(q[0]+q[1])/2,.06+f*FLOOR_H+.004,(q[2]+q[3])/2,q[1]-q[0]-.012,q[3]-q[2]-.012,k]);}}
   if(!L.length)return;const im=new T.InstancedMesh(new T.BoxGeometry(1,.012,1),V3.M.slab||(V3.M.slab=new T.MeshStandardMaterial({color:'#4a453e',roughness:1})),L.length);
   im.receiveShadow=true;const m4=new T.Matrix4(),q=new T.Quaternion(),p=new T.Vector3(),sc=new T.Vector3();
   L.forEach(([x,y,z,sx,sz],i)=>{p.set(x,y,z);sc.set(sx,1,sz);m4.compose(p,q,sc);im.setMatrixAt(i,m4);});im.userData.keys=L.map(o=>o[5]);g.add(im);}

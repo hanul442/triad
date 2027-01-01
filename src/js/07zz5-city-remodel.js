@@ -34,10 +34,13 @@ function v3CityDetailBuild(){
         const ph=x.f>=6?.042:.032,pt=.026;
         const pCol=x.f>=8?'#7f858a':'#9d9990';
         // 1. 노출된 4면 옥상 파라펫 난간(입체 지붕 테두리)
-        if(!sN)parapet.push({x:(x0+x1)/2,y:topY+ph/2,z:z0+pt/2,sx:w,sy:ph,sz:pt,col:pCol});
-        if(!sS)parapet.push({x:(x0+x1)/2,y:topY+ph/2,z:z1-pt/2,sx:w,sy:ph,sz:pt,col:pCol});
-        if(!sW)parapet.push({x:x0+pt/2,y:topY+ph/2,z:(z0+z1)/2,sx:pt,sy:ph,sz:d,col:pCol});
-        if(!sE)parapet.push({x:x1-pt/2,y:topY+ph/2,z:(z0+z1)/2,sx:pt,sy:ph,sz:d,col:pCol});
+        // 깎인 모서리에서는 난간도 비스듬히 꺾는다(v3Cham과 같은 길이 .4)
+        const ch=x._ch?v3Cham(r,c):[],cut=(a,e)=>ch.some(q=>q[0]===a&&q[1]===e)?.4:0,nw=cut(-1,-1),ne=cut(-1,1),se=cut(1,1),sw2=cut(1,-1);
+        if(!sN)parapet.push({x:(x0+nw+x1-ne)/2,y:topY+ph/2,z:z0+pt/2,sx:w-nw-ne,sy:ph,sz:pt,col:pCol});
+        if(!sS)parapet.push({x:(x0+sw2+x1-se)/2,y:topY+ph/2,z:z1-pt/2,sx:w-sw2-se,sy:ph,sz:pt,col:pCol});
+        if(!sW)parapet.push({x:x0+pt/2,y:topY+ph/2,z:(z0+nw+z1-sw2)/2,sx:pt,sy:ph,sz:d-nw-sw2,col:pCol});
+        if(!sE)parapet.push({x:x1-pt/2,y:topY+ph/2,z:(z0+ne+z1-se)/2,sx:pt,sy:ph,sz:d-ne-se,col:pCol});
+        for(const [a,e] of ch)parapet.push({x:(e<0?x0:x1)-e*.19,y:topY+ph/2,z:(a<0?z0:z1)-a*.19,sx:.566,sy:ph,sz:pt,ry:a*e*Math.PI/4,col:pCol});
 
         // 2. 옥상 원통형 물탱크(일부 건물, 지지 프레임 포함)
         if(!x.lm&&!baseTiles.has(k)&&x.f>=2&&H(410)<.28){
