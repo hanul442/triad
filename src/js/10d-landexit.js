@@ -39,6 +39,8 @@ const LX_BLOW={nest:1,wire:1,hedgehog:1,jersey:1,sandbag:1,mine:1};
 function lxCut(job){const C=G.camp,S=C.st;const {r,tl}=job;for(const c of tl){const y=G.map[r][c];y.cut=1;y.tl=Math.max(y.tl||0,.85);}
   // 길 위의 적 진지·장애물도 함께 날린다(벙커는 남는다: 벙커 줄은 고르지 않는다)
   for(const f of (G.forts||[]).slice())if(f.nat!==0&&LX_BLOW[f.k]&&f.z>=r-.15&&f.z<r+1.15&&f.x>=tl[0]-.6&&f.x<tl[tl.length-1]+1.2)fortRemove(f,'clear');
+  // 길을 가로막는 산울타리·가로등도 함께 쓰러뜨린다(절벽 위 도로 앞 산울타리에 막혀 새 길이 도로로 이어지지 않았다)
+  if(typeof wrkPropSet==='function')for(const p of G.props||[])if(!p.dead&&(p.k==='hedge'||p.k==='lamp')&&p.x>tl[0]&&p.x<tl[tl.length-1]+1.6&&Math.abs(p.z-r-.5)<(p.k==='hedge'?1:.4))wrkPropSet(p,'dead');
   if(typeof wrkInit==='function'){wrkInit();for(const c of tl){if(typeof wrkFell==='function')wrkFell(c+.5,r+.5,.7,6);}
     if(typeof wrkCrater==='function')wrkCrater(tl[0]+.35,r+.5,.22);}
   G.navV=(G.navV||0)+1;G.wrkV=(G.wrkV||0)+1;if(typeof wrkReroute==='function')wrkReroute(tl[0]+.5,r+.5,3.5);bump();

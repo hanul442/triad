@@ -55,7 +55,7 @@ const plan2Stalled=(P,id)=>!!(P.bleed&&P.bleed[id]&&P.bleed[id].stop);
       T.push({id:'d'+i,k:'def',obj:i,x,z,r:o.r,c:o.c,v:(q?q.v:10)*.6,est:0,need:PLAN.min*PLAN2.holdK-planHeld(n,x,z,3.5)*.5,why:'열세: 거점 지키기'});}}
   return T;};}
 let plan2N=null;
-{const _sc=planScore;planScore=function(T0,G0){const r=_sc(T0,G0);const n=plan2N;if(n==null)return r;const P=planOf(n);
+{const _sc=planScore;planScore=function(T0,G0,n0){const r=_sc(T0,G0,n0);const n=plan2N;if(n==null)return r;const P=planOf(n);
   let ch=false;for(const x of r)if(x.k==='atk'&&plan2Stalled(P,x.id)){x.sc-=PLAN2.stallPen;x.stall=true;ch=true;}
   return ch?r.sort((a,b)=>b.sc-a.sc):r;};}
 {const _mk=planMake;planMake=function(n){const P=planOf(n);if(plan2On())try{plan2Bleed(n,P,planGroups(n));}catch(e){(G.errs=G.errs||[]).push(String(e&&e.stack||e));}

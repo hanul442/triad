@@ -48,6 +48,18 @@ function landPick(i,ai){if(!landOn()||!landSecOpen(i))return false;if(!ai)G.camp
 function landBusy(){const s=new Set(G.units.map(u=>key(u.r,u.c)));for(const b of G.camp.boats||[])if(b.st==='in'||b.st==='un')s.add(key(b.r,b.c));return s;}
 function landSpots(type){const i=landSec();if(i<0)return [];const busy=landBusy();
   return G.camp.secs[i].tl.filter(([r,c])=>!busy.has(key(r,c))&&mcost(type,G.map[r][c])<Infinity).map(([r,c])=>key(r,c));}
+/* 상륙군의 후방: 출발 지역(서쪽 끝 두 줄)이 모두 바다라, 보급소·환자집결지가 놓을 땅을 못 찾고 지도 한가운데(적진)에 섰다.
+   열린 상륙 지점 가운데 지도 가운데 줄에 가장 가까운 해변에 둔다: 실제로도 해변 보급소와 해변 구호소가 먼저 선다 */
+function landBeach(){const S=(G.camp.secs||[]).filter((s,i)=>s.tl.length&&landSecOpen(i));const mid=s=>s.tl[Math.floor(s.tl.length/2)];
+  const s=S.sort((a,b)=>Math.abs(mid(a)[0]-N/2)-Math.abs(mid(b)[0]-N/2))[0]||(G.camp.secs||[]).find(s=>s.tl.length);return s?{s,r:mid(s)[0],c:mid(s)[1]}:null;}
+function landRear(avoid){const B=landBeach();if(!B)return null;let best=null,bs=1e9;
+  for(let r=Math.max(0,B.s.r0);r<=Math.min(N-1,B.s.r1);r++)for(let c=B.c-1;c<=B.c+4;c++){if(!inb(r,c))continue;const x=G.map[r][c];
+    if(x.sea||x.t==='water'||x.t==='bldg'||x.bluff||x.wall||x.obj!=null||mcost('sup',x)===Infinity)continue;const px=c+.5,pz=r+.5;
+    if((G.forts||[]).some(f=>Math.hypot(f.x-px,f.z-pz)<.9)||avoid&&Math.hypot(avoid.x-px,avoid.z-pz)<2.5)continue;
+    const q=Math.abs(r-B.r)+Math.abs(c-B.c-1)*3;if(q<bs){bs=q;best={x:px,z:pz};}}
+  return best;}
+{const _d=depotOf;depotOf=function(n){if(n!==0||!landOn())return _d(n);G.depot=G.depot||{};return G.depot[0]||(G.depot[0]=landRear(ccpBase(0))||_d(0));};
+  const _p=ccpPick;ccpPick=function(n){return _p(n)||(n===0&&landOn()?landRear():null);};}
 /* 증원은 바다로 온다: 배치 칸 = 지금 상륙 지점의 물가. 산 부대는 상륙정에 실려 온다(공중 부대는 바로 날아온다) */
 {const _ds=deploySpots;deploySpots=function(n,type){if(!landOn()||n!==0)return _ds(n,type);return landSpots(type);};}
 {const _b=buy;buy=function(n,type,r,c){if(!landOn()||n!==0||UT[type].fly)return _b(n,type,r,c);const N2=G.nats[n],t=UT[type];
